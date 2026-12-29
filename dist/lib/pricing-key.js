@@ -1,15 +1,7 @@
 /**
- * How an OpenCode source model (provider id + model id) maps to a models.dev (or Cursor) price
- * key, and what one message of it costs (`priceMessage`).
+ * How an OpenCode source model (provider id + model id) maps to a models.dev price key,
+ * and what one message of it costs (`priceMessage`).
  */
-import {
-  cursorBaseRatesCoverPrompt,
-  cursorBilledRates,
-  isCursorModelId,
-  isCursorProviderId,
-  lookupCursorLocalCost,
-  resolveCursorModel,
-} from "./cursor-pricing.js";
 import {
   activePriceList,
   hasModel,
@@ -210,28 +202,6 @@ export function resolvePricingKey(source) {
     if (!modelID) return null;
     return { ok: true, key: { provider: providerID, model: modelID }, method };
   };
-  if (isCursorSource(source)) {
-    const cursorModel = resolveCursorModel(source.modelID);
-    if (cursorModel.kind === "local") {
-      return {
-        ok: true,
-        key: { provider: "cursor", model: cursorModel.model },
-        method: "cursor_local",
-      };
-    }
-    if (cursorModel.kind === "official") {
-      const resolved = tryProvider(
-        cursorModel.providerHint,
-        "cursor_api_alias",
-        cursorModel.modelHint,
-      );
-      if (resolved) return resolved;
-    }
-    // Another source's price for it would not be Cursor's.
-    if (cursorModel.kind === "unpriced") {
-      return { ok: false, unknown: { sourceProviderID: srcProvider, sourceModelID: srcModel } };
-    }
-  }
   const fromSourceProvider = tryProvider(sourceProviderHint, "source_provider");
   if (fromSourceProvider) return fromSourceProvider;
   const fromModelPrefix = tryProvider(modelProviderHint, "model_prefix");
@@ -315,11 +285,8 @@ export function resolvePricingKey(source) {
 function resolveModelPricing(source) {
   const mapping = resolvePricingKey(source);
   if (!mapping.ok) return { kind: "unknown", unknown: mapping.unknown };
-  const rates =
-    mapping.key.provider === "cursor"
-      ? lookupCursorLocalCost(mapping.key.model)
-      : lookupBaselineCost(mapping.key.provider, mapping.key.model);
-  if (rates) return { kind: "priced", key: mapping.key, rates: billedRates(source, rates) };
+  const rates = lookupBaselineCost(mapping.key.provider, mapping.key.model);
+  if (rates) return { kind: "priced", key: mapping.key, rates };
   const classification = classifyMissingPricing({
     mappedProvider: mapping.key.provider,
     mappedModel: mapping.key.model,
@@ -338,9 +305,6 @@ function resolveModelPricing(source) {
   };
 }
 function classifyMissingPricing(params) {
-  if (params.mappedProvider === "cursor") {
-    return { kind: "unknown" };
-  }
   if (!hasProvider(params.mappedProvider)) {
     return { kind: "unknown" };
   }
@@ -351,13 +315,6 @@ function classifyMissingPricing(params) {
     return { kind: "unpriced", reason: "model id exists in snapshot but has no token pricing" };
   }
   return { kind: "unknown" };
-}
-function isCursorSource(source) {
-  return isCursorProviderId(source.providerID) || isCursorModelId(source.modelID);
-}
-/** The rates OpenCode bills `source` at: a Cursor model's by Cursor's rules. */
-function billedRates(source, rates) {
-  return isCursorSource(source) ? cursorBilledRates(source.modelID, rates) : rates;
 }
 /** Each source model's pricing, per price list: lists change only by a new load. */
 const PRICING_BY_LIST = new WeakMap();
@@ -436,7 +393,7 @@ export function priceMessage(source, tokens, options = {}) {
       return rate ? pricedMessage(key, rate, tokens) : { kind: "unpriced", key };
     }
     const connected = options.connectedPrices;
-    if (connected && !isCursorSource(source) && Object.hasOwn(connected, source.providerID)) {
+    if (connected && Object.hasOwn(connected, source.providerID)) {
       const prices = connected[source.providerID];
       if (Object.hasOwn(prices, source.modelID)) {
         const base = prices[source.modelID];
@@ -452,9 +409,6 @@ export function priceMessage(source, tokens, options = {}) {
   }
   const pricing = cachedModelPricing(source);
   if (pricing.kind === "priced") {
-    if (isCursorSource(source) && !cursorBaseRatesCoverPrompt(source.modelID, promptTokens)) {
-      return { kind: "unpriced", key: pricing.key };
-    }
     return pricedMessage(pricing.key, pricing.rates, tokens);
   }
   const { modelMap } = options;
@@ -466,7 +420,7 @@ export function priceMessage(source, tokens, options = {}) {
   if (slash > 0) {
     const key = { provider: target.slice(0, slash), model: target.slice(slash + 1) };
     const rates = lookupBaselineCost(key.provider, key.model);
-    if (rates) return pricedMessage(key, billedRates(source, rates), tokens);
+    if (rates) return pricedMessage(key, rates, tokens);
   }
   return pricing.kind === "unpriced" ? { kind: "unpriced", key: pricing.key } : { kind: "unknown" };
 }

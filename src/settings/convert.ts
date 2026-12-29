@@ -90,10 +90,6 @@ const V5_KEYS: ReadonlyMap<string, string | ((value: unknown) => boolean)> = new
   Object.entries({
     enabledProviders: (value) => value === "auto" || Array.isArray(value),
     quotaProviders: "providers.custom",
-    anthropicBinaryPath: "providers.anthropic.binaryPath",
-    cursorPlan: "providers.cursor.plan",
-    cursorIncludedApiUsd: "providers.cursor.includedApiUsd",
-    cursorBillingCycleStartDay: "providers.cursor.billingCycleStartDay",
     opencodeMonthlyLimit: "providers.opencode.monthlyLimitUsd",
     minIntervalMs: "providers.checking.minIntervalMs",
     requestTimeoutMs: "providers.checking.requestTimeoutMs",

@@ -13,13 +13,7 @@ import { matchesQuotaProviderCurrentSelection } from "../core/selection.js";
 import { createQuotaStore } from "../core/store.js";
 import type { DebugDetail, ProviderSnapshot, QuotaSnapshot, SessionModel } from "../core/types.js";
 import { type UsageReport, usageReport } from "../core/usage.js";
-import { cursorAuthDetails } from "../providers/cursor.js";
-import { resolveOpenRouterApiKey } from "../providers/openrouter.js";
-import {
-  apiKeyStatusDetails,
-  simpleApiKeyStatusDetails,
-  vendorKeyDetails,
-} from "../providers/result-helpers.js";
+import { apiKeyStatusDetails, vendorKeyDetails } from "../providers/result-helpers.js";
 import type { V5Conversion } from "../settings/index.js";
 import { isExternalProviderId } from "../settings/shared.js";
 import { DEFAULT_WORDS } from "../view/format.js";
@@ -31,8 +25,6 @@ import {
   getApiKeyLoginDiagnostics,
   readVendorKeys,
 } from "./api-key-resolver.js";
-import { inspectCursorAuthPresence } from "./cursor-detection.js";
-import { isCursorProviderId } from "./cursor-pricing.js";
 import { sanitizeDisplayText } from "./display-sanitize.js";
 import type { QuotaProvider, QuotaProviderContext } from "./entries.js";
 import { type ExternalProvider, externalProviderAt } from "./external-sources.js";
@@ -114,16 +106,6 @@ async function apiKeySetupDetails(providerId: string, directory: string): Promis
       ? vendorKeyDetails(vendor, await readVendorKeys(vendor, directory), directory)
       : apiKeyStatusDetails(await getApiKeyLoginDiagnostics(vendor, directory));
   }
-  if (providerId === "openrouter") {
-    const resolved = await resolveOpenRouterApiKey(directory);
-    return simpleApiKeyStatusDetails({
-      configured: Boolean(resolved.key),
-      source: resolved.source,
-      checkedPaths: resolved.checkedPaths,
-      credentialDatabasePaths: resolved.credentialDatabasePaths,
-    });
-  }
-  if (providerId === "cursor") return cursorAuthDetails(await inspectCursorAuthPresence());
   return [];
 }
 
@@ -262,16 +244,15 @@ export async function statusReport(
     id: provider.id,
     enabled,
     available,
-    matchesCurrentModel:
-      currentModel || isCursorProviderId(currentProviderID)
-        ? matchesQuotaProviderCurrentSelection({
-            provider,
-            currentModel,
-            currentProviderID,
-            enabledProviders,
-            quotaProviders,
-          })
-        : undefined,
+    matchesCurrentModel: currentModel
+      ? matchesQuotaProviderCurrentSelection({
+          provider,
+          currentModel,
+          currentProviderID,
+          enabledProviders,
+          quotaProviders,
+        })
+      : undefined,
   }));
   const checkedAtMs = Date.now();
   for (const source of external) {

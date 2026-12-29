@@ -216,25 +216,13 @@ export declare const defaultSettings: () => {
     separator: string;
   };
   providers: {
-    anthropic: {
-      binaryPath: string;
-    };
     checking: {
       minIntervalMs: number;
       requestTimeoutMs: number;
       waitForQuotaReset: boolean;
     };
-    cursor: {
-      billingCycleStartDay: number | null;
-      includedApiUsd: number | null;
-      plan: "none" | "pro" | "pro-plus" | "ultra";
-    };
     custom: QuotaProviderDefinition[];
     off: string[];
-    openai: {
-      codexCliSource: boolean;
-      resetCredits: boolean;
-    };
     opencode: {
       monthlyLimitUsd: number | null;
     };

@@ -1,10 +1,5 @@
 /** File-backed settings for the TUI and its Settings lines. */
 import type { Words } from "../core/types.js";
-import {
-  type CursorQuotaPlan,
-  getCursorPlanDisplayName,
-  getEffectiveCursorIncludedApiUsd,
-} from "../lib/cursor-pricing.js";
 import { isRecord } from "../lib/json-guards.js";
 import { ROLE_THEME } from "../settings/display.js";
 import {
@@ -200,15 +195,6 @@ const named = (names: Record<string, string>) => (value: FieldValue) =>
   names[String(value)] ?? String(value);
 const usd = (unset: string) => (value: FieldValue) =>
   typeof value === "number" ? `每月 $${value}` : unset;
-const CURSOR = { provider: "cursor" } as const;
-/** A Cursor plan with the API use it includes, e.g. "Pro: 每月 $20". */
-const cursorPlan = (value: FieldValue) => {
-  const plan = value as CursorQuotaPlan;
-  const includedUsd = getEffectiveCursorIncludedApiUsd({ plan });
-  return includedUsd === undefined
-    ? "未设置"
-    : `${getCursorPlanDisplayName(plan)}：每月 $${includedUsd}`;
-};
 const SHOW = {
   onOff: onOff("关", "开"),
   tokensLine: onOff("隐藏", "显示"),
@@ -380,32 +366,10 @@ export const FIELDS: readonly Field[] = [
     note: "名称冲突或部分错误时保留",
   }),
   field("words.sessionTokens", "会话 Token 统计", SHOW.tokens, ALL_PLACES),
-  field("providers.cursor.plan", "套餐", cursorPlan, {
-    ...CURSOR,
-    note: "包含的 API 额度按百分比显示",
-  }),
-  field("providers.cursor.includedApiUsd", "包含的 API 额度", usd("按套餐"), {
-    ...CURSOR,
-    note: "留空使用套餐额度",
-    placeholder: "美元金额",
-  }),
-  field("providers.cursor.billingCycleStartDay", "账单日", SHOW.day, {
-    ...CURSOR,
-    note: "留空使用自然月",
-    placeholder: "1-28 的日期",
-  }),
   field("providers.opencode.monthlyLimitUsd", "月度预算", usd("按 Console"), {
     provider: "opencode",
     note: "留空使用 Console 预算",
     placeholder: "美元金额",
-  }),
-  field("providers.openai.codexCliSource", "Codex CLI 配额", SHOW.onOff, {
-    provider: "openai",
-    note: "使用 Codex CLI 登录访问 ChatGPT；多个 OpenAI 登录需要匹配账户",
-  }),
-  field("providers.openai.resetCredits", "限额重置", SHOW.onOff, {
-    provider: "openai",
-    note: "显示手动重置，并在仍有重置时检查过期日期",
   }),
   field("providers.checking.minIntervalMs", "检查新数据", SHOW.minutes, {
     group: "检查",

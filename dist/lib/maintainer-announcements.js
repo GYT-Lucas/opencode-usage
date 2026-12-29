@@ -1,13 +1,5 @@
 import { getCanonicalQuotaProviderId, normalizeQuotaProviderId } from "./provider-metadata.js";
-export const BUNDLED_MAINTAINER_ANNOUNCEMENTS = [
-  {
-    id: "google-gemini-cli-org-only",
-    message:
-      "Gemini CLI 的配额支持保留。由于 Google 已于 2026-06-18 停止支持个人账户,它仅适用于 Gemini Code Assist Standard 或 Enterprise(组织)账户。个人 Google 用户请改用 Google AGY。",
-    endsAt: "2027-01-01T00:00:00.000Z",
-    providerIds: ["google-gemini-cli"],
-  },
-];
+export const BUNDLED_MAINTAINER_ANNOUNCEMENTS = [];
 function parseTimestamp(value) {
   if (value === undefined) {
     return undefined;

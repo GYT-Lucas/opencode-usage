@@ -13,7 +13,6 @@ interface RunCliCommandOptions {
  */
 export declare function createCliProviderIdLoader(params: {
   directory: string;
-  anthropicBinaryPath: string;
 }): ProviderSourceHost["listProviderIds"];
 export declare function runCliShowCommand(options?: RunCliCommandOptions): Promise<number>;
 /** `status`: the same Quota Status diagnostics as /quota_status, without OpenCode. */

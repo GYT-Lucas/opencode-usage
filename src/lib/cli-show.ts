@@ -6,9 +6,6 @@ import { resolve } from "node:path";
 import type { ProviderSourceHost } from "../core/provider-source.js";
 import { loadSettings } from "../settings/index.js";
 import { offProviderId, PROVIDER_IDS } from "../settings/schema.js";
-import { hasAnthropicCredentialsConfigured, readAnthropicLogins } from "./anthropic.js";
-import { API_KEY_VENDORS, resolveApiKeyLogin } from "./api-key-resolver.js";
-import { claudeAgentConfigDirs } from "./claude-agent-config.js";
 import {
   buildCliShowJson,
   buildCliShowText,
@@ -17,14 +14,12 @@ import {
 } from "./cli-reports.js";
 import { findGitWorktreeRoot } from "./config-file-utils.js";
 import { externalProviderId } from "./external-sources.js";
-import { AGY_FLAVOR } from "./google-agy.js";
-import { hasGoogleQuotaRuntimeAvailable } from "./google-oauth-quota.js";
 import { usePricingSettings } from "./modelsdev-pricing.js";
 import { createSqliteCredentialSource } from "./opencode-auth-sqlite.js";
-import { bindCredentialSource, readCredentialRows } from "./opencode-auth.js";
+import { bindCredentialSource } from "./opencode-auth.js";
 import { loadConfiguredProviderIdSources } from "./opencode-config-providers.js";
 import { resolveOpenCodeConsoleAuth } from "./opencode-console-auth.js";
-import { getCanonicalQuotaProviderId, getQuotaProviderRuntimeIds } from "./provider-metadata.js";
+import { getCanonicalQuotaProviderId } from "./provider-metadata.js";
 
 interface RunCliCommandOptions {
   argv?: string[];
@@ -144,50 +139,12 @@ function parseArgs(command: CliCommand, argv: string[]): ParsedArgs {
 }
 
 /**
- * Logins OpenCode may not list as providers: the Claude CLI, the Kimi CLI and the Console
- * sign-in. OpenCode lists Go from the Console's own answer; here Go's Console check decides.
+ * Logins OpenCode may not list as providers: the Console sign-in. OpenCode lists Go from the
+ * Console's own answer; here Go's Console check decides.
  */
-async function loadCliAuthenticatedProviderIds(
-  anthropicBinaryPath: string,
-  directory: string,
-  options: { skipClaudeCliProbe?: boolean } = {},
-): Promise<string[]> {
-  let configDirs: Array<string | undefined> | undefined;
-  if (!options.skipClaudeCliProbe) {
-    try {
-      configDirs = await claudeAgentConfigDirs(directory);
-    } catch {
-      configDirs = undefined;
-    }
-  }
-  const [anthropicConfigured, kimiGlobalAuth, kimiCnAuth, consoleAuth, agyAcpIds] =
-    await Promise.all([
-      options.skipClaudeCliProbe
-        ? readAnthropicLogins().then(
-            (logins) => logins.length > 0,
-            () => false,
-          )
-        : hasAnthropicCredentialsConfigured({ binaryPath: anthropicBinaryPath, configDirs }),
-      resolveApiKeyLogin(API_KEY_VENDORS["kimi-code-plan-global"], directory),
-      resolveApiKeyLogin(API_KEY_VENDORS["kimi-code-plan-cn"], directory),
-      resolveOpenCodeConsoleAuth(),
-      readCredentialRows(getQuotaProviderRuntimeIds("google-agy-acp")).then(
-        (rows) => [
-          ...new Set(
-            rows.filter((row) => row.registered !== false).map((row) => row.integrationId),
-          ),
-        ],
-        () => [],
-      ),
-    ]);
-
-  return [
-    ...(anthropicConfigured ? ["anthropic"] : []),
-    ...(kimiGlobalAuth.state === "configured" ? ["kimi-code-plan-global"] : []),
-    ...(kimiCnAuth.state === "configured" ? ["kimi-code-plan-cn"] : []),
-    ...(consoleAuth.state === "none" ? [] : ["opencode-go"]),
-    ...agyAcpIds,
-  ];
+async function loadCliAuthenticatedProviderIds(): Promise<string[]> {
+  const consoleAuth = await resolveOpenCodeConsoleAuth();
+  return consoleAuth.state === "none" ? [] : ["opencode-go"];
 }
 
 /**
@@ -196,35 +153,14 @@ async function loadCliAuthenticatedProviderIds(
  */
 export function createCliProviderIdLoader(params: {
   directory: string;
-  anthropicBinaryPath: string;
 }): ProviderSourceHost["listProviderIds"] {
   let providerIdsPromise: Promise<string[]> | undefined;
 
   return () => {
     providerIdsPromise ??= (async () => {
       const { declared, inferred } = await loadConfiguredProviderIdSources(params.directory);
-      const configuredIds = [...new Set([...declared, ...inferred])];
-      // A Claude CLI login belongs to the declared runtime. Stored OpenCode OAuth logins
-      // still contribute their own Anthropic provider.
-      const skipClaudeCliProbe =
-        configuredIds.some((id) => id === "claude-agent" || id === "claude-code") &&
-        !configuredIds.includes("anthropic");
-      const authenticatedIds = await loadCliAuthenticatedProviderIds(
-        params.anthropicBinaryPath,
-        params.directory,
-        { skipClaudeCliProbe },
-      );
-      const agyAcpRuntimeIds = getQuotaProviderRuntimeIds("google-agy-acp");
-      const hasExplicitAgyAcp =
-        declared.some((id) => agyAcpRuntimeIds.includes(id.trim().toLowerCase())) ||
-        authenticatedIds.some((id) => agyAcpRuntimeIds.includes(id.trim().toLowerCase()));
-      const effectiveInferred =
-        inferred.includes("google-agy-acp") &&
-        !hasExplicitAgyAcp &&
-        (await hasGoogleQuotaRuntimeAvailable(AGY_FLAVOR, params.directory).catch(() => false))
-          ? inferred.filter((id) => id !== "google-agy-acp")
-          : inferred;
-      return [...new Set([...declared, ...effectiveInferred, ...authenticatedIds])];
+      const authenticatedIds = await loadCliAuthenticatedProviderIds();
+      return [...new Set([...declared, ...inferred, ...authenticatedIds])];
     })();
     return providerIdsPromise;
   };
@@ -279,7 +215,6 @@ async function runCliReport(params: {
     const host: ProviderSourceHost = {
       listProviderIds: createCliProviderIdLoader({
         directory: locationDirectory,
-        anthropicBinaryPath: loaded.settings.providers.anthropic.binaryPath,
       }),
       workspaceRoot,
       locationDirectory,

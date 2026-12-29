@@ -45,17 +45,8 @@ import {
 import { isExternalProviderId } from "../settings/shared.js";
 import { formatShare, formatTokens } from "../view/format.js";
 import { COUNT_LABELS } from "./accounting-format.js";
-import {
-  ERROR_MESSAGES as ALIBABA_TOKEN_PLAN_ERRORS,
-  NO_QUOTA_DATA_HINT,
-  NO_WINDOW_DATA_HINT,
-} from "./alibaba.js";
 import { API_KEY_VENDORS, IGNORED_LOGIN_NOTE } from "./api-key-resolver.js";
-import { COPILOT_AUTH_KEYS } from "./copilot.js";
-import { CURSOR_CANONICAL_PLUGIN_PACKAGE } from "./cursor-detection.js";
 import { sanitizeSingleLineDisplayText } from "./display-sanitize.js";
-import { AGY_AUTH_KEYS } from "./google-agy.js";
-import { GEMINI_CLI_AUTH_KEYS } from "./google-gemini-cli.js";
 import { replaceHomeDirWithTilde } from "./home-dir-display.js";
 import type { MaintainerAnnouncementsSummary } from "./maintainer-announcements.js";
 import {
@@ -63,7 +54,6 @@ import {
   type PriceListDescription,
   type PricingSnapshotSource,
 } from "./modelsdev-pricing.js";
-import { OPENAI_AUTH_SOURCE_KEYS } from "./openai.js";
 import type { CredentialSourceDiagnostics, CredentialSourceKind } from "./opencode-auth.js";
 import { getOpenCodeDbPath } from "./opencode-db-path.js";
 import { getOpencodeRuntimeDirs } from "./opencode-runtime-paths.js";
@@ -892,9 +882,6 @@ const droppedRow: DebugRule = (value) => {
   return DROPPED_ROW_REASONS.has(reason) ? reason : undefined;
 };
 
-/** A name the user chose (an organization, an enterprise): that it is set, never the name. */
-const setOrNot: DebugRule = (value) => (value.trim() ? "已设置" : "未设置");
-
 /** A whole number from `min` to `max`, written with or without commas. */
 function whole(min: number, max: number): DebugRule {
   return (value) => {
@@ -905,16 +892,6 @@ function whole(min: number, max: number): DebugRule {
 
 /** Accounts, models and state versions: a few at most. */
 const count = whole(0, 999);
-
-const time: DebugRule = dateText;
-
-/** A month ("2026-10") from 2000 to 2099. */
-const month: DebugRule = (value) => {
-  if (!/^\d{4}-\d{2}$/u.test(value)) return undefined;
-  return dateText(`${value}-01`) === "(无效日期)" ? "(无效日期)" : value;
-};
-
-const version: DebugRule = versionText;
 
 const status: DebugRule = (value) => {
   const shown = httpStatus(Number(value));
@@ -947,28 +924,6 @@ const integrationIdList: DebugRule = (value) =>
 /** Where an API key came from: `env:NAME`, a config file name, or a path. */
 const keySource: DebugRule = (value, context) =>
   KEY_FILE_SOURCES.has(value) ? value : pathOrEnv(value, context);
-
-/** The Claude CLI's arguments this plugin passes. */
-const CLAUDE_ARGS: ReadonlySet<string> = new Set(["--version", "auth", "status", "--json"]);
-
-/** Claude CLI command lines joined by " | ": the program as a path, then known arguments. */
-const claudeCommands: DebugRule = (value, { homeDir }) =>
-  value
-    .split(" | ")
-    .map((command) => {
-      const words = command.match(/"(?:[^"\\]|\\.)*"|[^\s"]+/gu) ?? [];
-      const [program = "", ...args] = words.map((word) => {
-        if (!word.startsWith('"')) return word;
-        try {
-          return String(JSON.parse(word));
-        } catch {
-          return "";
-        }
-      });
-      const programText = program === "claude" ? "claude" : pathText(program, homeDir);
-      return [programText, ...args.map((arg) => (CLAUDE_ARGS.has(arg) ? arg : "(参数)"))].join(" ");
-    })
-    .join(" | ");
 
 /**
  * A value of `name=value` fields after an optional head word ("yes found=openai,codex"). Every
@@ -1015,165 +970,18 @@ const API_KEY_DETAILS: DebugRules = {
   auth_logins_ignored: integrationIdList,
   auth_login_note: oneOf(IGNORED_LOGIN_NOTE),
 };
-const GOOGLE_DETAILS: DebugRules = {
-  auth_state: oneOf("missing", "present", "invalid"),
-  auth_source: oneOf(...AGY_AUTH_KEYS, ...GEMINI_CLI_AUTH_KEYS),
-  ...each(count, "account_count", "valid_account_count"),
-  companion_package_state: oneOf("present", "missing", "invalid"),
-  companion_package_path: pathList,
-  auth_error: present,
-};
 const CONSOLE_AUTH_STATES = ["none", "configured", "expired", "invalid"] as const;
-
-/** Both plans write the same availability, platform and failure kind, so they share these rules. */
-const ALIBABA_PROVIDER_DETAILS: DebugRules = {
-  cli_available: bool,
-  platform: oneOf(process.platform),
-  failure_kind: oneOf(...Object.keys(ALIBABA_TOKEN_PLAN_ERRORS)),
-};
-
-/** A Token Plan window that is none of the repo's windows, named by its count and unit: `2_day`.
- * The count is 1 to 999, so the report never prints a long number; a list with any other item
- * is not shown. */
-const TOKEN_PLAN_COUNTED_WINDOW_RE = /^[1-9]\d{0,2}_(?:hour|day|week|month)$/u;
-
-/** The windows the Token Plan reply carried: the repo's names for the ones it knows, and the
- * count and unit for the rest. */
-const tokenPlanWindows: DebugRule = (value) =>
-  value
-    .split(",")
-    .every(
-      (item) =>
-        item === "weekly" ||
-        item === "monthly" ||
-        isQuotaWindow(item) ||
-        TOKEN_PLAN_COUNTED_WINDOW_RE.test(item),
-    )
-    ? value
-    : undefined;
-
-const ALIBABA_TOKEN_PLAN_DETAILS: DebugRules = {
-  ...ALIBABA_PROVIDER_DETAILS,
-  window_hint: oneOf(NO_QUOTA_DATA_HINT, NO_WINDOW_DATA_HINT),
-  no_data_windows: tokenPlanWindows,
-  seat_windows: listOf(["credits"]),
-  seat_failure_kind: oneOf(...Object.keys(ALIBABA_TOKEN_PLAN_ERRORS)),
-  windows: tokenPlanWindows,
-};
-
-const ALIBABA_CODING_PLAN_DETAILS: DebugRules = {
-  ...ALIBABA_PROVIDER_DETAILS,
-  windows: listOf(["five_hour", "weekly", "monthly"]),
-};
 
 /**
  * The debug details each provider's section may show besides its setup and API-key details,
  * by key; every other one is counted.
  */
 const DEBUG_DETAILS = {
-  anthropic: {
-    ...each(bool, "cli_installed", "quota_supported"),
-    cli_version: version,
-    binary_path: (value, { homeDir }) =>
-      value === "claude (PATH)" ? value : pathText(value, homeDir),
-    auth_status: oneOf("authenticated", "unauthenticated", "unknown"),
-    quota_source: oneOf(
-      "claude-auth-status-json",
-      "claude-credentials-oauth-api",
-      "opencode-auth-oauth-api",
-    ),
-    oauth_credential_source: oneOf("opencode-auth", "claude-credentials"),
-    checked_commands: claudeCommands,
-  },
-  copilot: {
-    pat_state: oneOf("absent", "invalid", "valid"),
-    ...each(pathList, "pat_path", "pat_checked_paths"),
-    pat_token_kind: oneOf("github_pat", "ghp", "ghu", "ghs", "other"),
-    pat_tier: oneOf("free", "student", "pro", "pro+", "max", "business", "enterprise"),
-    ...each(setOrNot, "pat_organization", "pat_enterprise"),
-    billing_model: oneOf("ai_credits", "legacy_premium_requests"),
-    deployment: oneOf("github.com", "ghe.com", "invalid", "none"),
-    api_host: (value) => (value === "api.github.com" ? value : "github enterprise (custom host)"),
-    ...each(oneOf("pat", "oauth", "none"), "enterprise_host_source", "effective_source"),
-    billing_mode: oneOf("user_quota", "organization_usage", "enterprise_usage", "none"),
-    billing_scope: oneOf("user", "organization", "enterprise", "none"),
-    quota_api: oneOf(
-      "github_ai_credit_api",
-      "github_legacy_premium_request_api",
-      "copilot_internal_user",
-      "none",
-    ),
-    budget_api: oneOf("organization_budgets", "enterprise_budgets", "not_available"),
-    billing_api_access_likely: bool,
-    remaining_totals_state: oneOf(
-      "available",
-      "value_only_without_denominator",
-      "not_available_from_org_usage",
-      "not_available_from_enterprise_usage",
-      "reported_by_copilot_internal_user",
-      "unavailable",
-    ),
-    billing_period: month,
-    oauth_configured: fields(
-      { key: oneOf(...COPILOT_AUTH_KEYS), refresh: bool, access: bool, enterprise_host: bool },
-      bool,
-    ),
-    oauth_accounting_state: oneOf(
-      "available_via_copilot_internal_user",
-      "invalid_enterprise_host",
-      "not_configured",
-    ),
-    override: oneOf("pat_overrides_oauth", "none"),
-  },
-  openai: {
-    auth_configured: bool,
-    auth_source: oneOf(...OPENAI_AUTH_SOURCE_KEYS, ...OPENCODE_PROVIDER_IDS),
-    auth_method: oneOf("chatgpt-token-sharing"),
-    token_status: oneOf("api key", "failed", "expired", "valid"),
-    token_expires_at: time,
-    // The Codex CLI sign-in a Sign in with ChatGPT login falls back to (#316). Its account id is
-    // never shown, only whether it matches the login's own.
-    codex_cli_state: oneOf("off", "configured", "missing", "unavailable"),
-    codex_cli_sign_in: oneOf("~/.codex/auth.json", "$CODEX_HOME/auth.json"),
-    codex_cli_account: oneOf("same", "different", "unknown"),
-    codex_cli_expires_at: time,
-  },
-  cursor: {
-    plan: oneOf("Pro", "Pro Plus", "Ultra", "none"),
-    billing_cycle_start_day: (value, context) =>
-      value === "(calendar month)" ? value : whole(1, 31)(value, context),
-    auth_state: oneOf("missing", "present", "invalid"),
-    auth_error: present,
-    auth_selected_path: keySource,
-    ...each(pathList, "auth_present_paths", "auth_candidate_paths"),
-    ...each(pathList, "config_matches", "config_checked_paths"),
-    ...each(bool, "plugin_enabled", "provider_configured"),
-    canonical_plugin_package: oneOf(CURSOR_CANONICAL_PLUGIN_PACKAGE),
-    cycle_source: oneOf("configured_day", "calendar_month"),
-    cycle_reset_at: time,
-    unknown_cursor_models: count,
-  },
-  "alibaba-coding-plan": ALIBABA_CODING_PLAN_DETAILS,
-  "alibaba-token-plan": ALIBABA_TOKEN_PLAN_DETAILS,
-  "google-gemini-cli": GOOGLE_DETAILS,
-  "google-agy": GOOGLE_DETAILS,
-  "google-agy-acp": {},
-  "google-ai-plan": {},
-  openrouter: {},
-  commandcode: {},
   zai: {},
   zhipu: {},
-  deepseek: {},
-  xai: {},
   "minimax-coding-plan": { api_endpoint: oneOf("international", "china") },
   "minimax-china-coding-plan": { api_endpoint: oneOf("international", "china") },
-  "kimi-code-plan-global": { api_endpoint: oneOf("global", "cn") },
-  "kimi-code-plan-cn": { api_endpoint: oneOf("global", "cn") },
-  xiaomi: {
-    config_state: oneOf("none", "configured", "invalid"),
-    config_source: keySource,
-    config_checked_paths: pathList,
-  },
+  deepseek: {},
   "opencode-go": {
     console_auth_state: oneOf(...CONSOLE_AUTH_STATES),
     console_error: present,
@@ -1181,24 +989,11 @@ const DEBUG_DETAILS = {
     opencode_go_state: oneOf("not_subscribed"),
     selected_windows: listOf(["rolling", "weekly", "monthly"]),
   },
-  "ollama-cloud": {
-    ...each(
-      time,
-      "included_period_from",
-      "included_period_until",
-      "session_resets_at",
-      "weekly_resets_at",
-    ),
-  },
   opencode: {
     console_auth_state: oneOf(...CONSOLE_AUTH_STATES),
     budget_source: oneOf("member_budget", "credit_limit"),
     member_budget_note: oneOf(MEMBER_BUDGET_NOTE),
     auto_reload: bool,
-  },
-  "anthropic-api": {
-    config_state: oneOf("none", "configured", "invalid"),
-    config_source: keySource,
   },
   "quota-providers": {},
 } satisfies Record<CanonicalQuotaProviderId, DebugRules>;

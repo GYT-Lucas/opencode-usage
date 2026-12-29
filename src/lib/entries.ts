@@ -3,7 +3,6 @@
  * (`ProviderFetchResult`, see `providers/contract.ts`).
  */
 import type { ProviderFetchResult } from "../providers/contract.js";
-import type { CursorQuotaPlan } from "./cursor-pricing.js";
 import type { QuotaProviderDefinition } from "./quota-providers.js";
 import type { ResolvedAuthIdentity } from "./resolved-auth-identity.js";
 import type { RuntimeProviderIdResolver } from "./runtime-provider-ids.js";
@@ -34,14 +33,7 @@ export interface QuotaProviderContext {
    */
   locationDirectory: string;
   config: {
-    anthropicBinaryPath?: string;
-    cursorPlan: CursorQuotaPlan;
-    cursorIncludedApiUsd?: number;
-    cursorBillingCycleStartDay?: number;
     opencodeMonthlyLimit?: number;
-    /** A Sign in with ChatGPT login may use the Codex CLI sign-in's ChatGPT quota. */
-    openaiCodexCliSource?: boolean;
-    openaiResetCredits?: boolean;
     requestTimeoutMs?: number;
     /** True when the settings file sets providers.checking.requestTimeoutMs (not its default). */
     requestTimeoutMsConfigured?: boolean;

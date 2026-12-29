@@ -335,25 +335,13 @@ export declare function createFileDisplay(server: import("./server-settings.js")
       separator: string;
     };
     providers: {
-      anthropic: {
-        binaryPath: string;
-      };
       checking: {
         minIntervalMs: number;
         requestTimeoutMs: number;
         waitForQuotaReset: boolean;
       };
-      cursor: {
-        billingCycleStartDay: number | null;
-        includedApiUsd: number | null;
-        plan: "none" | "pro" | "pro-plus" | "ultra";
-      };
       custom: import("../index.js").QuotaProviderDefinition[];
       off: string[];
-      openai: {
-        codexCliSource: boolean;
-        resetCredits: boolean;
-      };
       opencode: {
         monthlyLimitUsd: number | null;
       };

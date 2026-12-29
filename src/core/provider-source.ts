@@ -82,19 +82,13 @@ export function providerContext(
   model?: SessionModel,
 ): QuotaProviderContext {
   const { settings, fromFile } = loaded;
-  const { anthropic, cursor, opencode, openai } = settings.providers;
+  const { opencode } = settings.providers;
   return {
     resolveRuntimeProviderIds: createRuntimeProviderIdResolver(host.listProviderIds),
     workspaceRoot: host.workspaceRoot,
     locationDirectory: host.locationDirectory,
     config: {
-      anthropicBinaryPath: anthropic.binaryPath,
-      cursorPlan: cursor.plan,
-      cursorIncludedApiUsd: cursor.includedApiUsd ?? undefined,
-      cursorBillingCycleStartDay: cursor.billingCycleStartDay ?? undefined,
       opencodeMonthlyLimit: opencode.monthlyLimitUsd ?? undefined,
-      openaiCodexCliSource: openai.codexCliSource,
-      openaiResetCredits: openai.resetCredits,
       requestTimeoutMs: settings.providers.checking.requestTimeoutMs,
       requestTimeoutMsConfigured: fromFile.includes("providers.checking.requestTimeoutMs"),
       enabledProviders: registryProviderIds(registeredProviders(host), settings.providers.off),
@@ -219,22 +213,8 @@ function providerSettingsKey(
   definition?: QuotaProviderDefinition,
 ): string {
   switch (id) {
-    case "anthropic":
-      return JSON.stringify([config.anthropicBinaryPath]);
-    case "cursor":
-      return JSON.stringify([
-        config.cursorPlan,
-        config.cursorIncludedApiUsd,
-        config.cursorBillingCycleStartDay,
-      ]);
     case "opencode":
       return JSON.stringify([config.opencodeMonthlyLimit]);
-    case "openai":
-      return config.openaiResetCredits
-        ? JSON.stringify(["reset-credits", !!config.openaiCodexCliSource])
-        : config.openaiCodexCliSource
-          ? JSON.stringify(["codex-cli"])
-          : "";
     case QUOTA_PROVIDERS_AGGREGATE_ID:
       return JSON.stringify(definition ?? config.quotaProviders ?? []);
     default:

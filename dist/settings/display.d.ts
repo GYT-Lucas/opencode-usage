@@ -481,47 +481,12 @@ export declare const SETTINGS_SCHEMA: {
     readonly default: readonly [];
     readonly fileOnly: true;
   };
-  /** The Claude CLI quota runs for Claude limits. */
-  readonly "providers.anthropic.binaryPath": {
-    readonly kind: "path";
-    readonly allowCommand: true;
-    readonly default: "claude";
-    readonly fileOnly: true;
-  };
-  readonly "providers.cursor.plan": {
-    readonly kind: "choice";
-    readonly values: readonly ["none", "pro", "pro-plus", "ultra"];
-    readonly default: "none" | "pro" | "pro-plus" | "ultra";
-  };
-  readonly "providers.cursor.includedApiUsd": {
-    readonly kind: "number";
-    readonly integer: false;
-    readonly above: 0;
-    readonly nullable: true;
-    readonly default: null;
-  };
-  readonly "providers.cursor.billingCycleStartDay": {
-    readonly kind: "number";
-    readonly integer: true;
-    readonly min: number;
-    readonly max: number | undefined;
-    readonly nullable: true;
-    readonly default: null;
-  };
   readonly "providers.opencode.monthlyLimitUsd": {
     readonly kind: "number";
     readonly integer: false;
     readonly above: 0;
     readonly nullable: true;
     readonly default: null;
-  };
-  readonly "providers.openai.codexCliSource": {
-    readonly kind: "boolean";
-    readonly default: boolean;
-  };
-  readonly "providers.openai.resetCredits": {
-    readonly kind: "boolean";
-    readonly default: boolean;
   };
   readonly "providers.checking.minIntervalMs": {
     readonly kind: "number";

@@ -29,148 +29,6 @@ export interface QuotaProviderRegistrationSourceEntry {
 }
 export declare const QUOTA_PROVIDER_REGISTRATION_SOURCE: readonly [
   {
-    readonly id: "anthropic";
-    readonly label: "Anthropic";
-    readonly runtimeIds: readonly ["anthropic", "claude-code", "claude-agent"];
-    readonly synonyms: readonly ["claude", "claude-code"];
-    readonly groupBrands: readonly ["Claude"];
-    readonly rowKeys: readonly ["five_hour", "weekly", "weekly_fable", "extra_usage"];
-  },
-  {
-    readonly id: "copilot";
-    readonly label: "Copilot";
-    readonly runtimeIds: readonly [
-      "copilot",
-      "github-copilot",
-      "copilot-chat",
-      "github-copilot-chat",
-    ];
-    readonly synonyms: readonly ["github-copilot", "copilot-chat", "github-copilot-chat"];
-    readonly rowKeys: readonly ["allowance", "additional_budget"];
-  },
-  {
-    readonly id: "openai";
-    readonly label: "OpenAI";
-    readonly runtimeIds: readonly ["openai", "chatgpt", "codex"];
-    readonly synonyms: readonly [];
-    readonly rowKeys: readonly [
-      "five_hour",
-      "weekly",
-      "monthly",
-      "code_review",
-      "codex_credits",
-      "reset_credits",
-      "status",
-    ];
-  },
-  {
-    readonly id: "anthropic-api";
-    readonly label: "Claude API";
-    readonly runtimeIds: readonly ["anthropic", "claude-code", "claude-agent"];
-    readonly synonyms: readonly [];
-    readonly rowKeys: readonly ["balance"];
-  },
-  {
-    readonly id: "openrouter";
-    readonly label: "OpenRouter";
-    readonly runtimeIds: readonly ["openrouter"];
-    readonly synonyms: readonly [];
-    readonly rowKeys: readonly ["key"];
-  },
-  {
-    readonly id: "cursor";
-    readonly label: "Cursor";
-    readonly runtimeIds: readonly ["cursor", "cursor-acp"];
-    readonly synonyms: readonly ["cursor-acp", "open-cursor", "@rama_nigg/open-cursor"];
-    readonly liveLocalUsage: true;
-    readonly rowKeys: readonly ["api", "auto_composer"];
-  },
-  {
-    readonly id: "commandcode";
-    readonly label: "Command Code";
-    readonly runtimeIds: readonly ["commandcode"];
-    readonly synonyms: readonly [];
-    readonly rowKeys: readonly ["five_hour", "weekly"];
-    readonly apiKey: {
-      readonly envVars: readonly ["CMD_API_KEY"];
-      readonly providerKeys: readonly ["commandcode"];
-    };
-  },
-  {
-    readonly id: "alibaba-coding-plan";
-    readonly label: "Alibaba Coding Plan";
-    readonly runtimeIds: readonly [
-      "alibaba-coding-plan",
-      "alibaba-coding-plan-cn",
-      "alibaba",
-      "alibaba-cn",
-    ];
-    readonly synonyms: readonly ["alibaba", "alibaba-coding-plan-cn"];
-    readonly rowKeys: readonly ["five_hour", "weekly", "monthly"];
-  },
-  {
-    readonly id: "alibaba-token-plan";
-    readonly label: "Alibaba Token Plan";
-    readonly runtimeIds: readonly ["alibaba-token-plan", "alibaba-token-plan-cn"];
-    readonly synonyms: readonly ["alibaba-token-plan-cn"];
-    readonly rowKeys: readonly [
-      "personal.monthly",
-      "personal.weekly",
-      "personal.five_hour",
-      "personal.*",
-      "team.*",
-    ];
-  },
-  {
-    readonly id: "google-gemini-cli";
-    readonly label: "Gemini CLI";
-    readonly runtimeIds: readonly [
-      "google-gemini-cli",
-      "gemini-cli",
-      "gemini",
-      "opencode-gemini-auth",
-      "google",
-    ];
-    readonly synonyms: readonly ["gemini-cli", "google-gemini", "opencode-gemini-auth", "gemini"];
-    readonly rowKeys: readonly ["pro", "flash", "flash_lite", "model.*"];
-  },
-  {
-    readonly id: "google-agy";
-    readonly label: "Google AGY";
-    readonly runtimeIds: readonly ["google-agy", "opencode-agy-auth", "google-agy-auth", "agy"];
-    readonly synonyms: readonly ["opencode-agy-auth", "google-agy-auth", "agy"];
-    readonly groupBrands: readonly ["Google AGY", "AGY"];
-    readonly rowKeys: readonly [
-      "gemini.weekly",
-      "gemini.five_hour",
-      "claude_gpt.weekly",
-      "claude_gpt.five_hour",
-      "*.weekly",
-      "*.five_hour",
-    ];
-  },
-  {
-    readonly id: "google-agy-acp";
-    readonly label: "Google AGY (ACP)";
-    readonly runtimeIds: readonly ["google-agy-acp", "antigravity-acp"];
-    readonly synonyms: readonly ["antigravity-acp"];
-    readonly rowKeys: readonly [
-      "gemini.weekly",
-      "gemini.five_hour",
-      "claude_gpt.weekly",
-      "claude_gpt.five_hour",
-      "*.weekly",
-      "*.five_hour",
-    ];
-  },
-  {
-    readonly id: "google-ai-plan";
-    readonly label: "Google AI Plan";
-    readonly runtimeIds: readonly ["google-ai-plan"];
-    readonly synonyms: readonly ["google-ai-ultra"];
-    readonly rowKeys: readonly ["monthly"];
-  },
-  {
     readonly id: "zai";
     readonly label: "Z.ai";
     readonly runtimeIds: readonly ["zai", "glm", "zai-coding-plan"];
@@ -243,32 +101,6 @@ export declare const QUOTA_PROVIDER_REGISTRATION_SOURCE: readonly [
     };
   },
   {
-    readonly id: "kimi-code-plan-global";
-    readonly label: "Kimi Code";
-    readonly runtimeIds: readonly ["kimi-code-plan-global"];
-    readonly synonyms: readonly [];
-    readonly rowKeys: readonly ["weekly", "limit.*"];
-    readonly apiKey: {
-      readonly displayName: "Kimi";
-      readonly envVars: readonly ["KIMI_GLOBAL_API_KEY"];
-      readonly providerKeys: readonly ["kimi-code-plan-global"];
-    };
-  },
-  {
-    readonly id: "kimi-code-plan-cn";
-    readonly label: "Kimi Code (CN)";
-    readonly labelAliases: readonly ["kimi-code"];
-    readonly runtimeIds: readonly ["kimi-code-plan-cn", "kimi-for-coding", "kimi", "kimi-code"];
-    readonly synonyms: readonly ["kimi", "kimi-for-code", "kimi-code", "kimi-for-coding"];
-    readonly groupBrands: readonly ["Kimi Code (CN)", "Kimi Code"];
-    readonly rowKeys: readonly ["weekly", "limit.*"];
-    readonly apiKey: {
-      readonly displayName: "Kimi";
-      readonly envVars: readonly ["KIMI_CN_API_KEY", "KIMI_API_KEY", "KIMI_CODE_API_KEY"];
-      readonly providerKeys: readonly ["kimi-code-plan-cn", "kimi-for-coding", "kimi-code", "kimi"];
-    };
-  },
-  {
     readonly id: "deepseek";
     readonly label: "DeepSeek";
     readonly runtimeIds: readonly ["deepseek"];
@@ -284,29 +116,6 @@ export declare const QUOTA_PROVIDER_REGISTRATION_SOURCE: readonly [
       readonly providerKeys: readonly ["deepseek"];
       readonly skipBrokenLogins: true;
     };
-  },
-  {
-    readonly id: "xai";
-    readonly label: "xAI";
-    readonly runtimeIds: readonly ["xai"];
-    readonly synonyms: readonly [];
-    readonly rowKeys: readonly ["credits"];
-  },
-  {
-    readonly id: "xiaomi";
-    readonly label: "Xiaomi MiMo";
-    readonly runtimeIds: readonly [
-      "xiaomi",
-      "xiaomi-token-plan-cn",
-      "xiaomi-token-plan-ams",
-      "xiaomi-token-plan-sgp",
-    ];
-    readonly synonyms: readonly [
-      "xiaomi-token-plan-cn",
-      "xiaomi-token-plan-ams",
-      "xiaomi-token-plan-sgp",
-    ];
-    readonly rowKeys: readonly ["monthly_tokens", "total_balance", "cash_balance", "gift_balance"];
   },
   {
     readonly id: "opencode-go";
@@ -327,18 +136,6 @@ export declare const QUOTA_PROVIDER_REGISTRATION_SOURCE: readonly [
     readonly runtimeIds: readonly ["opencode", "opencode-zen"];
     readonly synonyms: readonly ["opencode-zen"];
     readonly rowKeys: readonly ["monthly", "balance", "auto_reload"];
-  },
-  {
-    readonly id: "ollama-cloud";
-    readonly label: "Ollama Cloud";
-    readonly runtimeIds: readonly ["ollama-cloud"];
-    readonly synonyms: readonly [];
-    readonly rowKeys: readonly ["session", "weekly", "monthly", "purchased"];
-    readonly apiKey: {
-      readonly envVars: readonly ["OLLAMA_API_KEY"];
-      readonly providerKeys: readonly ["ollama-cloud"];
-      readonly skipBrokenLogins: true;
-    };
   },
   {
     readonly id: "quota-providers";

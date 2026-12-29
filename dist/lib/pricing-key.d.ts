@@ -1,3 +1,7 @@
+/**
+ * How an OpenCode source model (provider id + model id) maps to a models.dev price key,
+ * and what one message of it costs (`priceMessage`).
+ */
 import { type ConnectedUsagePrices } from "./modelsdev-pricing.js";
 import type { ConfiguredUsagePrices } from "./opencode-usage-pricing.js";
 import type { TokenBuckets } from "./token-buckets.js";
@@ -18,13 +22,7 @@ type PricingResolution =
   | {
       ok: true;
       key: PricedKey;
-      method:
-        | "source_provider"
-        | "model_prefix"
-        | "unique_model"
-        | "alias_fallback"
-        | "cursor_local"
-        | "cursor_api_alias";
+      method: "source_provider" | "model_prefix" | "unique_model" | "alias_fallback";
     }
   | {
       ok: false;
