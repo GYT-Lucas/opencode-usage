@@ -18,6 +18,7 @@ export const BUILD_STAGES = [
     [{ script: "prepare-tui-dist.mjs" }],
     [{ script: "copy-data.mjs" }, { script: "build-jsonc.mjs" }, { script: "build-gui.mjs" }],
   ],
+  [{ script: "write-dist-manifest.mjs" }],
 ];
 
 const typescriptPackage = require.resolve("typescript/package.json");
