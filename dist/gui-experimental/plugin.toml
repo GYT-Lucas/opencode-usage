@@ -1,0 +1,6 @@
+id = "opencode-quota"
+name = "OpenCode 用量"
+version = "1.0.0"
+contract = "1.21"
+entry = "init.js"
+capabilities = ["server-write"]
