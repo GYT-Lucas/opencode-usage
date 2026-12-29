@@ -28,6 +28,7 @@ import {
   usageReport,
   withProviderNames,
 } from "./core/usage.js";
+import { mountInsightsServer } from "./insights/server/index.js";
 import { findGitWorktreeRoot } from "./lib/config-file-utils.js";
 import { sanitizeDisplayText } from "./lib/display-sanitize.js";
 import { watchExternalSources } from "./lib/external-sources.js";
@@ -567,6 +568,16 @@ export function createQuotaServerPlugin(
         );
       });
 
+      // 合并插件的用量记录器（原 opencode-usage-insights）：订阅事件流，把每个
+      // 回合的成本/token/缓存/延迟写入本地 SQLite，并注册用量统计 RPC。
+      // 挂载失败只损失统计功能，不影响配额主功能。
+      let insightsCleanup: (() => Promise<void> | void) | undefined;
+      try {
+        insightsCleanup = await mountInsightsServer(ctx);
+      } catch (error) {
+        console.warn(`[opencode-usage] 用量记录器挂载失败: ${safeErrorText(error)}`);
+      }
+
       // Running fetches still read logins and prices, so the store is drained before the
       // bindings go.
       return async () => {
@@ -579,6 +590,11 @@ export function createQuotaServerPlugin(
         unbindPricingProviders();
         unbindCredentialSource();
         liveSettings.dispose();
+        try {
+          await insightsCleanup?.();
+        } catch (error) {
+          console.warn(`[opencode-usage] 用量记录器清理失败: ${safeErrorText(error)}`);
+        }
       };
     },
   });

@@ -16,10 +16,12 @@
  * it is off (an open TUI's "/" list keeps them until OpenCode restarts).
  */
 import { Plugin } from "@opencode/plugin/tui";
+import type { Context as InsightsTuiContext } from "@opencode/plugin/tui/context";
 import type { BoxRenderable, Renderable } from "@opentui/core";
 import type { JSX } from "@opentui/solid";
 import { createSignal, getOwner, type Owner, onCleanup, Show } from "solid-js";
 import { OLD_USAGE_COMMANDS, parseUsageArguments, type UsageRange } from "../core/usage-ranges.js";
+import { mountInsightsTui } from "../insights/tui/index.js";
 import { QuotaRpc } from "../rpc.js";
 import {
   type ClientHost,
@@ -364,6 +366,17 @@ const plugin = Plugin.define({
         );
       },
     });
+    // 合并插件的用量 TUI（原 opencode-usage-insights）：每回合的 live line、
+    // 统计面板与侧栏回合历史，以及 /usage-insights、/insights-settings 命令。
+    // 挂载失败只损失统计展示，不影响配额主功能。
+    let disposeInsights: (() => void) | undefined;
+    try {
+      disposeInsights = mountInsightsTui(context as unknown as InsightsTuiContext);
+    } catch (error) {
+      console.warn(
+        `[opencode-usage] 用量界面挂载失败: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
     return () => {
       disposeMount?.();
       disposeApp();
@@ -371,6 +384,13 @@ const plugin = Plugin.define({
       disposePrompt();
       disposeHome();
       disposeWindow();
+      try {
+        disposeInsights?.();
+      } catch (error) {
+        console.warn(
+          `[opencode-usage] 用量界面清理失败: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
     };
   },
 });
