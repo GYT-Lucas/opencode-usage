@@ -34,7 +34,3 @@ if (transformedJsxCount === 0) {
     "No .jsx files were found and transformed in dist. Check that tsc is still emitting JSX files.",
   );
 }
-
-const reexport = `export { default } from "./tui/index.js";\n`;
-await fs.writeFile(path.join(distDir, "tui.js"), reexport);
-await fs.writeFile(path.join(distDir, "tui.d.ts"), reexport);

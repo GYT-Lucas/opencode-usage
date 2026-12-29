@@ -1,11 +1,11 @@
 import type { QuotaWindow } from "../core/types.js";
 import { ALL_PROVIDERS, WINDOWS } from "../core/windows.js";
 import { t } from "../gui/i18n.js";
-import { type Item } from "../tui/window/studio-model.js";
 import { ordered, type WindowChoice } from "../view/select.js";
 import { setIn } from "../view/settings-edit.js";
 import type { Editors } from "./controls.js";
 import type { RuneNode } from "./host-types.js";
+import { type Item } from "./studio-model.js";
 import type { Studio } from "./studio-state.js";
 import { ui } from "./theme.js";
 

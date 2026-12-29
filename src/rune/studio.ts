@@ -1,11 +1,11 @@
 import { t } from "../gui/i18n.js";
 import { resetKeys, SECTIONS } from "../gui/settings-model.js";
 import type { SettingRule } from "../settings/display.js";
-import { inspector, type Part } from "../tui/window/studio-model.js";
 import { COLOR_ROLES, PRESET_CHOICES, presetChoice, type PresetName } from "../view/presets.js";
 import type { Editors } from "./controls.js";
 import type { RuneNode, RuneView } from "./host-types.js";
 import { selectedItem, windowControl } from "./settings-tree.js";
+import { inspector, type Part } from "./studio-model.js";
 import { preview } from "./studio-preview.js";
 import { createStudio, studioFor, type Studio } from "./studio-state.js";
 import type { Screen } from "./surfaces.js";

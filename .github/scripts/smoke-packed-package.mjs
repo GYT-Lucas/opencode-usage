@@ -64,21 +64,6 @@ try {
     const { metrics } = await import("@opentelemetry/api");
     assert.equal(typeof metrics.getMeter, "function");
 
-    const tuiExportUrl = import.meta.resolve("@slkiser/opencode-quota/tui");
-    const tuiExportPath = fileURLToPath(tuiExportUrl);
-    assert.match(tuiExportPath, /node_modules\\/\\@slkiser\\/opencode-quota\\/dist\\/tui\\.js$/);
-    // dist/tui.js re-exports the TUI plugin from dist/tui/index.js.
-    const tuiEntry = await readFile(tuiExportPath, "utf8");
-    assert.equal(tuiEntry.trim(), 'export { default } from "./tui/index.js";');
-    const tuiSource = await readFile(
-      path.join(path.dirname(tuiExportPath), "tui", "index.js"),
-      "utf8",
-    );
-    assert.ok(tuiSource.includes('id: "slkiser.opencode-quota"'));
-    assert.ok(tuiSource.includes("Plugin.define"));
-    assert.ok(tuiSource.includes("prompt.footer"));
-    assert.ok(!tuiSource.includes("jsx-dev-runtime"));
-
     const pkg = JSON.parse(
       await readFile("node_modules/@slkiser/opencode-quota/package.json", "utf8"),
     );

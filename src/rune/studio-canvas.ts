@@ -1,8 +1,8 @@
 /** Hit regions over production lines. Columns always refer to the quota text, excluding handles. */
-import type { QuotaSnapshot } from "../../core/types.js";
-import type { SurfaceSettings } from "../../settings/display.js";
-import { columnsOf } from "../../view/columns.js";
-import { visibleGroups, type Group } from "../../view/select.js";
+import type { QuotaSnapshot } from "../core/types.js";
+import type { SurfaceSettings } from "../settings/display.js";
+import { columnsOf } from "../view/columns.js";
+import { visibleGroups, type Group } from "../view/select.js";
 import {
   bigStatusLine,
   sidebarPanel,
@@ -13,7 +13,7 @@ import {
   toastLines,
   type Line,
   type Segment,
-} from "../../view/text.js";
+} from "../view/text.js";
 import {
   breaksBefore,
   itemKey,

@@ -1,6 +1,8 @@
 import { changedSettings, editorKeys, SECTIONS } from "../gui/settings-model.js";
 import { settingsFromValues, type SettingRule } from "../settings/display.js";
-import { previewSnapshot } from "../tui/window/studio-canvas.js";
+import { visibleGroups, type Surface } from "../view/select.js";
+import type { RuneDrop } from "./host-types.js";
+import { previewSnapshot } from "./studio-canvas.js";
 import {
   breaksBefore,
   hideItem,
@@ -13,10 +15,8 @@ import {
   type Preview,
   type Source,
   type Target,
-} from "../tui/window/studio-model.js";
-import { surfaceEditor, type SettingsEdit } from "../tui/window/surface-editor.js";
-import { visibleGroups, type Surface } from "../view/select.js";
-import type { RuneDrop } from "./host-types.js";
+} from "./studio-model.js";
+import { surfaceEditor, type SettingsEdit } from "./surface-editor.js";
 import type { Screen } from "./surfaces.js";
 
 type Selection =

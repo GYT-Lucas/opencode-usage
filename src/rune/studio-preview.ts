@@ -1,11 +1,11 @@
 import { en } from "../gui/i18n.js";
 import { ROLE_THEME, SIDEBAR_DIVIDER_ID } from "../settings/display.js";
-import { PREVIEWS, type Item, type Source, type Target } from "../tui/window/studio-model.js";
 import { sidebarTitle, toastInput, toastSentences } from "../view/text.js";
 import type { Editors } from "./controls.js";
 import type { RuneNode, RuneView } from "./host-types.js";
 import { expanded, rail, type PanelEditing } from "./panel.js";
 import { strip } from "./strip.js";
+import { PREVIEWS, type Item, type Source, type Target } from "./studio-model.js";
 import { dragData, dragGroup, studioFor, type Studio } from "./studio-state.js";
 import type { Screen } from "./surfaces.js";
 import { body, ink, ui } from "./theme.js";

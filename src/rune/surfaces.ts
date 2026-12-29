@@ -12,8 +12,6 @@ import {
   statusStripShows,
 } from "../gui/surfaces-model.js";
 import type { SurfaceSettings } from "../settings/display.js";
-import { createToasts } from "../tui/toasts.js";
-import { listenForTurns } from "../tui/turn-events.js";
 import { columnsOf, sliceColumns, truncateColumns } from "../view/columns.js";
 import { toastSentences } from "../view/text.js";
 import type { QuotaDialog } from "./dialog.js";
@@ -24,6 +22,8 @@ import { targetServer, type Scope, type localEvents } from "./rpc-transport.js";
 import type { SettingsState } from "./settings-state.js";
 import type { createSideWidth } from "./side-width.js";
 import { strip } from "./strip.js";
+import { createToasts } from "./toasts.js";
+import { listenForTurns } from "./turn-events.js";
 
 export type Screen = Scope & {
   key: string;

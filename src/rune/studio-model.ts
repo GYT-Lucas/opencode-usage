@@ -1,7 +1,43 @@
-import { SIDEBAR_DIVIDER_ID as DIVIDER } from "../../settings/display.js";
-import { setIn } from "../../view/settings-edit.js";
-export const PREVIEWS = ["Live", "Warning", "Low", "Error"];
-export function studioFor(surface = "sidebar") {
+/** Studio navigation and placement. Only edits to the existing surface settings leave the studio. */
+import type { QuotaSnapshot } from "../core/types.js";
+import { SIDEBAR_DIVIDER_ID as DIVIDER, type SurfaceSettings } from "../settings/display.js";
+import type { Surface } from "../view/select.js";
+import { setIn } from "../view/settings-edit.js";
+import type { Segment } from "../view/text.js";
+/** An editable line: where typed text goes and what it says around it. */
+type Typed = { placeholder: string; hint: string; apply: (text: string) => void };
+import type { SettingsEdit } from "./surface-editor.js";
+
+export const PREVIEWS = ["Live", "Warning", "Low", "Error"] as const;
+export type Preview = (typeof PREVIEWS)[number];
+export type Part = Segment["role"] | "gap" | "session" | "runsOut";
+export type Item =
+  | { kind: "provider"; id: string }
+  | { kind: "row"; id: string; owner: string }
+  | { kind: "divider"; slot: number };
+export type Target = { part: Part; item?: Item };
+export type Source = Item | { kind: "insert" };
+export type Interaction =
+  | { state: "browse" | "colors" | "presets" | "dropped" }
+  | { state: "drag"; source: Source; over?: number }
+  | {
+      state: "rename";
+      input: Omit<Typed, "placeholder"> & { id: string; value: string };
+      back: Interaction;
+    }
+  | { state: "search"; query: string; cursor: number; back: Interaction }
+  | { state: "confirm"; back: Interaction };
+
+export type Studio = {
+  surface: Surface;
+  preview: Preview;
+  target: Target | { part: "overview"; item?: never };
+  overflow: "natural" | "simulate";
+  start: number;
+  triggers: "open" | "closed";
+};
+
+export function studioFor(surface: Surface = "sidebar"): Studio {
   return {
     surface,
     preview: "Live",
@@ -11,30 +47,40 @@ export function studioFor(surface = "sidebar") {
     target: { part: "overview" },
   };
 }
-export function switchSurface(studio, surface) {
+
+export function switchSurface(studio: Studio, surface: Surface): Studio {
   return { ...studioFor(surface), preview: studio.preview };
 }
-export function flipPanel(studio) {
+
+export function flipPanel(studio: Studio): Studio {
   return switchSurface(studio, studio.surface === "sidebar" ? "collapsed" : "sidebar");
 }
-export function itemKey(item) {
+
+export function itemKey(item: Item): string {
   return item.kind === "divider" ? `divider:${item.slot}` : `line:${item.id}`;
 }
+
 /** Include saved slots that are missing from the snapshot. Hidden slots also stay fixed on moves. */
-function completeOrder(saved, live) {
+function completeOrder(saved: readonly string[], live: string[]): string[] {
   return [...saved, ...new Set(live.filter((id) => !saved.includes(id)))];
 }
-export function providerSlots(settings, surface, snapshot) {
+
+export function providerSlots(
+  settings: SurfaceSettings,
+  surface: Surface,
+  snapshot?: QuotaSnapshot,
+) {
   return completeOrder(
     settings[surface].providerOrder,
     snapshot?.providers.map((p) => p.providerId) ?? [],
   );
 }
+
 /** Production folds consecutive dividers and drops trailing ones. Associate the last divider in
  * each break with the visible provider following it, even across hidden or offline providers. */
-export function breaksBefore(slots, visible) {
-  const breaks = new Map();
-  let pending;
+export function breaksBefore(slots: string[], visible: Set<string>): Map<string, number> {
+  const breaks = new Map<string, number>();
+  let pending: number | undefined;
   slots.forEach((id, index) => {
     if (id === DIVIDER) pending = index;
     else if (visible.has(id) && pending !== undefined) {
@@ -44,7 +90,12 @@ export function breaksBefore(slots, visible) {
   });
   return breaks;
 }
-export function offlineIds(settings, surface, snapshot) {
+
+export function offlineIds(
+  settings: SurfaceSettings,
+  surface: Surface,
+  snapshot?: QuotaSnapshot,
+): string[] {
   const { providerOrder, hidden, rowOrder } = settings[surface];
   const known = new Set(
     snapshot?.providers.flatMap((p) => [p.providerId, ...p.rows.map((row) => row.id)]),
@@ -57,9 +108,22 @@ export function offlineIds(settings, surface, snapshot) {
   ];
   return [...new Set(saved)].filter((id) => id !== DIVIDER && !known.has(id));
 }
+
+/** Visible destinations for drag and keyboard share the same ordered list. */
+export type Placement = {
+  providers: string[];
+  rows: Map<string, string[]>;
+  snapshot?: QuotaSnapshot;
+};
+
 /** Account groups can repeat a row or omit earlier windows. Moves use the saved
  * provider-wide order, followed by any unlisted rows in snapshot order. */
-export function rowSlots(settings, surface, placement, owner) {
+export function rowSlots(
+  settings: SurfaceSettings,
+  surface: Surface,
+  placement: Placement,
+  owner: string,
+) {
   const live = placement.rows.get(owner) ?? [];
   const all =
     placement.snapshot?.providers.find((p) => p.providerId === owner)?.rows.map((row) => row.id) ??
@@ -68,7 +132,14 @@ export function rowSlots(settings, surface, placement, owner) {
   const visible = slots.filter((key) => live.includes(key));
   return { live, slots, visible };
 }
-export function placeItem(settings, surface, placement, source, destination) {
+
+export function placeItem<T extends SurfaceSettings>(
+  settings: T,
+  surface: Surface,
+  placement: Placement,
+  source: Source,
+  destination: number | Item,
+): T {
   if (source.kind === "row") {
     const { owner, id } = source;
     const { live, slots, visible } = rowSlots(settings, surface, placement, owner);
@@ -83,13 +154,14 @@ export function placeItem(settings, surface, placement, source, destination) {
     visible.splice(from, 1);
     visible.splice(to, 0, id);
     let index = 0;
-    const next = slots.map((key) => (live.includes(key) ? visible[index++] : key));
+    const next = slots.map((key) => (live.includes(key) ? visible[index++]! : key));
     return setIn(settings, [surface, "rowOrder", owner], next);
   }
+
   const slots = providerSlots(settings, surface, placement.snapshot);
   const visible = new Set(placement.providers);
   const breaks = breaksBefore(slots, visible);
-  const slotOf = (item) =>
+  const slotOf = (item: Item) =>
     item.kind === "divider" ? item.slot : slots.indexOf(item.kind === "row" ? item.owner : item.id);
   // Providers fill provider slots. A divider remains at the same boundary on a provider move.
   const indices = slots.flatMap((id, index) => (visible.has(id) ? [index] : []));
@@ -111,6 +183,7 @@ export function placeItem(settings, surface, placement, source, destination) {
     slots.splice(from >= 0 && from < to ? to - 1 : to, 0, DIVIDER);
     return setIn(settings, path, slots);
   }
+
   const from = indices.indexOf(slotOf(source));
   const to =
     typeof destination === "number"
@@ -119,15 +192,16 @@ export function placeItem(settings, surface, placement, source, destination) {
         ? indices.findIndex((index) => index > destination.slot)
         : indices.indexOf(slotOf(destination));
   if (from < 0 || to < 0 || to >= indices.length || from === to) return settings;
-  const moving = indices.map((i) => slots[i]);
+  const moving = indices.map((i) => slots[i]!);
   moving.splice(from, 1);
   moving.splice(to, 0, source.id);
   indices.forEach((slot, i) => {
-    slots[slot] = moving[i];
+    slots[slot] = moving[i]!;
   });
   return setIn(settings, path, slots);
 }
-export function hideItem(surface, item) {
+
+export function hideItem(surface: Surface, item: Item): SettingsEdit {
   return (settings) => {
     if (item.kind === "divider") {
       const order = settings.sidebar.providerOrder;
@@ -144,6 +218,7 @@ export function hideItem(surface, item) {
       : setIn(settings, [surface, "hidden"], [...hidden, item.id]);
   };
 }
+
 export const TRIGGERS = [
   "toast.afterReply",
   "toast.afterQuestion",
@@ -151,7 +226,8 @@ export const TRIGGERS = [
   "toast.whenAllFail",
   "toast.resetNotice",
 ];
-export function inspector(part, surface) {
+
+export function inspector(part: Part, surface: Surface): string[] {
   switch (part) {
     case "title":
       return ["words.percent", "colors.title"];
@@ -189,8 +265,9 @@ export function inspector(part, surface) {
       return [`colors.${part}`];
   }
 }
+
 /** A search result opens its inspector even if that element is currently hidden. */
-export function searchStudio(studio, tab, id, snapshot) {
+export function searchStudio(studio: Studio, tab: string, id: string, snapshot?: QuotaSnapshot) {
   const surface =
     tab === "layout" || tab === "colors"
       ? studio.surface
@@ -212,7 +289,7 @@ export function searchStudio(studio, tab, id, snapshot) {
         : surface,
   );
   if (TRIGGERS.includes(id)) next.triggers = "open";
-  const parts = [
+  const parts: Part[] = [
     "bar",
     "label",
     "gap",
@@ -235,7 +312,7 @@ export function searchStudio(studio, tab, id, snapshot) {
           item: { kind: "provider", id: key },
         };
   }
-  const state =
+  const state: Interaction =
     tab === "colors" && !["colors.levelBy", "colors.warningBelow", "colors.lowBelow"].includes(id)
       ? { state: "colors" }
       : id === "preset.layout" || id === "preset.words"
@@ -243,7 +320,7 @@ export function searchStudio(studio, tab, id, snapshot) {
         : { state: "browse" };
   return { studio: next, interaction: state };
 }
-export function resume(mode) {
+
+export function resume(mode: Interaction): Interaction {
   return "back" in mode ? mode.back : { state: "browse" };
 }
-//# sourceMappingURL=studio-model.js.map

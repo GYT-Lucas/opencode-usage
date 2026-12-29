@@ -3,10 +3,10 @@
  * lines, and the edits the page's keys, clicks and drags make to the display settings. A provider
  * moves with its rows; a row moves only among its own provider's rows. Pure.
  */
-import type { ProviderSnapshot, QuotaRow, QuotaSnapshot } from "../../core/types.js";
-import type { SurfaceSettings } from "../../settings/display.js";
-import { DEFAULT_WORDS } from "../../view/format.js";
-import { afterPercent, errorWords, type Place, rowFacts } from "../../view/row-facts.js";
+import type { ProviderSnapshot, QuotaRow, QuotaSnapshot } from "../core/types.js";
+import type { SurfaceSettings } from "../settings/display.js";
+import { DEFAULT_WORDS } from "../view/format.js";
+import { afterPercent, errorWords, type Place, rowFacts } from "../view/row-facts.js";
 import {
   type Group,
   ordered,
@@ -15,9 +15,18 @@ import {
   visibleRow,
   type WindowChoice,
   windowFor,
-} from "../../view/select.js";
-import { renameRow, setIn, stepIn } from "../../view/settings-edit.js";
-import type { SettingsTab } from "../display.js";
+} from "../view/select.js";
+import { renameRow, setIn, stepIn } from "../view/settings-edit.js";
+/** The settings window's tabs. */
+type SettingsTab =
+  | "studio"
+  | "sidebar"
+  | "collapsed"
+  | "statusLine"
+  | "toast"
+  | "colors"
+  | "layout"
+  | "providers";
 
 /** A change of the display settings, as `DisplayStore.edit` makes it. */
 export type SettingsEdit = <T extends SurfaceSettings>(settings: T) => T;

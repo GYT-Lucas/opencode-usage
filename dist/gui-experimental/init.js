@@ -6412,7 +6412,7 @@ function desktopSettingsIndex(rules, saved, t) {
   }
   return items;
 }
-// src/tui/window/studio-model.ts
+// src/rune/studio-model.ts
 var PREVIEWS = ["Live", "Warning", "Low", "Error"];
 /** Include saved slots that are missing from the snapshot. Hidden slots also stay fixed on moves. */
 function completeOrder(saved, live) {
@@ -6565,7 +6565,7 @@ function inspector(part, surface) {
       return [`colors.${part}`];
   }
 }
-// src/tui/window/studio-canvas.ts
+// src/rune/studio-canvas.ts
 function previewSnapshot(snapshot, preview, colors) {
   if (preview === "Live") return snapshot;
   const percent =
@@ -6594,7 +6594,7 @@ function previewSnapshot(snapshot, preview, colors) {
     }),
   };
 }
-// src/tui/window/surface-editor.ts
+// src/rune/surface-editor.ts
 /** Sidebar and Toast list each provider's rows under it; Collapsed and Status line don't. */
 function showsRows(page) {
   return page === "sidebar" || page === "toast";
@@ -9631,7 +9631,7 @@ function createSideWidth(plugin, layout) {
     },
   };
 }
-// src/tui/toasts.ts
+// src/rune/toasts.ts
 /** While the Toast page shows, a new copy of its preview comes this often (see above)... */
 var PREVIEW_STEP_MS = 1e3;
 /** ...and lasts this long: past the next copy, and short once the page closes. */
@@ -9903,7 +9903,7 @@ function createToasts(host) {
     },
   };
 }
-// src/tui/turn-events.ts
+// src/rune/turn-events.ts
 function eventSessionID(event) {
   const sessionID = event.data?.sessionID;
   return typeof sessionID === "string" && sessionID ? sessionID : void 0;
