@@ -117,46 +117,44 @@ function canonicalProviderId(id: string): string | undefined {
 export function describeRule(rule: SettingRule): string {
   switch (rule.kind) {
     case "boolean":
-      return "true or false";
+      return "true 或 false";
     case "choice":
-      return `one of: ${rule.values.map((value) => JSON.stringify(value)).join(", ")}`;
+      return `可选值：${rule.values.map((value) => JSON.stringify(value)).join(", ")}`;
     case "number": {
-      const kind = rule.integer ? "a whole number" : "a number";
+      const kind = rule.integer ? "整数" : "数字";
       const bounds =
         rule.min !== undefined && rule.max !== undefined
           ? rule.min === rule.max
-            ? ` equal to ${rule.min}`
-            : ` from ${rule.min} to ${rule.max}`
+            ? `，等于 ${rule.min}`
+            : `，从 ${rule.min} 到 ${rule.max}`
           : rule.above !== undefined
-            ? ` above ${rule.above}`
+            ? `，大于 ${rule.above}`
             : rule.min !== undefined
-              ? ` of at least ${rule.min}`
+              ? `，至少为 ${rule.min}`
               : "";
-      const word = rule.word === undefined ? "" : `${JSON.stringify(rule.word)} or `;
-      return `${word}${rule.nullable ? "null or " : ""}${kind}${bounds}`;
+      const word = rule.word === undefined ? "" : `${JSON.stringify(rule.word)} 或 `;
+      return `${word}${rule.nullable ? "null 或 " : ""}${kind}${bounds}`;
     }
     case "path": {
-      const or = rule.allowEmpty ? '"" or ' : rule.allowCommand ? "a command name or " : "";
-      return `${or}an absolute or ~/ path without ".."`;
+      const or = rule.allowEmpty ? '"" 或 ' : rule.allowCommand ? "命令名或 " : "";
+      return `${or}不含 ".." 的绝对路径或 ~/ 路径`;
     }
     case "providers":
-      return `a list of: ${PROVIDER_IDS.join(", ")}, external, ext-<source-id>`;
+      return `列表，元素为：${PROVIDER_IDS.join(", ")}, external, ext-<source-id>`;
     case "customProviders":
-      return "a list of custom provider definitions";
+      return "自定义服务商定义列表";
     case "strings":
-      return rule.dividers
-        ? `a list of provider ids with optional "${SIDEBAR_DIVIDER_ID}" dividers`
-        : "a list of strings";
+      return rule.dividers ? `服务商 id 列表，可插入 "${SIDEBAR_DIVIDER_ID}" 分隔符` : "字符串列表";
     case "names":
-      return "an object of row ids and names";
+      return "对象，键为行 id、值为名称";
     case "rowOrder":
-      return "an object of provider ids and lists of row ids";
+      return "对象，键为服务商 id、值为行 id 列表";
     case "window":
-      return `an object of provider ids (or "${ALL_PROVIDERS}" for every provider) and quota windows or lowest`;
+      return `对象，键为服务商 id（"${ALL_PROVIDERS}" 表示所有服务商），值为配额窗口或 "lowest"`;
     case "color":
-      return "a theme color, bar, or #rrggbb";
+      return "主题色、bar 或 #rrggbb";
     case "separator":
-      return `a string of at most ${rule.maxLength} characters`;
+      return `不超过 ${rule.maxLength} 个字符的字符串`;
   }
 }
 
@@ -185,7 +183,7 @@ function checkProviders(key: string, value: unknown): CheckedSetting {
     else if (!former) unknown.push(typeof item === "string" ? item : `item ${index + 1}`);
   });
   if (unknown.length === 0) return { value: [...new Set(known)], issues: [] };
-  const message = `unknown provider id(s): ${unknown.join(", ")}; valid: ${PROVIDER_IDS.join(", ")}, external, ext-<source-id>`;
+  const message = `未知服务商 id：${unknown.join(", ")}；有效值：${PROVIDER_IDS.join(", ")}, external, ext-<source-id>`;
   const issues = [{ key, message }];
   // Keep valid ids; a list of only unknown ids uses the empty default.
   return known.length > 0 ? { value: [...new Set(known)], issues } : { issues };
@@ -210,8 +208,8 @@ export function isRecordSetting(key: string): boolean {
 /** Checks one value against its rule; `key` must be in SETTINGS_SCHEMA. */
 export function checkSetting(key: string, value: unknown): CheckedSetting {
   const rule = Object.hasOwn(RULES, key) ? RULES[key] : undefined;
-  if (!rule) return { issues: [{ key, message: "unknown setting" }] };
-  const invalid = { issues: [{ key, message: `expected ${describeRule(rule)}` }] };
+  if (!rule) return { issues: [{ key, message: "未知设置" }] };
+  const invalid = { issues: [{ key, message: `应为 ${describeRule(rule)}` }] };
   switch (rule.kind) {
     case "path": {
       if (typeof value !== "string") return invalid;
@@ -238,10 +236,10 @@ const TOP_LEVEL_KEY = "$top";
 
 /** A name at `position` (from 1) in `group` ("" for the top level) that is not a setting. */
 function unknownKeyIssue(group: string, position: number): SettingsIssue {
-  const where = group ? ` in ${group}` : "";
+  const where = group ? `（${group} 内）` : "";
   return {
     key: group || TOP_LEVEL_KEY,
-    message: `unknown setting (key ${position}); valid${where}: ${keysUnder(group).join(", ")}`,
+    message: `未知设置（第 ${position} 个键）${where}；有效键：${keysUnder(group).join(", ")}`,
   };
 }
 
@@ -274,9 +272,9 @@ export const NODE_WALKER: Walker<Node> = {
 };
 
 /** A file sets a key twice: reading uses the last valid value, saving refuses. */
-export const DUPLICATE_KEY = "duplicate key; the last valid value is used";
+export const DUPLICATE_KEY = "键重复；使用最后一个有效值";
 /** A name with a dot ("words.percent") is not read (settings nest), and saving refuses it. */
-export const DOTTED_KEY = "a key with a dot is not read";
+export const DOTTED_KEY = "带点的键不会被读取";
 
 /**
  * The settings an object sets, as dotted keys in order. Unknown, duplicate and dotted keys
@@ -301,7 +299,7 @@ export function flattenSettings<T>(
     if (name.includes(".")) {
       issues.push({
         key: prefix || TOP_LEVEL_KEY,
-        message: `${DOTTED_KEY} (key ${index + 1}); nest it instead`,
+        message: `${DOTTED_KEY}（第 ${index + 1} 个键）；请改为嵌套写法`,
       });
     } else if (Object.hasOwn(RULES, key)) {
       assignments.push({ key, value: walker.leaf(child) });
@@ -338,7 +336,7 @@ export function settingsFrom(assignments: readonly Assignment[]): {
   const fromFile = new Set<string>();
   for (const { key, value } of assignments) {
     if (GROUPS.has(key)) {
-      issues.push({ key, message: "expected an object" });
+      issues.push({ key, message: "应为对象" });
       continue;
     }
     const checked = checkSetting(key, value);
@@ -434,7 +432,7 @@ export function clientSettings({
     id,
     label:
       id === "custom"
-        ? "Custom providers"
+        ? "自定义服务商"
         : QUOTA_PROVIDER_CATALOG[id as keyof typeof QUOTA_PROVIDER_CATALOG].label,
   }));
   const custom = settings.providers.custom

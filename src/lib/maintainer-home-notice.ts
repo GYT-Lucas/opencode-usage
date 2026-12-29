@@ -104,9 +104,8 @@ export async function homeNoticeLine(params: {
   // Only a day with an active notice uses up that day's showing.
   if (notices.length === 0) return "";
   if (!(await claimDailyHomeNotice(nowMs))) return "";
-  const count =
-    notices.length === 1 ? "1 maintainer notice" : `${notices.length} maintainer notices`;
-  return `Notice: ${count}, see /quota_status.`;
+  const count = notices.length === 1 ? "1 条维护者通知" : `${notices.length} 条维护者通知`;
+  return `通知:${count},详见 /quota_status。`;
 }
 
 export function __resetMaintainerHomeNoticeForTests(): void {

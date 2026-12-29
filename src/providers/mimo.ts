@@ -156,7 +156,7 @@ async function fetchMimoEndpoint<T>(
 ): Promise<MimoEndpointResult<T>> {
   const fail = (problem: string, facts?: ErrorFacts): MimoEndpointResult<T> => ({
     state: "error",
-    error: `Xiaomi MiMo ${name} ${problem}`,
+    error: `Xiaomi MiMo ${name}：${problem}`,
     ...(facts ? { facts } : {}),
   });
 
@@ -181,21 +181,21 @@ async function fetchMimoEndpoint<T>(
     if (failure.kind === "http" && failure.status !== undefined) {
       // A redirect goes to the sign-in page.
       if (failure.status >= 300 && failure.status < 400) {
-        return fail("request requires login", failureFacts(failure, "login_expired"));
+        return fail("请求需要登录", failureFacts(failure, "login_expired"));
       }
-      return fail(`request failed (HTTP ${failure.status})`, failureFacts(failure));
+      return fail(`请求失败（HTTP ${failure.status}）`, failureFacts(failure));
     }
     if (failure.kind === "too_large" || failure.kind === "invalid_json") {
-      return fail("response could not be parsed", failureFacts(failure));
+      return fail("响应无法解析", failureFacts(failure));
     }
-    const detail = sanitizeSingleLineDisplaySnippet(failure.detail, 120) || "request failed";
-    return fail(`request failed: ${detail}`, failureFacts(failure));
+    const detail = sanitizeSingleLineDisplaySnippet(failure.detail, 120) || "请求失败";
+    return fail(`请求失败：${detail}`, failureFacts(failure));
   }
 
   try {
     return { state: "success", data: parse(reply.json) };
   } catch {
-    return fail("response did not match the expected schema");
+    return fail("响应结构与预期不符");
   }
 }
 
@@ -242,9 +242,9 @@ function balanceRows(balance: MimoBalance): ProviderRow[] {
     ? { kind: "currency", code: balance.currency }
     : { kind: "count", unit: "credit" };
   const components = [
-    { key: "total_balance", label: "Balance", amount: balance.total, prominence: "primary" },
-    { key: "cash_balance", label: "Cash", amount: balance.cash, prominence: "supplementary" },
-    { key: "gift_balance", label: "Gift", amount: balance.gift, prominence: "supplementary" },
+    { key: "total_balance", label: "余额", amount: balance.total, prominence: "primary" },
+    { key: "cash_balance", label: "现金", amount: balance.cash, prominence: "supplementary" },
+    { key: "gift_balance", label: "赠送", amount: balance.gift, prominence: "supplementary" },
   ] as const;
   return components.flatMap(({ key, label, amount, prominence }) =>
     amount === null
@@ -320,7 +320,7 @@ export const xiaomiProvider: QuotaProvider = {
     if (config.state === "invalid") {
       return {
         attempted: true,
-        accounts: [failedAccount(MIMO_LABEL, `Invalid config (${config.source}): ${config.error}`)],
+        accounts: [failedAccount(MIMO_LABEL, `配置无效（${config.source}）：${config.error}`)],
         debug,
       };
     }

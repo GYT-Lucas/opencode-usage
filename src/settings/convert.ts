@@ -48,28 +48,27 @@ const SIDECAR_NAMES = ["quota-toast.jsonc", "quota-toast.json"] as const;
 /** v5 applied opencode.json first, so opencode.jsonc won per key. */
 const HOST_FILE_NAMES = ["opencode.json", "opencode.jsonc"] as const;
 
-const NO_FORMAT_STYLE =
-  "no v6 equivalent: the sidebar shows every row and the collapsed sidebar one per provider";
+const NO_FORMAT_STYLE = "v6 无对应设置：侧栏显示所有行，折叠侧栏每个服务商显示一行";
 
 const DROPPED: ReadonlyMap<string, string> = new Map(
   Object.entries({
-    enabled: "v6 has no switch of its own; turn the plugin off in OpenCode's plugin list",
-    tuiCommandDisplay: "the TUI shows /quota, /quota_usage and /quota_status in its quota window",
+    enabled: "v6 没有独立开关；请在 OpenCode 的插件列表中关闭插件",
+    tuiCommandDisplay: "TUI 在配额窗口中显示 /quota、/quota_usage 和 /quota_status",
     formatStyle: NO_FORMAT_STYLE,
-    toastStyle: 'toasts use the grouped layout; `toast.layout: "detailed"` is the 5.x look',
+    toastStyle: '通知使用分组布局；`toast.layout: "detailed"` 是 5.x 的外观',
     "tuiSidebarPanel.formatStyle": NO_FORMAT_STYLE,
     "tuiCompactStatus.formatStyle": NO_FORMAT_STYLE,
-    debug: "/quota_status shows the diagnostics",
-    "maintainerAnnouncements.enabled": "notices have no settings in v6",
-    "maintainerAnnouncements.home": "notices have no settings in v6",
-    "maintainerAnnouncements.homeFrequency": "notices have no settings in v6",
-    "layout.maxWidth": "OpenCode sizes toasts",
-    "layout.narrowAt": "OpenCode sizes toasts",
-    "layout.tinyAt": "OpenCode sizes toasts",
-    "tuiCompactStatus.maxWidth": "the status line uses the space the footer leaves free",
+    debug: "诊断信息见 /quota_status",
+    "maintainerAnnouncements.enabled": "v6 中通知没有设置项",
+    "maintainerAnnouncements.home": "v6 中通知没有设置项",
+    "maintainerAnnouncements.homeFrequency": "v6 中通知没有设置项",
+    "layout.maxWidth": "通知尺寸由 OpenCode 决定",
+    "layout.narrowAt": "通知尺寸由 OpenCode 决定",
+    "layout.tinyAt": "通知尺寸由 OpenCode 决定",
+    "tuiCompactStatus.maxWidth": "状态行使用页脚剩余的空间",
     alibabaCodingPlanTier:
-      "removed in v4; the alibaba-coding-plan id now belongs to the built-in CLI provider, so a leftover tuning tunes nothing",
-    customSources: 'removed in v4; use "providers.custom"',
+      "已在 v4 移除；alibaba-coding-plan id 现属于内置 CLI 服务商，此遗留配置不生效",
+    customSources: '已在 v4 移除；请使用 "providers.custom"',
   }),
 );
 /** 4.x leftovers v5 already ignored without a word. */
@@ -201,18 +200,16 @@ async function readV5GlobalFiles(configDir: string): Promise<V5Files> {
     sidecarSeen = true;
     if (file.state === "invalid" || !isRecord(file.value)) {
       malformed = true;
-      notes.push(`${path} does not parse as a JSON object, so it was not converted`);
+      notes.push(`${path} 不是合法的 JSON 对象，因此未转换`);
       continue;
     }
     if (path === sidecars[0] && existsSync(sidecars[1])) {
-      notes.push(`${sidecars[1]} was not converted: v5 used ${path} when both exist`);
+      notes.push(`未转换 ${sidecars[1]}：两者同时存在时 v5 使用 ${path}`);
     }
     for (const hostPath of hostFiles) {
       const host = await readJsonFile(hostPath);
       if (host.state === "parsed" && quotaToastBlock(host.value)) {
-        notes.push(
-          `experimental.quotaToast in ${hostPath} was not converted: v5 ignored it while ${path} exists`,
-        );
+        notes.push(`未转换 ${hostPath} 中的 experimental.quotaToast：${path} 存在时 v5 会忽略它`);
       }
     }
     return { sources: [{ path, raw: file.value }], notes, malformed, sidecarSeen };
@@ -224,7 +221,7 @@ async function readV5GlobalFiles(configDir: string): Promise<V5Files> {
     if (file.state === "missing") continue;
     if (file.state === "invalid") {
       malformed = true;
-      notes.push(`${path} does not parse, so its experimental.quotaToast was not converted`);
+      notes.push(`${path} 无法解析，其 experimental.quotaToast 未转换`);
       continue;
     }
     const block = quotaToastBlock(file.value);
@@ -295,9 +292,9 @@ function readV5Values(sources: readonly V5Source[]): {
       if (droppedReason) {
         dropped.push({ key, reason: droppedReason });
       } else if (V5_GROUPS.has(key)) {
-        invalid.push({ key, reason: "expected an object" });
+        invalid.push({ key, reason: "应为对象" });
       } else if (!check) {
-        dropped.push({ key, reason: "not a v5 setting" });
+        dropped.push({ key, reason: "不是 v5 设置项" });
       } else if (typeof check === "function") {
         if (check(value)) {
           if (key === "enabledProviders" && value !== "auto") {
@@ -306,10 +303,10 @@ function readV5Values(sources: readonly V5Source[]): {
             if (checked.value !== undefined) values.set(key, checked.value);
             else if (!values.has(key)) values.set(key, []);
           } else values.set(key, value);
-        } else invalid.push({ key, reason: `${JSON.stringify(value)} was not valid in v5 either` });
+        } else invalid.push({ key, reason: `${JSON.stringify(value)} 在 v5 中同样无效` });
       } else {
         // v5 took no null; v6 reads null as "unset", which would erase an earlier file's value.
-        const v5Rejects = { issues: [{ key: check, message: "null was not valid in v5 either" }] };
+        const v5Rejects = { issues: [{ key: check, message: "null 在 v5 中同样无效" }] };
         const checked: CheckedSetting = value === null ? v5Rejects : checkSetting(check, value);
         for (const issue of checked.issues) {
           invalid.push({ key: issue.key.replace(check, key), reason: issue.message });
@@ -358,7 +355,7 @@ function mapV5Values(values: ReadonlyMap<string, unknown>): {
   if (percentKeys.length > 0) {
     const used = chosen<string>("percentDisplayMode", "remaining") === "used";
     const bare = chosen<string>("percentLabelStyle", "full") === "bare";
-    const note = used && bare ? 'v6 has no bare "used" percent; it shows "42% used"' : undefined;
+    const note = used && bare ? 'v6 没有纯 "used" 百分比写法；将显示 "42% used"' : undefined;
     for (const key of percentKeys) {
       toServer(key, "words.percent", used ? "used" : bare ? "bare" : "left", note);
     }
@@ -381,11 +378,11 @@ function mapV5Values(values: ReadonlyMap<string, unknown>): {
   if (has("opencodeZenDisplay")) {
     const zen = values.get("opencodeZenDisplay");
     if (has("accountingDetail")) {
-      dropped.push({ key: "opencodeZenDisplay", reason: "accountingDetail is set and wins" });
+      dropped.push({ key: "opencodeZenDisplay", reason: "已设置 accountingDetail，以它为准" });
     } else if (zen === "default" || zen === "detailed") {
       toServer("opencodeZenDisplay", "words.detail", zen === "default" ? "summary" : "detailed");
     } else {
-      dropped.push({ key: "opencodeZenDisplay", reason: 'expected "default" or "detailed"' });
+      dropped.push({ key: "opencodeZenDisplay", reason: '应为 "default" 或 "detailed"' });
     }
   }
 
@@ -402,7 +399,7 @@ function mapV5Values(values: ReadonlyMap<string, unknown>): {
     server["toast.resetNotice"] = !enabled ? "off" : onlyWeekly ? "weekly" : "all";
     const note =
       enabled && !onlyWeekly
-        ? `v6 notifies for weekly limits or for every limit; ${windows.join(", ")} became every limit`
+        ? `v6 只支持每周限额或全部限额的通知；${windows.join(", ")} 已改为全部限额`
         : undefined;
     for (const key of resetNoticeKeys)
       toServer(key, "toast.resetNotice", server["toast.resetNotice"], note);
@@ -416,7 +413,7 @@ function mapV5Values(values: ReadonlyMap<string, unknown>): {
       "tuiSidebarPanel.opencodeGoPreferredWindow",
       "collapsed.window",
       server["collapsed.window"],
-      "v5 ignored this setting; the collapsed sidebar uses it now",
+      "v5 忽略此设置；折叠侧栏现在会使用它",
     );
   }
 
@@ -443,7 +440,7 @@ function mapV5Values(values: ReadonlyMap<string, unknown>): {
     for (const key of statusKeys.filter((other) => !counted.includes(other))) {
       dropped.push({
         key,
-        reason: "v5 used it only while tuiCompactStatus.enabled was on, which you did not set",
+        reason: "v5 仅在 tuiCompactStatus.enabled 开启时使用它，而你未设置该项",
       });
     }
     const showFrom = counted.filter((key) => key !== "tuiCompactStatus.homeBottom");
@@ -468,7 +465,7 @@ function mapV5Values(values: ReadonlyMap<string, unknown>): {
         "opencodeGoWindows",
         `${name}.hidden`,
         hidden,
-        "the other OpenCode Go windows are hidden now, not removed: export and the quota window's Limits tab still list them",
+        "其他 OpenCode Go 窗口现在被隐藏而非移除：导出和配额窗口的限额页仍会列出它们",
       );
   }
   return { server, converted, dropped };
@@ -507,7 +504,7 @@ export async function planV5Conversion(
   else if (unparsed) files.notes.push(...unparsed.notes);
   if (!files) return undefined;
   for (const folder of skipped) {
-    files.notes.push(`the old settings in ${folder} were not converted: ${from} has some too`);
+    files.notes.push(`未转换 ${folder} 中的旧设置：${from} 中也有旧设置`);
   }
 
   const read = readV5Values(files.sources);

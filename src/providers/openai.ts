@@ -48,7 +48,7 @@ async function cliSource(ctx: QuotaProviderContext, logins: readonly OpenAILogin
 function statusRow(text: string): ProviderRow {
   return {
     key: "status",
-    label: "Status",
+    label: "状态",
     type: "status",
     method: "local_estimation",
     authority: "locally_derived",
@@ -57,7 +57,7 @@ function statusRow(text: string): ProviderRow {
   };
 }
 
-const TOKEN_SHARING_STATUS = "ChatGPT quota unavailable for Sign in with ChatGPT";
+const TOKEN_SHARING_STATUS = "Sign in with ChatGPT 登录无法获取 ChatGPT 配额";
 function truncateCodePoints(text: string, max: number): string {
   return [...text].slice(0, max).join("");
 }
@@ -160,7 +160,7 @@ function activeLoginStatusDetails(logins: readonly OpenAILogin[]): DebugDetail[]
   });
 }
 
-const CODE_REVIEW = { key: "code_review", label: "Code review", window: "code_review" } as const;
+const CODE_REVIEW = { key: "code_review", label: "代码审查", window: "code_review" } as const;
 
 function quotaWindowRows(result: Extract<OpenAIResult, { success: true }>): ProviderRow[] {
   const rows = windowRows([
@@ -172,7 +172,7 @@ function quotaWindowRows(result: Extract<OpenAIResult, { success: true }>): Prov
   if (result.resets) {
     rows.push({
       key: "reset_credits",
-      label: "Resets",
+      label: "重置额度",
       type: "balance",
       method: "remote_api",
       authority: "provider_reported",
@@ -185,16 +185,16 @@ function quotaWindowRows(result: Extract<OpenAIResult, { success: true }>): Prov
   if (!credits) return rows;
   rows.push({
     key: "codex_credits",
-    label: "Codex credits",
+    label: "Codex 额度",
     type: "balance",
     method: "remote_api",
     authority: "provider_reported",
     prominence: "primary",
     ...(credits.unlimited === true
-      ? { text: "Unlimited credits" }
+      ? { text: "额度无限" }
       : credits.balance !== undefined
         ? { amount: { decimal: credits.balance, unit: { kind: "count", unit: "credit" } } }
-        : { text: "No data" }),
+        : { text: "暂无数据" }),
   });
   return rows;
 }
@@ -327,29 +327,26 @@ export const openaiProvider: QuotaProvider = {
           const verdict = accountMatch(entry, cli);
           if (verdict === "different")
             return unavailable(
-              "ChatGPT quota unavailable: the Codex CLI sign-in belongs to a different ChatGPT account. Run `codex login` to switch it.",
+              "ChatGPT 配额不可用：Codex CLI 的登录属于另一个 ChatGPT 账号。请运行 `codex login` 切换。",
             );
           if (verdict === "unknown" && !cliOnly)
             return unavailable(
-              "ChatGPT quota unavailable: cannot verify the Codex CLI account across multiple OpenAI logins.",
+              "ChatGPT 配额不可用：存在多个 OpenAI 登录，无法确认 Codex CLI 对应的账号。",
             );
-          if (identityChanged)
-            return unavailable(
-              "Cannot verify the Codex CLI sign-in for this check. Refresh quota.",
-            );
+          if (identityChanged) return unavailable("本次检查无法确认 Codex CLI 登录，请刷新配额。");
           if (cli.expiresAt !== undefined && cli.expiresAt <= Date.now()) {
             return {
               rows: [],
-              errors: [fetchError("Codex CLI: Token expired. Run `codex login` to renew it.")],
+              errors: [fetchError("Codex CLI：Token 已过期，请运行 `codex login` 续期。")],
             };
           }
           cliRequest ??= queryOpenAIQuota({ ...options, auth: cli });
           const result = await cliRequest;
           if (!result.success) {
-            const hint = isAuthFailure(result) ? ". Run `codex login` to renew it." : "";
+            const hint = isAuthFailure(result) ? "。请运行 `codex login` 续期。" : "";
             return {
               rows: [],
-              errors: [fetchError(`Codex CLI: ${result.error}${hint}`, result.facts)],
+              errors: [fetchError(`Codex CLI：${result.error}${hint}`, result.facts)],
             };
           }
           const plan = result.label.match(/^OpenAI \((.*)\)$/u)?.[1];
@@ -364,13 +361,13 @@ export const openaiProvider: QuotaProvider = {
           if (row.resolveError !== undefined) {
             return {
               rows: [],
-              errors: [{ message: `OpenAI API key could not be read: ${row.resolveError}` }],
+              errors: [{ message: `无法读取 OpenAI API 密钥：${row.resolveError}` }],
             };
           }
           // ChatGPT's usage endpoint only accepts OAuth credentials, so an API-key
           // account reports its lack of ChatGPT quota instead of a quota number.
           return {
-            rows: [statusRow("ChatGPT quota unavailable for API key")],
+            rows: [statusRow("API 密钥无法获取 ChatGPT 配额")],
             errors: [],
             accountLabel: boundedOpenAIAccountLabel(row.label, undefined),
           };

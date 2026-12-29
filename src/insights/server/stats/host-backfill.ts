@@ -98,7 +98,7 @@ function checkHostSchema(host: Database): Set<string> {
     );
     const missing = columns.find((column) => !found.has(column));
     if (missing !== undefined)
-      throw new Error(`OpenCode database schema changed: ${table}.${missing} is missing`);
+      throw new Error(`OpenCode 数据库结构已变化：缺少 ${table}.${missing}`);
     for (const name of found) present.add(`${table}.${name}`);
   }
   return present;

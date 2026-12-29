@@ -264,7 +264,7 @@ export function Panel(props: {
       });
     }
     if (error() !== undefined && lines().length === 0) {
-      return [{ text: `usage service unavailable: ${error()}`, tone: "warning" }];
+      return [{ text: `用量服务不可用：${error()}`, tone: "warning" }];
     }
     const visible = (line: PanelLine): boolean =>
       props.maintenance !== false ||
@@ -294,7 +294,7 @@ export function Panel(props: {
         ),
         { text: "", tone: "muted" },
         {
-          text: "backspace returns · the header shows where you came from",
+          text: "退格返回 · 顶栏显示来源",
           tone: "muted",
           hint: true,
         },
@@ -329,11 +329,11 @@ export function Panel(props: {
       current.view === "tokens"
         ? rawFilters === undefined
           ? undefined
-          : "filters not applied in this view"
+          : "此视图不应用筛选"
         : rawFilters;
     const where =
       detail() !== undefined || fixedContextDetailKey() !== undefined
-        ? " · backspace returns"
+        ? " · 退格返回"
         : current.view === QUOTA_VIEW
           ? ""
           : filters === undefined
@@ -341,7 +341,7 @@ export function Panel(props: {
             : ` · ${filters}`;
     return [
       {
-        text: `usage insights · ${current.view === QUOTA_VIEW ? `${props.quotaName} · live` : rangeLabel(current.range)}${where}`,
+        text: `用量统计 · ${current.view === QUOTA_VIEW ? `${props.quotaName} · 实时` : rangeLabel(current.range)}${where}`,
         tone: "accent",
       },
       viewBar(current.view, width(), props.views),
@@ -437,13 +437,13 @@ export function Panel(props: {
   /** Delete the recorded usage older than `days`, after asking. */
   async function prune(days: number): Promise<void> {
     if (props.maintenance === false) {
-      props.ctx.ui.toast.show({ message: "database maintenance is disabled", variant: "warning" });
+      props.ctx.ui.toast.show({ message: "数据库维护已禁用", variant: "warning" });
       return;
     }
     if (!Number.isFinite(days)) return;
     if (sessionRunning()) {
       props.ctx.ui.toast.show({
-        message: "the session is running: prune again when it is idle",
+        message: "会话正在运行：请等它空闲后再清理",
         variant: "warning",
       });
       return;
@@ -451,15 +451,15 @@ export function Panel(props: {
     const info = database();
     const steps = info?.removable.find((option) => option.days === days)?.steps;
     const confirmed = await props.ctx.ui.dialog.confirm({
-      title: `Prune older than ${days} days`,
-      message: `${steps === undefined ? "The recorded usage" : `${steps} of ${formatCount(info?.tables.find((table) => table.name === "steps")?.rows ?? 0)} steps`} would be deleted. This cannot be undone.`,
-      label: { confirm: "Prune", cancel: "Keep" },
+      title: `清理 ${days} 天前的记录`,
+      message: `${steps === undefined ? "已记录的用量" : `${formatCount(info?.tables.find((table) => table.name === "steps")?.rows ?? 0)} 步中的 ${steps} 步`}将被删除。此操作不可撤销。`,
+      label: { confirm: "清理", cancel: "保留" },
     });
     if (confirmed !== true) return;
     try {
       const result = await api().prune({ days, confirm: true });
       props.ctx.ui.toast.show({
-        message: `pruned ${result.steps} steps · ${result.prompts} prompts · ${result.compactions} compactions · ${result.usage} other usage · ${result.contextItems} context items`,
+        message: `已清理 ${result.steps} 步 · ${result.prompts} 条提示 · ${result.compactions} 次压缩 · ${result.usage} 条其他用量 · ${result.contextItems} 个上下文条目`,
         variant: "success",
       });
     } catch (cause) {
@@ -475,12 +475,12 @@ export function Panel(props: {
   /** Delete every recorded row, after asking. */
   async function wipe(): Promise<void> {
     if (props.maintenance === false) {
-      props.ctx.ui.toast.show({ message: "database maintenance is disabled", variant: "warning" });
+      props.ctx.ui.toast.show({ message: "数据库维护已禁用", variant: "warning" });
       return;
     }
     if (sessionRunning()) {
       props.ctx.ui.toast.show({
-        message: "the session is running: wipe again when it is idle",
+        message: "会话正在运行：请等它空闲后再清空",
         variant: "warning",
       });
       return;
@@ -489,15 +489,15 @@ export function Panel(props: {
     const steps = info?.tables.find((table) => table.name === "steps")?.rows ?? 0;
     const sessions = info?.tables.find((table) => table.name === "sessions")?.rows ?? 0;
     const confirmed = await props.ctx.ui.dialog.confirm({
-      title: "Wipe all recorded usage",
-      message: `${formatCount(steps)} steps and ${formatCount(sessions)} sessions would be deleted, with their prompts, compactions and other usage. This cannot be undone.`,
-      label: { confirm: "Wipe", cancel: "Keep" },
+      title: "清空全部已记录用量",
+      message: `${formatCount(steps)} 步和 ${formatCount(sessions)} 个会话将被删除，包括其提示、压缩与其他用量。此操作不可撤销。`,
+      label: { confirm: "清空", cancel: "保留" },
     });
     if (confirmed !== true) return;
     try {
       const result = await api().wipe({ confirm: true });
       props.ctx.ui.toast.show({
-        message: `wiped ${result.steps} steps · ${result.prompts} prompts · ${result.compactions} compactions · ${result.usage} other usage · ${result.contextItems} context items · ${result.sessions} sessions`,
+        message: `已清空 ${result.steps} 步 · ${result.prompts} 条提示 · ${result.compactions} 次压缩 · ${result.usage} 条其他用量 · ${result.contextItems} 个上下文条目 · ${result.sessions} 个会话`,
         variant: "success",
       });
     } catch (cause) {
@@ -512,12 +512,12 @@ export function Panel(props: {
   /** Price the historical steps the host recorded at $0. */
   async function backfillEstimates(): Promise<void> {
     if (props.maintenance === false) {
-      props.ctx.ui.toast.show({ message: "database maintenance is disabled", variant: "warning" });
+      props.ctx.ui.toast.show({ message: "数据库维护已禁用", variant: "warning" });
       return;
     }
     if (sessionRunning()) {
       props.ctx.ui.toast.show({
-        message: "the session is running: backfill again when it is idle",
+        message: "会话正在运行：请等它空闲后再回填",
         variant: "warning",
       });
       return;
@@ -525,26 +525,26 @@ export function Panel(props: {
     const info = database();
     if (info !== undefined && info.schemaVersion < 10) {
       props.ctx.ui.toast.show({
-        message: "the recorder must upgrade the database before estimates can be backfilled",
+        message: "记录器需先升级数据库，才能回填估算",
         variant: "warning",
       });
       return;
     }
     const candidates = info?.unpriced ?? 0;
     if (info !== undefined && candidates === 0) {
-      props.ctx.ui.toast.show({ message: "every $0 step already has a list estimate" });
+      props.ctx.ui.toast.show({ message: "所有 $0 步骤都已有官方定价估算" });
       return;
     }
     const confirmed = await props.ctx.ui.dialog.confirm({
-      title: "Backfill list-price estimates",
-      message: `${formatCount(candidates)} steps recorded at $0 have no estimate. Those with a known catalog price will be filled using today's catalog; models the catalog no longer lists stay unknown.`,
-      label: { confirm: "Backfill", cancel: "Cancel" },
+      title: "回填官方定价估算",
+      message: `${formatCount(candidates)} 个按 $0 记录的步骤没有估算。已知目录价格的步骤将按当前目录价格填充；目录中已下架的模型保持未知。`,
+      label: { confirm: "回填", cancel: "取消" },
     });
     if (confirmed !== true) return;
     try {
       const result = await api().backfill({ confirm: true });
       props.ctx.ui.toast.show({
-        message: `backfilled ${formatCount(result.updated)} of ${formatCount(result.candidates)} steps`,
+        message: `已回填 ${formatCount(result.updated)} / ${formatCount(result.candidates)} 步`,
         variant: result.updated === 0 ? "warning" : "success",
       });
     } catch (cause) {
@@ -559,27 +559,27 @@ export function Panel(props: {
   /** Import derived metadata and sizes from OpenCode's own database. */
   async function backfillHost(): Promise<void> {
     if (props.maintenance === false) {
-      props.ctx.ui.toast.show({ message: "database maintenance is disabled", variant: "warning" });
+      props.ctx.ui.toast.show({ message: "数据库维护已禁用", variant: "warning" });
       return;
     }
     if (sessionRunning()) {
       props.ctx.ui.toast.show({
-        message: "the session is running: backfill again when it is idle",
+        message: "会话正在运行：请等它空闲后再回填",
         variant: "warning",
       });
       return;
     }
     const confirmed = await props.ctx.ui.dialog.confirm({
-      title: "Backfill from the OpenCode database",
+      title: "从 OpenCode 数据库回填",
       message:
-        "Import the agent of known steps, prompt/notice sizes and tool-output sizes from OpenCode's database into this one. Only names, sizes and counts are copied; no prompts, responses or file paths are stored.",
-      label: { confirm: "Backfill", cancel: "Cancel" },
+        "把已知步骤的代理、提示/通知大小和工具输出大小从 OpenCode 数据库导入本数据库。只复制名称、大小与数量；不存储任何提示、回复或文件路径。",
+      label: { confirm: "回填", cancel: "取消" },
     });
     if (confirmed !== true) return;
     try {
       const result = await api().backfillHost({ confirm: true });
       props.ctx.ui.toast.show({
-        message: `host backfill: ${result.agentSteps} step agents · ${result.prompts} prompts · ${result.contextItems} context items`,
+        message: `主机回填：${result.agentSteps} 步代理 · ${result.prompts} 条提示 · ${result.contextItems} 个上下文条目`,
         variant: "success",
       });
     } catch (cause) {
@@ -592,28 +592,27 @@ export function Panel(props: {
   /** Give the space a prune freed back to the filesystem. */
   async function compact(): Promise<void> {
     if (props.maintenance === false) {
-      props.ctx.ui.toast.show({ message: "database maintenance is disabled", variant: "warning" });
+      props.ctx.ui.toast.show({ message: "数据库维护已禁用", variant: "warning" });
       return;
     }
     if (sessionRunning()) {
       props.ctx.ui.toast.show({
-        message: "the session is running: compact again when it is idle",
+        message: "会话正在运行：请等它空闲后再整理",
         variant: "warning",
       });
       return;
     }
     const confirmed = await props.ctx.ui.dialog.confirm({
-      title: "Compact the database",
-      message:
-        "SQLite rewrites the file to reclaim the space of deleted rows. It needs the recorder to be idle, and it can take a moment.",
-      label: { confirm: "Compact", cancel: "Cancel" },
+      title: "整理数据库",
+      message: "SQLite 会重写文件以回收已删除行占用的空间。需要记录器空闲，可能需要一点时间。",
+      label: { confirm: "整理", cancel: "取消" },
     });
     if (confirmed !== true) return;
     try {
       const result = await api().vacuum({ confirm: true });
       setBusy(false);
       props.ctx.ui.toast.show({
-        message: `compacted: ${(result.freed / 1_048_576).toFixed(1)} MB back`,
+        message: `已整理：回收 ${(result.freed / 1_048_576).toFixed(1)} MB`,
         variant: "success",
       });
     } catch (cause) {
@@ -642,14 +641,14 @@ export function Panel(props: {
     const current = settings();
     const selected = kind === "model" ? current.modelID : current.providerID;
     const value = await props.ctx.ui.dialog.select<string>({
-      title: kind === "model" ? "Filter by model" : "Filter by provider",
+      title: kind === "model" ? "按模型筛选" : "按服务商筛选",
       current: selected,
       options: [
-        { title: `any · ${list.length} observed`, value: "" },
+        { title: `不限 · 已观测 ${list.length} 个`, value: "" },
         ...list.map((entry) => ({
           title: entry.value,
           value: entry.value,
-          description: `${entry.steps} steps`,
+          description: `${entry.steps} 步`,
           category: kind,
         })),
       ],
@@ -673,39 +672,39 @@ export function Panel(props: {
   props.ctx.keymap.layer(() => {
     return {
       commands: [
-        command("usage-insights.cursor.up", "Move up", "up", () => move(-1)),
-        command("usage-insights.cursor.down", "Move down", "down", () => move(1)),
-        command("usage-insights.cursor.up.alt", "Move up", "k", () => move(-1)),
-        command("usage-insights.cursor.down.alt", "Move down", "j", () => move(1)),
-        command("usage-insights.page.up", "Page up", "pageup", () => move(-10)),
-        command("usage-insights.page.down", "Page down", "pagedown", () => move(10)),
-        command("usage-insights.first", "First row", "home", () => moveEdge(false)),
-        command("usage-insights.last", "Last row", "end", () => moveEdge(true)),
-        command("usage-insights.drill", "Open the selected row", "return", () => drill()),
-        command("usage-insights.back", "Go back", "backspace", () => back()),
-        command("usage-insights.view.next", "Next view", "]", () => {
+        command("usage-insights.cursor.up", "上移", "up", () => move(-1)),
+        command("usage-insights.cursor.down", "下移", "down", () => move(1)),
+        command("usage-insights.cursor.up.alt", "上移", "k", () => move(-1)),
+        command("usage-insights.cursor.down.alt", "下移", "j", () => move(1)),
+        command("usage-insights.page.up", "上翻页", "pageup", () => move(-10)),
+        command("usage-insights.page.down", "下翻页", "pagedown", () => move(10)),
+        command("usage-insights.first", "第一行", "home", () => moveEdge(false)),
+        command("usage-insights.last", "最后一行", "end", () => moveEdge(true)),
+        command("usage-insights.drill", "打开所选行", "return", () => drill()),
+        command("usage-insights.back", "返回", "backspace", () => back()),
+        command("usage-insights.view.next", "下一视图", "]", () => {
           setHelp(false);
           props.update((draft) => {
             draft.view = nextIn(props.views, sanitizeSettings(draft, props.views).view, 1);
           });
         }),
-        command("usage-insights.view.previous", "Previous view", "[", () => {
+        command("usage-insights.view.previous", "上一视图", "[", () => {
           setHelp(false);
           props.update((draft) => {
             draft.view = nextIn(props.views, sanitizeSettings(draft, props.views).view, -1);
           });
         }),
-        command("usage-insights.range.next", "Next range", "t", () =>
+        command("usage-insights.range.next", "下一时间范围", "t", () =>
           props.update((draft) => {
             draft.range = nextIn(RANGE_KEYS, sanitizeSettings(draft).range, 1);
           }),
         ),
-        command("usage-insights.range.previous", "Previous range", "shift+t", () =>
+        command("usage-insights.range.previous", "上一时间范围", "shift+t", () =>
           props.update((draft) => {
             draft.range = nextIn(RANGE_KEYS, sanitizeSettings(draft).range, -1);
           }),
         ),
-        command("usage-insights.sort.cycle", "Cycle sort column", "s", () =>
+        command("usage-insights.sort.cycle", "切换排序列", "s", () =>
           props.update((draft) => {
             const state = sanitizeSettings(draft);
             draft.sort = nextSort(
@@ -715,25 +714,25 @@ export function Panel(props: {
             );
           }),
         ),
-        command("usage-insights.sort.reverse", "Reverse sort", "shift+s", () =>
+        command("usage-insights.sort.reverse", "反转排序", "shift+s", () =>
           props.update((draft) => {
             draft.sortDesc = !sanitizeSettings(draft).sortDesc;
           }),
         ),
-        command("usage-insights.dimension", "Next breakdown dimension", "d", () =>
+        command("usage-insights.dimension", "下一细分维度", "d", () =>
           props.update((draft) => {
             const state = sanitizeSettings(draft);
             draft.view = "models";
             draft.dimension = nextIn(DIMENSIONS, state.dimension, 1);
           }),
         ),
-        command("usage-insights.bucket", "Next period bucket", "b", () =>
+        command("usage-insights.bucket", "下一周期分组", "b", () =>
           props.update((draft) => {
             draft.granularity = nextIn(GRANULARITIES, sanitizeSettings(draft).granularity, 1);
             draft.view = "periods";
           }),
         ),
-        command("usage-insights.scope", "Toggle the turns scope", "a", () =>
+        command("usage-insights.scope", "切换回合范围", "a", () =>
           props.update((draft) => {
             const state = sanitizeSettings(draft);
             draft.view = "turns";
@@ -743,49 +742,37 @@ export function Panel(props: {
             draft.turnsScope = state.turnsScope === "session" ? "all" : "session";
           }),
         ),
-        command(
-          "usage-insights.filter.model",
-          "Filter by model",
-          "m",
-          () => void pickFilter("model"),
-        ),
+        command("usage-insights.filter.model", "按模型筛选", "m", () => void pickFilter("model")),
         command(
           "usage-insights.filter.provider",
-          "Filter by provider",
+          "按服务商筛选",
           "p",
           () => void pickFilter("provider"),
         ),
-        command("usage-insights.filter.clear", "Clear filters", "x", () => {
+        command("usage-insights.filter.clear", "清除筛选", "x", () => {
           props.update((draft) => {
             draft.modelID = "";
             draft.providerID = "";
           });
           setAnchor(undefined);
         }),
-        command("usage-insights.refresh", "Refresh", "r", () => {
+        command("usage-insights.refresh", "刷新", "r", () => {
           setTick((value) => value + 1);
           setFixedContextRefresh((value) => value + 1);
           if (view() === QUOTA_VIEW) props.quota.refresh();
         }),
-        command("usage-insights.backfill", "Backfill list-price estimates", "e", () => {
+        command("usage-insights.backfill", "回填官方定价估算", "e", () => {
           if (view() === "db") void backfillEstimates();
         }),
-        command(
-          "usage-insights.backfillHost",
-          "Backfill metadata from OpenCode database",
-          "i",
-          () => {
-            if (view() === "db") void backfillHost();
-          },
-        ),
-        command("usage-insights.vacuum", "Compact the database", "v", () => void compact()),
-        command("usage-insights.help", "Help", "?", () => setHelp((open) => !open)),
-        command("usage-insights.fullscreen", "Toggle full screen", "f", () =>
-          props.input.toggleFullscreen(),
-        ),
-        command("usage-insights.close", "Close usage panel", "escape", () => props.input.close()),
+        command("usage-insights.backfillHost", "从 OpenCode 数据库回填元数据", "i", () => {
+          if (view() === "db") void backfillHost();
+        }),
+        command("usage-insights.vacuum", "整理数据库", "v", () => void compact()),
+        command("usage-insights.help", "帮助", "?", () => setHelp((open) => !open)),
+        command("usage-insights.fullscreen", "切换全屏", "f", () => props.input.toggleFullscreen()),
+        command("usage-insights.close", "关闭用量面板", "escape", () => props.input.close()),
         ...props.views.map((name, index) =>
-          command(`usage-insights.view.${name}`, `View ${name}`, String((index + 1) % 10), () => {
+          command(`usage-insights.view.${name}`, `视图 ${name}`, String((index + 1) % 10), () => {
             setHelp(false);
             props.update((draft) => {
               draft.view = name;
@@ -835,7 +822,7 @@ export function Panel(props: {
           }}
         </For>
         <Show when={loading()}>
-          <text fg={props.ctx.theme.text.muted}>loading…</text>
+          <text fg={props.ctx.theme.text.muted}>加载中…</text>
         </Show>
         <text fg={props.ctx.theme.text.muted}>{""}</text>
         <text fg={props.ctx.theme.text.muted}>{keysFor(view(), settings().range)}</text>

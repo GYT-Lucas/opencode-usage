@@ -60,9 +60,9 @@ type BarTab = { title: string; pages: readonly WindowTab[] };
 
 /** The view tabs; the Settings tabs (`SETTINGS_GROUPS`) follow them under their own label. */
 const TABS: ReadonlyArray<BarTab> = [
-  { title: "Usage", pages: ["usage"] },
-  { title: "Limits", pages: ["limits"] },
-  { title: "Plugin", pages: ["system"] },
+  { title: "用量", pages: ["usage"] },
+  { title: "限额", pages: ["limits"] },
+  { title: "插件", pages: ["system"] },
 ];
 /** Every tab in the order the tab bar shows them and tab and shift+tab go through them. */
 const BAR_TABS: ReadonlyArray<BarTab> = [...TABS, ...SETTINGS_GROUPS];
@@ -74,20 +74,20 @@ const MENU_TABS = {
   classic: BAR_TABS.filter((item) => !item.pages.includes("studio")),
 };
 
-const WINDOW_TITLE = "OpenCode Quota";
-const SETTINGS_LABEL = "Settings";
+const WINDOW_TITLE = "OpenCode 配额";
+const SETTINGS_LABEL = "设置";
 const TAB_GAP = 2;
 
 const HINT_SEPARATOR = " · ";
 
 /** The keyboard hint of Limits and the other tabs without their own; Limits names the ┃ mark with `evenUse`. */
 export function windowHint(tab: WindowTab | undefined, evenUse: boolean): string {
-  const end = "tab next tab · esc close";
+  const end = "tab 下一页签 · esc 关闭";
   if (tab === "limits") {
-    const mark = evenUse ? "┃ where even use would be · " : "";
-    return `${mark}c copy · ↑↓ scroll · ${end}`;
+    const mark = evenUse ? "┃ 均匀使用位置 · " : "";
+    return `${mark}c 复制 · ↑↓ 滚动 · ${end}`;
   }
-  return `↑↓ select · space/enter or click to use · ‹ › (or ←/→) change · ${end}`;
+  return `↑↓ 选择 · 空格/回车或点击使用 · ‹ ›（或 ←/→）更改 · ${end}`;
 }
 
 /** The keyboard hint in `width` columns, its lines broken between " · " items, never inside one. */
@@ -203,7 +203,7 @@ export function routeSessionID(api: {
   return route.type === "session" ? route.sessionID : undefined;
 }
 
-const KEYS = "Quota window";
+const KEYS = "配额窗口";
 
 export type QuotaWindow = {
   /**
@@ -305,16 +305,16 @@ export function createQuotaWindow(
     if (!snapshot) {
       api.ui.toast.show({
         variant: "info",
-        title: "Limits",
-        message: "Quota is still loading.",
+        title: "限额",
+        message: "配额仍在加载中。",
         duration: 4_000,
       });
       return;
     }
     const words = host.display().words;
-    copyWithToast(quotaLimitsText({ ...snapshot, words }, Date.now()), "Limits", {
-      copied: "Copied the limits report",
-      failed: "This terminal doesn't allow copying.",
+    copyWithToast(quotaLimitsText({ ...snapshot, words }, Date.now()), "限额", {
+      copied: "已复制限额报告",
+      failed: "此终端不允许复制。",
     });
   }
 
@@ -324,8 +324,8 @@ export function createQuotaWindow(
     if (!sessionID) {
       api.ui.toast.show({
         variant: "info",
-        title: "OpenCode Quota",
-        message: "Open a session first: the quota window opens above its message box.",
+        title: "OpenCode 配额",
+        message: "请先打开一个会话：配额窗口会显示在其消息框上方。",
       });
       return;
     }
@@ -458,37 +458,37 @@ export function createQuotaWindow(
       commands: [
         {
           bind: "/",
-          title: "Search settings",
+          title: "搜索设置",
           group: KEYS,
           run: () => settings.startSearch(tab()),
         },
-        { bind: "up", title: "Previous line", group: KEYS, run: () => select(-1) },
-        { bind: "down", title: "Next line", group: KEYS, run: () => select(1) },
+        { bind: "up", title: "上一行", group: KEYS, run: () => select(-1) },
+        { bind: "down", title: "下一行", group: KEYS, run: () => select(1) },
         {
           bind: "pageup",
-          title: "Scroll up one page",
+          title: "上翻一页",
           group: KEYS,
           run: () => scroll?.scrollBy(-(scroll.height || 1)),
         },
         {
           bind: "pagedown",
-          title: "Scroll down one page",
+          title: "下翻一页",
           group: KEYS,
           run: () => scroll?.scrollBy(scroll.height || 1),
         },
-        { bind: "space", title: "Use the line", group: KEYS, run: () => tabLines()?.activate() },
-        { bind: "return", title: "Use the line", group: KEYS, run: () => tabLines()?.activate() },
-        { bind: "left", title: "Change the line", group: KEYS, run: () => tabLines()?.step(-1) },
-        { bind: "right", title: "Change the line", group: KEYS, run: () => tabLines()?.step(1) },
+        { bind: "space", title: "使用此行", group: KEYS, run: () => tabLines()?.activate() },
+        { bind: "return", title: "使用此行", group: KEYS, run: () => tabLines()?.activate() },
+        { bind: "left", title: "更改此行", group: KEYS, run: () => tabLines()?.step(-1) },
+        { bind: "right", title: "更改此行", group: KEYS, run: () => tabLines()?.step(1) },
         {
           bind: "c",
-          title: "Copy the limits report",
+          title: "复制限额报告",
           group: KEYS,
           run: () => (tab() === "limits" ? copyLimits(props.sessionID) : false),
         },
-        { bind: "tab", title: "Next tab", group: KEYS, run: () => switchTab(1) },
-        { bind: "shift+tab", title: "Previous tab", group: KEYS, run: () => switchTab(-1) },
-        { bind: "escape", title: "Close", group: KEYS, run: close },
+        { bind: "tab", title: "下一页签", group: KEYS, run: () => switchTab(1) },
+        { bind: "shift+tab", title: "上一页签", group: KEYS, run: () => switchTab(-1) },
+        { bind: "escape", title: "关闭", group: KEYS, run: close },
       ],
     }));
 
@@ -498,14 +498,14 @@ export function createQuotaWindow(
     };
     const viewHint = () => windowHint(tab(), host.display().layout.evenUse);
     const hint = () => {
-      if (settings.searching()) return "↑↓ select · enter go to setting · esc close search";
-      const prefix = hasKeyboard() && settings.canSearch(tab()) ? "/ search · " : "";
+      if (settings.searching()) return "↑↓ 选择 · 回车前往设置 · esc 关闭搜索";
+      const prefix = hasKeyboard() && settings.canSearch(tab()) ? "/ 搜索 · " : "";
       return (
         prefix +
         (settings.hint(tab() ?? "", hasKeyboard()) ??
           (hasKeyboard()
             ? viewHint()
-            : "The keyboard is somewhere else (the message box, a dialog). Click this box to use ↑↓ space tab esc here."))
+            : "键盘在别处（消息输入框或对话框）。点击此框以在此使用 ↑↓ 空格 tab esc。"))
       );
     };
     /**

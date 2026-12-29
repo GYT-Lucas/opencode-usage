@@ -313,7 +313,7 @@ export function writeSavedState(
   const write = previous.then(() =>
     withFileLock(lock, (fence) => mergeAndWrite(file, state, options, fence), {
       waitMs: LOCK_WAIT_MS,
-      busyMessage: `another process holds ${lock}; nothing was saved`,
+      busyMessage: `另一个进程占用 ${lock}，未保存任何更改`,
     }),
   );
   const settled = write.then(

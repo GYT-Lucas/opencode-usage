@@ -120,7 +120,7 @@ const plugin = Plugin.define({
         api.ui.toast.show({
           variant: "info",
           title: TOAST_TITLE,
-          message: "Your 4.x or 5.x settings are now in settings.jsonc, details in /quota_status",
+          message: "你的 4.x/5.x 设置已迁移到 settings.jsonc，详情见 /quota_status",
           duration: 15_000,
         });
       }
@@ -168,7 +168,7 @@ const plugin = Plugin.define({
       api.ui.toast.show({
         variant: "info",
         title: TOAST_TITLE,
-        message: `Use /quota_usage ${now}. The old /tokens_* names turn on in /quota_status.`,
+        message: `请使用 /quota_usage ${now}。旧的 /tokens_* 命令名可在 /quota_status 中开启。`,
       });
     };
     const quotaCommands: Record<string, (argumentsText: string) => void> = {
@@ -210,29 +210,29 @@ const plugin = Plugin.define({
           commands: [
             {
               id: "quota.limits",
-              title: "Quota limits",
-              group: "OpenCode Quota",
+              title: "配额限额",
+              group: "OpenCode 配额",
               palette: true,
               run: () => quotaWindow.open("limits"),
             },
             {
               id: "quota.usage",
-              title: "Quota usage: tokens and API cost",
-              group: "OpenCode Quota",
+              title: "配额用量：Token 与 API 成本",
+              group: "OpenCode 配额",
               palette: true,
               run: () => quotaWindow.open("usage"),
             },
             {
               id: "quota.status",
-              title: "Quota status report",
-              group: "OpenCode Quota",
+              title: "配额状态报告",
+              group: "OpenCode 配额",
               palette: true,
               run: () => quotaWindow.open("system"),
             },
             {
               id: "quota.settings",
-              title: "Quota: settings",
-              group: "OpenCode Quota",
+              title: "配额：设置",
+              group: "OpenCode 配额",
               palette: true,
               // The server lists /quota, /quota_usage and /quota_status; this one is TUI-only.
               slash: { name: "quota_settings" },

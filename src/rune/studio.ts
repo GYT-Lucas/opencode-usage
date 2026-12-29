@@ -12,31 +12,31 @@ import type { Screen } from "./surfaces.js";
 import { ui } from "./theme.js";
 
 const titles = {
-  sidebar: "Sidebar",
-  collapsed: "Collapsed",
-  statusLine: "Status line",
-  toast: "Toast",
+  sidebar: "侧栏",
+  collapsed: "折叠态",
+  statusLine: "状态行",
+  toast: "浮动提示",
 };
 const parts: Record<Part, string> = {
-  title: "Panel title",
-  bar: "Progress bar",
-  empty: "Empty bar",
-  provider: "Provider",
-  account: "Account",
-  label: "Row label",
-  percent: "Percent",
-  reset: "Reset time",
-  value: "Balance",
-  error: "Error",
-  separator: "Separator",
-  arrows: "Scroll arrows",
-  statusName: "Provider",
-  runsOut: "Runs out",
-  gap: "Provider gap",
-  session: "Session tokens",
-  good: "Plenty left",
-  warning: "Warning",
-  low: "Low",
+  title: "面板标题",
+  bar: "进度条",
+  empty: "空进度条",
+  provider: "服务商",
+  account: "账户",
+  label: "行标签",
+  percent: "百分比",
+  reset: "重置时间",
+  value: "余额",
+  error: "错误",
+  separator: "分隔符",
+  arrows: "滚动箭头",
+  statusName: "服务商",
+  runsOut: "耗尽",
+  gap: "服务商间距",
+  session: "会话 Token",
+  good: "余量充裕",
+  warning: "警告",
+  low: "偏低",
 };
 const button = (text: string, onPress: () => void, key?: string) =>
   ui.button({ text, onPress, key, variant: "ghost", size: "small" });
@@ -48,7 +48,7 @@ function preset(s: Studio, name: PresetName, rules: Record<string, SettingRule>,
   return ui.settingsRow(
     {
       id: anchor ?? key,
-      title: name === "layout" ? "Layout preset" : name === "words" ? "Wording preset" : t(key),
+      title: name === "layout" ? "布局预设" : name === "words" ? "文字预设" : t(key),
     },
     ui.select({
       key,
@@ -74,14 +74,14 @@ function overview(s: Studio) {
   const { surface, placement } = s;
   const nodes: RuneNode[] = [];
   if (surface !== "sidebar" && placement.providers.length) {
-    const title = "Edit provider";
+    const title = "编辑服务商";
     nodes.push(
       ui.settingsRow(
         { id: "choose.provider", title },
         ui.select({
           key: "choose.provider",
           label: title,
-          placeholder: "Choose…",
+          placeholder: "选择…",
           maxW: 150,
           options: placement.providers.map((value) => ({
             value,
@@ -134,9 +134,9 @@ export function customize(
       ),
     ),
     ui.row({ gap: 4, align: "center" }, [
-      button("All colors", () => s.navigate({ selection: { state: "colors" } })),
+      button("所有颜色", () => s.navigate({ selection: { state: "colors" } })),
       button(
-        "Reset " + titles[surface],
+        "重置" + titles[surface],
         () => {
           reset([...resetKeys(section, rules), surface + ".show"]);
           s.overview();
@@ -182,17 +182,17 @@ export function customize(
   } else {
     title =
       selection.state === "colors"
-        ? "All colors"
+        ? "所有颜色"
         : selection.target.item?.kind === "divider"
-          ? "Divider"
+          ? "分隔线"
           : parts[selection.target.part];
     if (selection.state === "colors") {
       const keys = COLOR_ROLES.map((role) => "colors." + role);
       rows.push(
         preset(s, "colors", rules, anchor),
         ui.settingsRow(
-          { id: "reset.colors", title: "Colors" },
-          button("Reset to OpenCode theme", () => reset(keys)),
+          { id: "reset.colors", title: "颜色" },
+          button("重置为 OpenCode 主题", () => reset(keys)),
         ),
       );
       fields(keys);
@@ -211,7 +211,7 @@ export function customize(
   }
   const heading = ui.row({ align: "center", gap: 8 }, [
     ui.text(title, { size: 13, lineHeight: 16, weight: "medium" }),
-    ...(selection.state === "overview" ? [] : [button("← Overview", s.overview)]),
+    ...(selection.state === "overview" ? [] : [button("← 总览", s.overview)]),
   ]);
   return ui.col({ w: "full", gap: 10, key: "studio" }, [
     toolbar,

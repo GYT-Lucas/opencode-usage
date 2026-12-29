@@ -91,7 +91,7 @@ function byType(data: UsageByType, mode: UsageMode, width: number) {
         share,
         label:
           t("usage.type." + type) +
-          (type === "output" ? " (incl. reasoning)" : "") +
+          (type === "output" ? "(含推理)" : "") +
           " " +
           amount(mode)(value),
       })),
@@ -99,7 +99,7 @@ function byType(data: UsageByType, mode: UsageMode, width: number) {
   ]);
 }
 
-const months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+const months = "1月 2月 3月 4月 5月 6月 7月 8月 9月 10月 11月 12月".split(" ");
 function dateLabel(date: string) {
   return months[Number(date.slice(5, 7)) - 1] + " " + Number(date.slice(8));
 }
@@ -237,7 +237,7 @@ function breakdown(props: ReportProps, by: UsageBreakdown) {
               ? [ui.box({ w: width * row.share, h: 5, fill: series(row.color ?? 0) })]
               : [],
           ),
-          ui.text(other + (mode === "cost" ? " tokens" : "") + cache, {
+          ui.text(other + (mode === "cost" ? " Token" : "") + cache, {
             ...muted,
             w: "full",
             textAlign: "end",
@@ -260,7 +260,7 @@ export function usage(props: ReportProps): RuneNode[] {
     return [
       ui.row({ align: "center", gap: 8, wrap: true }, [
         ui.button({
-          text: "Back",
+          text: "返回",
           size: "small",
           variant: "ghost",
           onPress: () => show({ state: "summary", by: "model" }),

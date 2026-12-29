@@ -86,10 +86,10 @@ export const DEFAULT_WORDS: Words = {
 };
 
 const PERCENT_WORDS: Record<Words["percent"], string> = {
-  left: "left",
-  remaining: "remaining",
+  left: "剩余",
+  remaining: "剩余",
   bare: "",
-  used: "used",
+  used: "已用",
 };
 
 /** The word after a percent ("left", "used", or "" for the bare style). */
@@ -136,7 +136,7 @@ export type DurationStyle = Exclude<Words["reset"], "percent">;
  * is "1.0d".
  */
 export function formatDuration(ms: number, style: DurationStyle, decimals: number): string {
-  if (!(ms > 0)) return "now";
+  if (!(ms > 0)) return "现在";
   const minutes = Math.ceil(ms / 60_000);
   if (style === "smart" && minutes >= 720) {
     const hours = Math.round(minutes / 60);
@@ -166,10 +166,10 @@ export function formatDuration(ms: number, style: DurationStyle, decimals: numbe
 export function checkedAgoText(okAtMs: number | undefined, nowMs: number): string | undefined {
   if (okAtMs === undefined) return undefined;
   const minutes = Math.floor((nowMs - okAtMs) / 60_000);
-  if (minutes < 1) return "checked just now";
-  if (minutes < 60) return `checked ${minutes} min ago`;
-  if (minutes < 1440) return `checked ${Math.floor(minutes / 60)} h ago`;
-  return `checked ${Math.floor(minutes / 1440)} d ago`;
+  if (minutes < 1) return "刚刚检查";
+  if (minutes < 60) return `${minutes} 分钟前检查`;
+  if (minutes < 1440) return `${Math.floor(minutes / 60)} 小时前检查`;
+  return `${Math.floor(minutes / 1440)} 天前检查`;
 }
 
 /** A time in its largest unit ("28d", "2h", "40m"); "now" for the past. The "percent" reset style uses it. */
@@ -320,7 +320,7 @@ export function rowValueText(row: QuotaRow, codexCredits?: "compact"): string {
   if (row.amount) {
     if (row.id === "openai.reset_credits") {
       const next = row.resetCreditExpiries?.[0];
-      return amountText(row.amount) + (next ? ` · exp ${localExpiry(next).slice(0, 10)}` : "");
+      return amountText(row.amount) + (next ? ` · 到期 ${localExpiry(next).slice(0, 10)}` : "");
     }
     if (
       row.id === "openai.codex_credits" &&
@@ -330,23 +330,23 @@ export function rowValueText(row: QuotaRow, codexCredits?: "compact"): string {
     ) {
       const amount = codexCreditText(row.amount.decimal);
       if (codexCredits === "compact") return amount;
-      return `${amount} ${amount === "1.00" ? "credit" : "credits"} left`;
+      return `剩余 ${amount} ${amount === "1.00" ? "credit" : "credits"}`;
     }
     const amount = amountText(row.amount);
-    if (row.type === "balance") return `${amount} left`;
-    return row.type === "usage" ? `${amount} used` : amount;
+    if (row.type === "balance") return `${amount} 剩余`;
+    return row.type === "usage" ? `${amount} 已用` : amount;
   }
-  if (row.remaining) return `${amountText(row.remaining)} left`;
+  if (row.remaining) return `${amountText(row.remaining)} 剩余`;
   if (row.used && row.limit) return `${amountText(row.used)}/${amountText(row.limit)}`;
-  if (row.used) return `${amountText(row.used)} used`;
-  if (row.flag !== undefined) return row.flag ? "Enabled" : "Disabled";
+  if (row.used) return `${amountText(row.used)} 已用`;
+  if (row.flag !== undefined) return row.flag ? "已启用" : "已停用";
   return "";
 }
 
-/** "12.3K (1.20K) in · 2.10K out", with cached input only when it is non-zero. */
+/** "12.3K (1.20K) 输入 · 2.10K 输出", with cached input only when it is non-zero. */
 export function sessionTokensText(tokens: SessionTokens): string {
   const cached = tokens.cachedInput > 0 ? ` (${formatTokens(tokens.cachedInput)})` : "";
-  return `${formatTokens(tokens.input)}${cached} in · ${formatTokens(tokens.output)} out`;
+  return `${formatTokens(tokens.input)}${cached} 输入 · ${formatTokens(tokens.output)} 输出`;
 }
 
 /** A model's cache hit can be low once it read this many input tokens. */

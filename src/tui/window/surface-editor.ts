@@ -202,9 +202,9 @@ export function surfaceEditor(surface: Surface, snapshot?: QuotaSnapshot) {
             label: renamed ?? original,
             detail:
               renamed !== undefined
-                ? `was "${original}"`
+                ? `原名「${original}」`
                 : row.prominence === "supplementary" && words.detail !== "detailed"
-                  ? "only with all rows"
+                  ? "仅在显示全部行时"
                   : detail,
             hidden: shown.hidden.includes(row.id),
             muted: off(row.id) || shown.hidden.includes(providerId),
@@ -287,7 +287,7 @@ export function surfaceEditor(surface: Surface, snapshot?: QuotaSnapshot) {
       const row = withRows ? all.find((item) => item.id === id) : undefined;
       if (!row) return undefined;
       return {
-        hint: `Type a new name, then enter · enter with nothing typed = its own name ("${summary(row).original}") · esc stop`,
+        hint: `输入新名称后按回车 · 不输入直接回车 = 恢复原名（「${summary(row).original}」）· esc 停止`,
         apply:
           (text: string): SettingsEdit =>
           (next) =>

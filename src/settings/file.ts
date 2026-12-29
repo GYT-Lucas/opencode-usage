@@ -73,9 +73,9 @@ export type SettingsWatch = { close(): void };
 const SETTINGS_DOCS =
   "https://github.com/slkiser/opencode-quota/blob/main/docs/readme/configuration.md";
 const NEW_FILE_HEADER = [
-  "OpenCode Quota settings: only the ones you changed. A missing key uses its default.",
-  `Every setting and its default: ${SETTINGS_DOCS}`,
-  "Edit it by hand or ask your agent; OpenCode Quota keeps your comments when it saves.",
+  "OpenCode 用量统计设置：仅包含你修改过的设置项，未写出的键使用默认值。",
+  `全部设置及其默认值：${SETTINGS_DOCS}`,
+  "可手动编辑或让代理修改；保存时会保留你的注释。",
 ];
 
 const errorCode = (error: unknown) =>
@@ -89,10 +89,10 @@ function readSettingsText(text: string): Pick<LoadedSettings, "settings" | "issu
   const root = parseTree(text, errors, { allowTrailingComma: true });
   const issues = errors.map((error) => ({
     key: "$file",
-    message: `syntax error on line ${lineOf(text, error.offset)}: ${printParseErrorCode(error.error)}`,
+    message: `第 ${lineOf(text, error.offset)} 行语法错误：${printParseErrorCode(error.error)}`,
   }));
   if (root?.type !== "object") {
-    issues.push({ key: "$file", message: "expected one JSON object; using the defaults" });
+    issues.push({ key: "$file", message: "应为单个 JSON 对象；已改用默认值" });
     return { settings: defaultSettings(), issues, fromFile: [] };
   }
   const flat = flattenSettings(NODE_WALKER, root);
@@ -112,7 +112,7 @@ export async function loadSettings(options: { projectDir?: string } = {}): Promi
     read = readSettingsText(await readFile(path, "utf8"));
   } catch (error) {
     const reason = errorCode(error) || errorMessage(error);
-    const issue = { key: "$file", message: `cannot read it (${reason}); using the defaults` };
+    const issue = { key: "$file", message: `无法读取文件（${reason}）；已改用默认值` };
     if (reason !== "ENOENT") read = { settings: defaultSettings(), issues: [issue], fromFile: [] };
   }
   if (read) {
@@ -179,9 +179,7 @@ function applySettingsEdits(text: string, edits: readonly Edit[]): string {
       });
       updated = applyEdits(updated, changes);
     } catch (error) {
-      throw new Error(
-        `cannot set ${edit.path.join(".")} (${errorMessage(error)}); fix the file first`,
-      );
+      throw new Error(`无法设置 ${edit.path.join(".")}（${errorMessage(error)}）；请先修复文件`);
     }
   }
   return updated;
@@ -204,12 +202,12 @@ function convertedFileText(conversion: V5Conversion): string {
   const date = new Date().toISOString().slice(0, 10);
   return newFileText(
     [
-      `OpenCode Quota server settings, converted on ${date} from:`,
+      `OpenCode 用量统计服务端设置，转换于 ${date}，来源：`,
       ...conversion.sources.map((source) => `  ${source}`),
       ...conversion.notes,
-      "The old file was left in place; OpenCode Quota no longer reads it.",
-      "Only the settings you chose there are here; a missing key uses its default.",
-      `Every setting and its default: ${SETTINGS_DOCS}`,
+      "旧文件保留在原处，OpenCode 用量统计不再读取它。",
+      "此处仅包含你在旧文件中选择过的设置，未写出的键使用默认值。",
+      `全部设置及其默认值：${SETTINGS_DOCS}`,
     ],
     conversion.values,
   );
@@ -224,18 +222,18 @@ function planEdits(
   allowFileOnly: boolean,
 ): { edits: Edit[]; issues: SettingsIssue[] } {
   if (typeof patch !== "object" || patch === null || Array.isArray(patch)) {
-    return { edits: [], issues: [{ key: "$patch", message: "expected an object of settings" }] };
+    return { edits: [], issues: [{ key: "$patch", message: "应为设置对象" }] };
   }
   const flat = flattenSettings(PLAIN_WALKER, patch);
   const issues = [...flat.issues];
   const edits: Edit[] = [];
   for (const { key, value } of flat.assignments) {
     if (!allowFileOnly && isFileOnly(key)) {
-      issues.push({ key, message: "file-only; edit settings.jsonc by hand or ask your agent" });
+      issues.push({ key, message: "仅限文件的设置；请手动编辑 settings.jsonc 或让代理修改" });
     } else if (value === null) {
       edits.push({ path: key.split("."), value: undefined });
     } else if (isSettingsGroup(key)) {
-      issues.push({ key, message: "expected an object, or null to reset the whole group" });
+      issues.push({ key, message: "应为对象，或用 null 重置整组" });
     } else if (
       isRecordSetting(key) &&
       value &&
@@ -304,7 +302,7 @@ async function withSettingsLock<T>(
   for (;;) {
     const target = await resolveConfigWriteTarget(settingsPath());
     const lock = `${target.writePath}.lock`;
-    const busyMessage = `the settings file is busy: another save holds ${lock}; try again`;
+    const busyMessage = `设置文件被占用：另一次保存持有 ${lock}，请重试`;
     const done = await withFileLock(
       lock,
       async (lockFence) => {
@@ -315,7 +313,7 @@ async function withSettingsLock<T>(
         const fence = async () => {
           await lockFence();
           if ((await readTarget(target)) !== text) {
-            throw new LockLostError(`${target.configuredPath} changed while saving; trying again`);
+            throw new LockLostError(`${target.configuredPath} 在保存期间被修改，将重试`);
           }
         };
         return { value: await work(target, text, fence) };
@@ -349,7 +347,7 @@ function planSwitches(
   if (Object.keys(switches).length === 0) return { edits: [], issues: [] };
   const key = "providers.custom";
   if (read.issues.some((issue) => issue.key.startsWith(key))) {
-    return { edits: [], issues: [{ key, message: "has a problem; fix settings.jsonc first" }] };
+    return { edits: [], issues: [{ key, message: "存在问题；请先修复 settings.jsonc" }] };
   }
   const definitions = read.settings.providers.custom;
   const edits: Edit[] = [];
@@ -357,7 +355,7 @@ function planSwitches(
   for (const [id, { enabled, fingerprint }] of Object.entries(switches)) {
     const at = definitions.findIndex((definition) => definition.id === id);
     const definition = definitions[at];
-    if (!definition) issues.push({ key, message: "a provider to switch is not in the file" });
+    if (!definition) issues.push({ key, message: "要切换的服务商不在文件中" });
     else if (enabled && customProviderFingerprint(definition) !== fingerprint) {
       issues.push({ key: `${key}.${id}`, message: CHANGED_SINCE_REVIEW });
     } else edits.push({ path: ["providers", "custom", at, "enabled"], value: enabled });
@@ -435,7 +433,7 @@ async function editWithLock(plan: PlanText, lockWaitMs?: number): Promise<SaveRe
       lockWaitMs,
     );
   } catch (error) {
-    return failedSave(`could not save ${path}: ${errorMessage(error)}`);
+    return failedSave(`无法保存 ${path}：${errorMessage(error)}`);
   }
 }
 
@@ -460,9 +458,9 @@ async function editLocked(
       issue.message.startsWith(DOTTED_KEY),
   );
   if (blocking) {
-    const where = blocking.key === "$file" ? "" : `${blocking.key}: `;
+    const where = blocking.key === "$file" ? "" : `${blocking.key}：`;
     const problem = `${where}${blocking.message.split(";")[0]}`;
-    return failedSave(`${path}: ${problem}; fix it first, nothing was saved`);
+    return failedSave(`${path}：${problem}；请先修复，未保存任何更改`);
   }
   // Without settings.jsonc the v5 settings are converted first; what could not be is reported.
   const { configDir } = getOpencodeRuntimeDirs();
@@ -484,7 +482,7 @@ async function editLocked(
 
   // Link changes take no lock: write only over the file read (the fence checks its text).
   if (!configWriteTargetsEqual(target, await resolveConfigWriteTarget(path))) {
-    return failedSave(`${path} changed while saving; nothing was saved, try again`);
+    return failedSave(`${path} 在保存期间被修改，未保存任何更改，请重试`);
   }
   await writeResolvedConfigText(target, updated, fence);
   await chmod(target.writePath, NEW_CONFIG_FILE_MODE);
@@ -502,7 +500,7 @@ export async function convertV5(): Promise<V5Conversion | undefined> {
   const { configDir } = getOpencodeRuntimeDirs();
   const conversion = await planV5Conversion(configDir);
   if (!conversion) return undefined;
-  const malformed = "an old settings file does not parse; converted in memory until it is fixed";
+  const malformed = "旧设置文件无法解析；修复前仅在内存中转换";
   if (conversion.malformed) return { ...conversion, notWrittenReason: malformed };
   try {
     return await withSettingsLock(async (target, current, fence) => {
@@ -513,7 +511,7 @@ export async function convertV5(): Promise<V5Conversion | undefined> {
       return { ...conversion, written: true };
     });
   } catch (error) {
-    return { ...conversion, notWrittenReason: `could not write ${path}: ${errorMessage(error)}` };
+    return { ...conversion, notWrittenReason: `无法写入 ${path}：${errorMessage(error)}` };
   }
 }
 

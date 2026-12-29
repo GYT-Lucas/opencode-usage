@@ -107,7 +107,7 @@ async function logRpcFailure<T>(method: string, handler: () => Promise<T>): Prom
   try {
     return await handler();
   } catch (error) {
-    console.warn(`[opencode-quota] ${method} RPC failed: ${safeErrorText(error)}`);
+    console.warn(`[opencode-usage] ${method} RPC 调用失败: ${safeErrorText(error)}`);
     throw error;
   }
 }
@@ -159,7 +159,7 @@ export function createQuotaServerPlugin(
               ),
             });
           } catch (error) {
-            console.warn("Failed to add detected providers to global OpenCode config", error);
+            console.warn("无法把检测到的服务商加入 OpenCode 全局配置", error);
           }
         }
         return report.text;
@@ -252,11 +252,11 @@ export function createQuotaServerPlugin(
         const openCodeProviders = withTimeout(
           ctx.provider.list(),
           PROVIDER_NAMES_TIMEOUT_MS,
-          `no answer within ${PROVIDER_NAMES_TIMEOUT_MS / 1000}s`,
+          `${PROVIDER_NAMES_TIMEOUT_MS / 1000} 秒内无响应`,
         ).then(
           ({ data }) => data,
           (error) => {
-            console.warn(`[opencode-quota] provider names failed: ${safeErrorText(error)}`);
+            console.warn(`[opencode-usage] 读取服务商名称失败: ${safeErrorText(error)}`);
             return undefined;
           },
         );
@@ -336,7 +336,7 @@ export function createQuotaServerPlugin(
       const publisher = createSnapshotPublisher({
         loadSettings: () => loadServerSettings(sourceHost),
         log: (message, error) =>
-          console.warn(`[opencode-quota] ${message}: ${safeErrorText(error)}`),
+          console.warn(`[opencode-usage] ${message}: ${safeErrorText(error)}`),
       });
       const announce = (snapshot: QuotaSnapshot) => {
         publisher.publish(snapshot);
@@ -344,7 +344,7 @@ export function createQuotaServerPlugin(
           try {
             await registration.events.emit("changed", { snapshot: forClients(snapshot) });
           } catch (error) {
-            console.warn(`[opencode-quota] changed event failed: ${safeErrorText(error)}`);
+            console.warn(`[opencode-usage] changed 事件发送失败: ${safeErrorText(error)}`);
           }
         })();
       };
@@ -367,7 +367,7 @@ export function createQuotaServerPlugin(
           // "/" list until OpenCode restarts: OpenCode 2 sends this reload without the folder
           // (location) that the TUI refreshes its list for.
           await ctx.command.reload().catch((error: unknown) => {
-            console.warn(`[opencode-quota] command reload failed: ${safeErrorText(error)}`);
+            console.warn(`[opencode-usage] 命令列表重载失败: ${safeErrorText(error)}`);
           });
         }
       });
@@ -381,7 +381,7 @@ export function createQuotaServerPlugin(
         for (const tool of quotaAgentTools(host)) editor.add(tool);
         editor.add({
           name: "quota_status",
-          description: "Diagnostics for toast, TUI, pricing and local storage.",
+          description: "诊断通知、TUI、定价与本地存储。",
           input: {
             type: "object",
             properties: {},
@@ -431,14 +431,14 @@ export function createQuotaServerPlugin(
             breakdown: "model",
           });
         } catch (error) {
-          text = `Couldn't read the usage: ${error instanceof Error ? error.message : String(error)}`;
+          text = `无法读取用量：${error instanceof Error ? error.message : String(error)}`;
         }
         await postReport(sessionID, command, text);
       };
       await ctx.command.transform((editor) => {
         editor.add({
           name: "quota",
-          description: "Quick look: your quota limits and the last 7 days of usage.",
+          description: "快速总览：配额限额与最近 7 天用量。",
           async execute(invocation) {
             // /quota waits for the providers that are due a check; the rest show their last rows.
             const snapshot = forClients(
@@ -447,7 +447,7 @@ export function createQuotaServerPlugin(
             // Without OpenCode's history the limits still show.
             const usage = await loadUsageReport({ range: DEFAULT_QUICK_LOOK_RANGE }).catch(
               (error) => {
-                console.warn(`[opencode-quota] /quota usage failed: ${safeErrorText(error)}`);
+                console.warn(`[opencode-usage] /quota 用量统计失败: ${safeErrorText(error)}`);
                 return undefined;
               },
             );
@@ -458,7 +458,7 @@ export function createQuotaServerPlugin(
         });
         editor.add({
           name: "quota_status",
-          description: "Diagnostics for quota, TUI, pricing, and local storage.",
+          description: "诊断配额、TUI、定价与本地存储。",
           async execute(invocation) {
             const text = await buildStatusOutput(invocation.sessionID, {
               origin: "slash_command",
@@ -470,7 +470,7 @@ export function createQuotaServerPlugin(
         editor.add({
           name: "quota_usage",
           description:
-            "Tokens and API cost: today (default), 24h, 7d, 30d, 90d, all, session (with its subagents), or between YYYY-MM-DD YYYY-MM-DD.",
+            "Token 用量与 API 成本：今天（默认）、24 小时、7 天、30 天、90 天、all、session（含子代理），或 between YYYY-MM-DD YYYY-MM-DD。",
           execute: (invocation) =>
             postUsage(invocation.sessionID, "quota_usage", invocation.prompt.text),
         });
@@ -481,8 +481,8 @@ export function createQuotaServerPlugin(
             name,
             description:
               range === "between"
-                ? "Same as /quota_usage between YYYY-MM-DD YYYY-MM-DD."
-                : `Same as /quota_usage ${range}.`,
+                ? "等同于 /quota_usage between YYYY-MM-DD YYYY-MM-DD。"
+                : `等同于 /quota_usage ${range}。`,
             execute: (invocation) =>
               postUsage(invocation.sessionID, name, `${range} ${invocation.prompt.text}`),
           });
@@ -516,7 +516,7 @@ export function createQuotaServerPlugin(
           );
           if (delay !== undefined) event.decision = { retry: true, delay };
         } catch (error) {
-          console.warn(`[opencode-quota] retry hook failed: ${safeErrorText(error)}`);
+          console.warn(`[opencode-usage] retry 钩子失败: ${safeErrorText(error)}`);
         }
       });
 
@@ -530,7 +530,7 @@ export function createQuotaServerPlugin(
         const [providers, models] = await withTimeout(
           Promise.all([ctx.provider.list(), ctx.model.list()]),
           PROVIDER_NAMES_TIMEOUT_MS,
-          "reading pricing providers timed out",
+          "读取定价服务商超时",
         );
         return {
           providerIds: providers.data.map(({ id }) => id),
@@ -563,9 +563,7 @@ export function createQuotaServerPlugin(
         }
       })().catch((error) => {
         if (credentialEvents.signal.aborted) return;
-        console.warn(
-          `[opencode-quota] credential event subscription stopped: ${safeErrorText(error)}`,
-        );
+        console.warn(`[opencode-usage] 凭据事件订阅已停止: ${safeErrorText(error)}`);
       });
 
       // 合并插件的用量记录器（原 opencode-usage-insights）：订阅事件流，把每个

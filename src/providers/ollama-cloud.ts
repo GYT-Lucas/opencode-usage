@@ -30,8 +30,8 @@ const LABEL = "Ollama Cloud";
 const SPEC = API_KEY_VENDORS["ollama-cloud"];
 const OLLAMA_CLOUD_BALANCE_URL = "https://ollama.com/api/balance";
 const MAX_RESPONSE_BYTES = 256 * 1024;
-const SESSION = { key: "session", label: "Session", window: "session" } as const;
-const NO_DATA = "Ollama Cloud returned no limits or balance";
+const SESSION = { key: "session", label: "会话", window: "session" } as const;
+const NO_DATA = "Ollama Cloud 未返回限额或余额";
 
 /** A legacy plan's session or weekly limit. */
 type LegacyWindow = { percentRemaining: number; resetTimeIso?: string };
@@ -128,7 +128,7 @@ function failedKeyFetch(message: string, facts?: ErrorFacts): KeyFetch {
 /** One balance reply as rows; a field that could not be used is an error next to them. */
 function parseOllamaCloudBalance(payload: unknown): KeyFetch {
   if (!isRecord(payload)) {
-    return failedKeyFetch("Ollama Cloud balance API returned an unexpected response shape");
+    return failedKeyFetch("Ollama Cloud 余额 API 响应结构异常");
   }
 
   const included = isRecord(payload.included) ? payload.included : undefined;
@@ -141,21 +141,21 @@ function parseOllamaCloudBalance(payload: unknown): KeyFetch {
 
   const rowErrors: string[] = [];
   if (!included) {
-    rowErrors.push("Included: missing or invalid, expected an object");
+    rowErrors.push("Included（包含额度）：缺失或无效，应为对象");
   } else if (!hasCreditFields && included.session === undefined && included.weekly === undefined) {
-    rowErrors.push("Included: invalid, expected credits or session and weekly limits");
+    rowErrors.push("Included：无效，应为积分或会话与每周限额");
   }
   if (hasCreditFields && !credits) {
-    rowErrors.push("Included credits: ignored invalid balance");
+    rowErrors.push("Included 积分：余额无效，已忽略");
   }
   if (included?.session !== undefined && !session) {
-    rowErrors.push("Session: ignored invalid remaining percent");
+    rowErrors.push("会话：剩余百分比无效，已忽略");
   }
   if (included?.weekly !== undefined && !weekly) {
-    rowErrors.push("Weekly: ignored invalid remaining percent");
+    rowErrors.push("每周：剩余百分比无效，已忽略");
   }
   if (payload.purchased !== undefined && purchasedUsd === undefined) {
-    rowErrors.push("Purchased credits: ignored invalid balance");
+    rowErrors.push("已购积分：余额无效，已忽略");
   }
 
   if (!credits && !session && !weekly && purchasedUsd === undefined) {
@@ -189,7 +189,7 @@ function parseOllamaCloudBalance(payload: unknown): KeyFetch {
   if (purchasedUsd !== undefined && (purchasedUsd > 0 || rows.length === 0)) {
     rows.push({
       key: "purchased",
-      label: "Purchased",
+      label: "已购",
       type: "balance",
       method: "remote_api",
       authority: "provider_reported",
@@ -228,15 +228,13 @@ async function queryOllamaCloudQuota(apiKey: string, requestTimeoutMs?: number):
     if (failure.kind === "http") {
       const snippet = sanitizeMessage(failure.detail);
       return failedKeyFetch(
-        `Ollama Cloud balance API error ${failure.status}: ${snippet}`,
+        `Ollama Cloud 余额 API 错误 ${failure.status}：${snippet}`,
         failureFacts(failure),
       );
     }
     return failedKeyFetch(
       sanitizeMessage(
-        failure.kind === "too_large"
-          ? `Ollama Cloud balance API ${failure.detail}`
-          : failure.detail,
+        failure.kind === "too_large" ? `Ollama Cloud 余额 API ${failure.detail}` : failure.detail,
       ),
       failureFacts(failure),
     );

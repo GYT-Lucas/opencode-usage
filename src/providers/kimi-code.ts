@@ -261,7 +261,7 @@ async function queryKimiWindows(
       success: false,
       error:
         failure.kind === "http"
-          ? `Kimi API error ${failure.status}${errorWords(sanitizeDisplaySnippet(failure.detail, 120))}`
+          ? `Kimi API 错误 ${failure.status}${errorWords(sanitizeDisplaySnippet(failure.detail, 120))}`
           : failure.detail,
       facts: failureFacts(failure),
     };
@@ -274,8 +274,8 @@ async function queryKimiWindows(
     const windows = parseKimiWindows(payload);
     if (windows.length > 0) return { success: true, windows };
 
-    const keys = topLevelKeys.length ? topLevelKeys.join(", ") : "(empty)";
-    return { success: false, error: `Unexpected response structure (keys: ${keys})` };
+    const keys = topLevelKeys.length ? topLevelKeys.join(", ") : "（空）";
+    return { success: false, error: `响应结构异常（键：${keys}）` };
   } catch (err) {
     return {
       success: false,

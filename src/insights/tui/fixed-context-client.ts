@@ -39,7 +39,7 @@ function messageOf(error: unknown): string {
   if (error instanceof Error && error.message !== "") return error.message;
   if (error !== null && typeof error === "object" && "message" in error)
     return String((error as { message: unknown }).message);
-  return "measurement failed";
+  return "测量失败";
 }
 
 async function withTimeout<T>(
@@ -48,7 +48,7 @@ async function withTimeout<T>(
   ms: number,
 ): Promise<T> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(new Error("timeout")), ms);
+  const timer = setTimeout(() => controller.abort(new Error("超时")), ms);
   const abort = (): void => controller.abort(signal?.reason);
   if (signal !== undefined) {
     if (signal.aborted) controller.abort(signal.reason);
@@ -146,7 +146,7 @@ export function createFixedContextClient(client: OpenCodeClient): FixedContextCl
             CALL_TIMEOUT_MS,
           );
           const usage: FixedContextUsage | undefined = fixedContextUsageOf(raw);
-          if (usage === undefined) return { key, error: "unexpected context response" as const };
+          if (usage === undefined) return { key, error: "上下文响应格式异常" as const };
           const skills = await skillsFor(sample.directory, signal);
           return { key, measurement: fixedContextOfSample(sample, usage, skills) };
         } catch (error) {
@@ -159,8 +159,7 @@ export function createFixedContextClient(client: OpenCodeClient): FixedContextCl
       if (result.measurement !== undefined) measured.set(result.key, result.measurement);
       else if (result.error !== undefined && error === undefined) error = result.error;
     }
-    if (signal?.aborted === true)
-      return { measurements: [], unavailable: false, error: "cancelled" };
+    if (signal?.aborted === true) return { measurements: [], unavailable: false, error: "已取消" };
     const measurements: FixedContextMeasurement[] = [];
     const seen = new Set<string>();
     for (const sample of samples) {

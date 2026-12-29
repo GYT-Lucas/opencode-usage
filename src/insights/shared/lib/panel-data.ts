@@ -232,15 +232,15 @@ export function rangeFor(
 export function rangeLabel(key: RangeKey): string {
   switch (key) {
     case "session":
-      return "this session";
+      return "本会话";
     case "today":
-      return "today";
+      return "今天";
     case "7d":
-      return "7 days";
+      return "7 天";
     case "30d":
-      return "30 days";
+      return "30 天";
     case "all":
-      return "all time";
+      return "全部";
   }
 }
 
@@ -615,8 +615,7 @@ export function richTable<Row>(
   },
 ): PanelLine[] {
   const fitted = fitRichTable(columns, width);
-  if (fitted.length === 0)
-    return [{ text: truncate("no room for a table at this width", width), tone: "muted" }];
+  if (fitted.length === 0) return [{ text: truncate("宽度不足以显示表格", width), tone: "muted" }];
   const lines: PanelLine[] = [
     {
       text: formatTableRow(
@@ -647,7 +646,7 @@ export function richTable<Row>(
   return lines;
 }
 
-export function count(n: number, singular: string, plural = `${singular}s`): string {
+export function count(n: number, singular: string, plural = singular): string {
   return `${formatCount(n)} ${n === 1 ? singular : plural}`;
 }
 
@@ -792,28 +791,26 @@ export function viewBar(
   }
   const index = views.indexOf(view);
   return {
-    text: `[${index === -1 ? "?" : key(index)} ${view}] · 1-9 0 or [ ] to switch`,
+    text: `[${index === -1 ? "?" : key(index)} ${view}] · 按 1-9 0 或 [ ] 切换`,
     tone: "muted",
   };
 }
 
 export function keysFor(of: PanelView, range?: RangeKey): string {
-  if (of === QUOTA_VIEW)
-    return "r refresh · t range · 0 view · ? help · the quotas come from OpenCode Go";
+  if (of === QUOTA_VIEW) return "r 刷新 · t 时间范围 · 0 视图 · ? 帮助 · 配额来自 OpenCode Go";
   if (of === "db")
-    return "↑↓ pick an action · enter runs it · e prices · i host backfill · v compact · r refresh · 1-9 0 view · ? help";
+    return "↑↓ 选择操作 · 回车执行 · e 定价回填 · i 主机回填 · v 整理 · r 刷新 · 1-9 0 视图 · ? 帮助";
   if (of === "models")
-    return "↑↓ move · enter drill · d model/provider/agent · s sort · t range · m/p filter · x clear · 1-9 0 view · ? help";
-  if (of === "tokens")
-    return "↑↓ move · enter open detail · t range · r refresh · 1-9 0 view · ? help";
+    return "↑↓ 移动 · 回车进入 · d 模型/服务商/代理 · s 排序 · t 时间范围 · m/p 筛选 · x 清除 · 1-9 0 视图 · ? 帮助";
+  if (of === "tokens") return "↑↓ 移动 · 回车打开详情 · t 时间范围 · r 刷新 · 1-9 0 视图 · ? 帮助";
   if (of === "periods")
-    return "↑↓ move · enter drill · b bucket · t range · m/p filter · x clear · 1-9 0 view · ? help";
+    return "↑↓ 移动 · 回车进入 · b 分组 · t 时间范围 · m/p 筛选 · x 清除 · 1-9 0 视图 · ? 帮助";
   if (of === "turns") {
     return range === "session"
-      ? "↑↓ move · t range · m/p filter · x clear · 1-9 0 view · ? help"
-      : "↑↓ move · a scope · t range · m/p filter · x clear · 1-9 0 view · ? help";
+      ? "↑↓ 移动 · t 时间范围 · m/p 筛选 · x 清除 · 1-9 0 视图 · ? 帮助"
+      : "↑↓ 移动 · a 范围 · t 时间范围 · m/p 筛选 · x 清除 · 1-9 0 视图 · ? 帮助";
   }
-  return "↑↓ move · enter drill · s sort · t range · m/p filter · x clear · 1-9 0 view · ? help";
+  return "↑↓ 移动 · 回车进入 · s 排序 · t 时间范围 · m/p 筛选 · x 清除 · 1-9 0 视图 · ? 帮助";
 }
 
 export function filterSummary(filters: {
@@ -822,82 +819,82 @@ export function filterSummary(filters: {
 }): string | undefined {
   const parts: string[] = [];
   if (filters.modelID !== undefined && filters.modelID !== "")
-    parts.push(`model=${filters.modelID}`);
+    parts.push(`模型=${filters.modelID}`);
   if (filters.providerID !== undefined && filters.providerID !== "")
-    parts.push(`provider=${filters.providerID}`);
+    parts.push(`服务商=${filters.providerID}`);
   return parts.length > 0 ? parts.join(" · ") : undefined;
 }
 
 export function granularityLabel(granularity: PeriodGranularity): string {
-  return granularity === "day" ? "per day" : granularity === "week" ? "per week" : "per month";
+  return granularity === "day" ? "每天" : granularity === "week" ? "每周" : "每月";
 }
 
 /** Help overlay: the keys and the exact meaning of every number. */
 export function helpLines(width: number): PanelLine[] {
   const lines: PanelLine[] = [
-    { text: "keys", tone: HEADER_TONE },
-    { text: "  ↑ ↓ j k      move the cursor · enter drills in · backspace goes back" },
-    { text: "  1-9 0 [ ]    choose a view · cycle views (1 overview 2 models 3 tokens 9 db 0 go)" },
-    { text: "  t shift+t    previous / next range" },
-    { text: "  s shift+s    cycle sort column · reverse" },
-    { text: "  d            models: dimension model → provider → agent" },
-    { text: "  b            periods bucket: day → week → month" },
-    { text: "  a            turns scope: this session ↔ all sessions (time ranges)" },
-    { text: "  m p          filter by model / provider (x clears)" },
-    { text: "  r            re-read the database · f full screen · escape close" },
-    { text: "  e i v        db shortcuts: list-price backfill · host metadata backfill · compact" },
+    { text: "按键", tone: HEADER_TONE },
+    { text: "  ↑ ↓ j k      移动光标 · 回车进入 · 退格返回" },
+    { text: "  1-9 0 [ ]    选择视图 · 循环切换（1 总览 2 模型 3 Token 9 数据库 0 Go）" },
+    { text: "  t shift+t    上一个 / 下一个时间范围" },
+    { text: "  s shift+s    切换排序列 · 反转" },
+    { text: "  d            模型视图：细分维度 模型 → 服务商 → 代理" },
+    { text: "  b            周期分组：天 → 周 → 月" },
+    { text: "  a            回合范围：本会话 ↔ 全部会话（按时间范围）" },
+    { text: "  m p          按模型 / 服务商筛选（x 清除）" },
+    { text: "  r            重新读取数据库 · f 全屏 · esc 关闭" },
+    { text: "  e i v        数据库快捷键：官方定价回填 · 主机元数据回填 · 整理" },
     { text: "" },
-    { text: "tokens · fixed context and advice", tone: HEADER_TONE },
-    { text: "  fixed context  things every request carries before the conversation:" },
-    { text: "                 agent prompt, instructions, tools, skills, OpenCode guidance" },
-    { text: "  entered        context growth between steps, shared by inserted item size" },
-    { text: "  re-read        that growth carried into later steps of the same chain (≈)" },
-    { text: "  in period      per request × covered steps · fixed items are sent each request" },
-    { text: "  share          each row and item as % of the total fixed context" },
-    { text: "  start cost     median context of the first step of new sessions per agent" },
-    { text: "  row detail     enter a fixed-context or recommendation row for the full list" },
+    { text: "Token · 固定上下文与建议", tone: HEADER_TONE },
+    { text: "  固定上下文      每次请求在会话开始前就携带的内容：" },
+    { text: "                 代理提示、指令、工具、技能、OpenCode 指引" },
+    { text: "  注入            步骤之间的上下文新增，按条目大小分摊" },
+    { text: "  重读            同一链路中后续步骤重发的部分（≈）" },
+    { text: "  期间内          每次请求 × 覆盖步数 · 固定项随每次请求发送" },
+    { text: "  占比            各行与各条目占固定上下文总量的百分比" },
+    { text: "  启动成本        各代理新会话第一步上下文的中位数" },
+    { text: "  行详情          回车进入固定上下文或建议行可查看完整列表" },
     { text: "" },
-    { text: "go quota · the host's OpenCode Go allowance", tone: HEADER_TONE },
-    { text: "  rolling      the 5-hour window · weekly · monthly" },
-    { text: "  forecast     the monthly percentage at its reset, from the" },
-    { text: "               cycle's average pace (not a sample history)" },
-    { text: "  renews       the monthly reset reported by the host" },
-    { text: "  the plugin reads the host's local usage-limits endpoint;" },
-    { text: "  it never reads your API key and never talks to the Console." },
-    { text: "numbers · the same buckets as the live line", tone: HEADER_TONE },
-    { text: "  prompt    everything the provider saw: cached + fresh + writes" },
-    { text: "  in        the uncached part: fresh input + cache writes" },
-    { text: "  cached    prompt read from the provider prompt cache" },
-    { text: "  write     part of `in`: prompt written into that cache" },
-    { text: "  hit       cached / prompt, weighted over the selection" },
-    { text: "  hit p50   median of the per-step hit: spots a split pattern" },
-    { text: "  out       everything generated: visible output + reasoning" },
-    { text: "  reasoning part of `out`" },
-    { text: "  cost      money, not tokens: a turn sums every step; $0 is left out" },
-    { text: "  other     compaction/title usage: money with no assistant step;" },
-    { text: "            overview, periods and sessions include it; model rows do not" },
-    { text: "  ≈         list-price estimate for steps the host reported as $0;" },
-    { text: "            `$0.12 + ≈ $3.40` keeps charged and estimated money apart" },
-    { text: "  wall      request → completed step · stream request → last chunk" },
-    { text: "  ttft      request → first streamed token" },
-    { text: "  tps       output+reasoning / first token → last chunk (OpenCode)" },
-    { text: "  rtps      output+reasoning / request → last chunk (includes TTFT)" },
-    { text: "  turn      200 tps · 2.1s ttft · cost" },
-    { text: "  session   200 tps · 167 rtps · ttft p50 · cost" },
-    { text: "  switches  how often a step's model or provider differs from the step" },
-    { text: "            before it in the same session (the models view's detail), with" },
-    { text: "            the cache a provider switch cost" },
+    { text: "Go 配额 · 主机的 OpenCode Go 额度", tone: HEADER_TONE },
+    { text: "  滚动窗口     5 小时窗口 · 每周 · 每月" },
+    { text: "  预测         按本周期平均消耗速度推算的" },
+    { text: "               重置时月度百分比（非采样历史）" },
+    { text: "  重置         主机报告的月度重置时间" },
+    { text: "  插件读取主机的本地 usage-limits 接口；" },
+    { text: "  从不读取你的 API Key，也不与 Console 通信。" },
+    { text: "数字 · 与实时遥测行相同的口径", tone: HEADER_TONE },
+    { text: "  提示       服务商看到的全部内容：缓存 + 全新 + 写入" },
+    { text: "  输入       未缓存部分：全新输入 + 缓存写入" },
+    { text: "  缓存       从服务商提示词缓存读取的提示" },
+    { text: "  写入       输入的一部分：写入该缓存的提示" },
+    { text: "  命中       缓存 / 提示，按所选范围加权" },
+    { text: "  命中 p50   每步命中率的中位数：可发现分裂模式" },
+    { text: "  输出       生成的全部内容：可见输出 + 推理" },
+    { text: "  推理       输出的一部分" },
+    { text: "  成本       是钱不是 Token：回合累计每一步；$0 不显示" },
+    { text: "  其他       压缩/标题用量：没有助手步骤的花费；" },
+    { text: "            总览、周期与会话包含它；模型行不包含" },
+    { text: "  ≈          主机报告为 $0 的步骤的官方定价估算；" },
+    { text: "            `$0.12 + ≈ $3.40` 把实际计费与估算分开" },
+    { text: "  耗时       请求 → 步骤完成 · 流式 请求 → 最后分块" },
+    { text: "  ttft       请求 → 首个流式 Token" },
+    { text: "  tps        输出+推理 / 首 Token → 最后分块（OpenCode 口径）" },
+    { text: "  rtps       输出+推理 / 请求 → 最后分块（含 TTFT）" },
+    { text: "  回合       200 tps · 2.1s ttft · 成本" },
+    { text: "  会话       200 tps · 167 rtps · ttft p50 · 成本" },
+    { text: "  切换       同一会话中某步的模型或服务商与上一步" },
+    { text: "            不同的频率（模型视图的详情），以及" },
+    { text: "            服务商切换损失的缓存" },
     { text: "" },
-    { text: "identity", tone: HEADER_TONE },
-    { text: "  provider  the provider the model ran through, as OpenCode is configured" },
-    { text: "            (opencode, opencode-go, deepseek, …). A gateway may re-route" },
-    { text: "            a request, but the upstream that ran the inference is not" },
-    { text: "            observable, so the provider is the identity every view shows." },
+    { text: "身份", tone: HEADER_TONE },
+    { text: "  服务商     模型经由的服务商，即 OpenCode 的配置" },
+    { text: "            （opencode、opencode-go、deepseek 等）。网关可能" },
+    { text: "            转发请求，但真正执行推理的上游不可观测，" },
+    { text: "            因此服务商是各视图展示的身份。" },
     { text: "" },
-    { text: "database", tone: HEADER_TONE },
-    { text: "  the db view shows where the file lives and what it holds; every action" },
-    { text: "  is a row: pick it with ↑↓ and enter asks before it runs" },
-    { text: "  local time · SQLite in the OpenCode state directory" },
+    { text: "数据库", tone: HEADER_TONE },
+    { text: "  数据库视图显示文件位置与内容；每个操作" },
+    { text: "  都是一行：用 ↑↓ 选中，回车执行前会先确认" },
+    { text: "  本地时间 · SQLite 位于 OpenCode 状态目录" },
   ];
   return lines.map((line) => ({ ...line, text: truncate(line.text, width) }));
 }
@@ -908,10 +905,10 @@ export function helpLines(width: number): PanelLine[] {
 
 function quotaMeterLine(label: string, meter: GoMeter, now: number): PanelLine {
   const state =
-    meter.limited || meter.percent >= 100 ? "rate-limited" : `${Math.round(meter.percent)}% used`;
+    meter.limited || meter.percent >= 100 ? "已限流" : `已用 ${Math.round(meter.percent)}%`;
   const countdown = formatCountdown(meter.resetsAt, now);
   return {
-    text: `  ${padCell(label, 9)}${quotaBar(meter.percent)}  ${state} · ${countdown === "due" ? "resets due" : `resets in ${countdown}`}`,
+    text: `  ${padCell(label, 9)}${quotaBar(meter.percent)}  ${state} · ${countdown === "已到期" ? "已到期待重置" : `${countdown} 后重置`}`,
     tone: severityTone(meterSeverity(meter)),
   };
 }
@@ -947,9 +944,9 @@ export function goQuotaLines(
   };
 
   if (state === undefined) {
-    if (error !== undefined && error !== "") push(`Go quota unavailable: ${error}`, "warning");
-    else if (loading === true) push("reading OpenCode Go quota…", "muted");
-    else push("OpenCode Go quota is unavailable", "muted");
+    if (error !== undefined && error !== "") push(`Go 配额不可用：${error}`, "warning");
+    else if (loading === true) push("正在读取 OpenCode Go 配额…", "muted");
+    else push("OpenCode Go 配额不可用", "muted");
     return lines.map((line) => ({ ...line, text: truncate(line.text, width) }));
   }
 
@@ -957,67 +954,61 @@ export function goQuotaLines(
     push(name, "accent");
     push(
       state.reason === "console"
-        ? "Connect OpenCode Console with /connect to see your Go allowance."
-        : "This workspace has no active OpenCode Go subscription.",
+        ? "用 /connect 连接 OpenCode Console 后即可查看 Go 额度。"
+        : "此工作区没有有效的 OpenCode Go 订阅。",
       "muted",
     );
     return lines.map((line) => ({ ...line, text: truncate(line.text, width) }));
   }
 
   const quota = state.quota;
-  const workspace = quota.workspace?.name ?? quota.workspace?.id ?? "workspace";
+  const workspace = quota.workspace?.name ?? quota.workspace?.id ?? "工作区";
   const status = quotaStatus(quota);
   const forecast = forecastMonthly(quota.monthly, now);
 
   push(`${name} · ${workspace}`, "accent");
-  push(`status    ${status}`, status === "active" ? "base" : "danger");
+  push(`状态      ${status}`, status === "正常" ? "base" : "danger");
   // The three meters keep their own line; the helper carries the tone.
-  lines.push(quotaMeterLine("rolling", quota.rolling, now));
-  lines.push(quotaMeterLine("weekly", quota.weekly, now));
-  lines.push(quotaMeterLine("monthly", quota.monthly, now));
+  lines.push(quotaMeterLine("5 小时", quota.rolling, now));
+  lines.push(quotaMeterLine("每周", quota.weekly, now));
+  lines.push(quotaMeterLine("每月", quota.monthly, now));
   push("");
 
   if (forecast.reached || quota.monthly.limited) {
-    push(
-      `forecast  monthly limit reached · renews ${formatRenewal(quota.monthly.resetsAt)}`,
-      "danger",
-    );
+    push(`预测      月度限额已满 · ${formatRenewal(quota.monthly.resetsAt)} 重置`, "danger");
   } else if (now >= forecast.endAt) {
-    push("forecast  monthly reset due · refresh", "warning");
+    push("预测      月度重置已到 · 请刷新", "warning");
   } else if (!forecast.available) {
-    push("forecast  too early in the cycle to project a monthly pace", "muted");
+    push("预测      周期刚开始，尚无法推算月度消耗速度", "muted");
   } else if (quota.monthly.percent === 0) {
-    push("forecast  no monthly usage yet this cycle", "muted");
+    push("预测      本周期尚无月度用量", "muted");
   } else if (forecast.willExhaust && forecast.exhaustAt !== undefined) {
     const projected = Math.min(999, Math.round(forecast.projectedPercent));
     const headroom = Math.max(0, Math.round(100 - forecast.projectedPercent));
     push(
-      `forecast  ~${projected}% at reset · ${headroom}% headroom · limit before renewal ~${formatRenewal(
+      `预测      重置时约 ${projected}% · 剩余 ${headroom}% · 约于 ${formatRenewal(
         forecast.exhaustAt,
-      )} · ${forecast.ratePerDay.toFixed(1)}%/day`,
+      )} 达到限额 · ${forecast.ratePerDay.toFixed(1)}%/天`,
       "danger",
     );
   } else {
     const projected = Math.min(999, Math.round(forecast.projectedPercent));
     const headroom = Math.max(0, Math.round(100 - forecast.projectedPercent));
     push(
-      `forecast  ~${projected}% at reset · ${headroom}% headroom · ${forecast.ratePerDay.toFixed(1)}%/day`,
+      `预测      重置时约 ${projected}% · 剩余 ${headroom}% · ${forecast.ratePerDay.toFixed(1)}%/天`,
       severityTone(forecast.severity),
     );
   }
 
   const renewal = formatRenewal(quota.monthly.resetsAt);
   const countdown = formatCountdown(quota.monthly.resetsAt, now);
-  push(
-    `renews    ${renewal} · ${countdown === "due" ? "renewal due" : `in ${countdown}`}`,
-    "muted",
-  );
+  push(`重置      ${renewal} · ${countdown === "已到期" ? "已到期" : `${countdown} 后`}`, "muted");
   if (quota.workspace?.usageURL !== undefined)
-    push(`console   ${quota.workspace.usageURL}`, "muted");
+    push(`控制台    ${quota.workspace.usageURL}`, "muted");
   const age = Math.max(0, now - quota.observedAt);
-  push(`updated   ${age < 1_000 ? "just now" : `${formatDuration(age)} ago`}`, "muted");
-  if (loading === true) push("refreshing…", "muted");
-  if (error !== undefined && error !== "") push(`quota refresh failed: ${error}`, "warning");
+  push(`更新      ${age < 1_000 ? "刚刚" : `${formatDuration(age)} 前`}`, "muted");
+  if (loading === true) push("刷新中…", "muted");
+  if (error !== undefined && error !== "") push(`配额刷新失败：${error}`, "warning");
 
   return lines.map((line) => ({ ...line, text: truncate(line.text, width) }));
 }
@@ -1040,27 +1031,27 @@ export function goSidebarLines(
       },
       { text: " · ", tone: "muted" },
       {
-        text: `week ${Math.round(quota.weekly.percent)}%`,
+        text: `周 ${Math.round(quota.weekly.percent)}%`,
         tone: severityTone(meterSeverity(quota.weekly)),
       },
       { text: " · ", tone: "muted" },
       {
-        text: `month ${Math.round(quota.monthly.percent)}%`,
+        text: `月 ${Math.round(quota.monthly.percent)}%`,
         tone: severityTone(meterSeverity(quota.monthly)),
       },
     ],
     width,
   );
-  let forecastText = "forecast too early";
+  let forecastText = "预测尚早";
   let forecastTone: PanelTone = "muted";
   if (forecast.reached || quota.monthly.limited) {
-    forecastText = "monthly limit reached";
+    forecastText = "月度限额已满";
     forecastTone = "danger";
   } else if (forecast.available && quota.monthly.percent > 0) {
-    forecastText = `~${Math.min(999, Math.round(forecast.projectedPercent))}% at reset · ${forecast.ratePerDay.toFixed(1)}%/day`;
+    forecastText = `重置时约 ${Math.min(999, Math.round(forecast.projectedPercent))}% · ${forecast.ratePerDay.toFixed(1)}%/天`;
     forecastTone = forecast.severity === "normal" ? "muted" : forecast.severity;
   } else if (forecast.available && quota.monthly.percent === 0) {
-    forecastText = "forecast no usage yet";
+    forecastText = "预测：暂无用量";
   }
   return [
     { text: truncate(name, width), tone: "accent" },
@@ -1071,7 +1062,7 @@ export function goSidebarLines(
     },
     { text: truncate(forecastText, width), tone: forecastTone },
     {
-      text: truncate(`renews ${formatRenewalCompact(quota.monthly.resetsAt)}`, width),
+      text: truncate(`重置 ${formatRenewalCompact(quota.monthly.resetsAt)}`, width),
       tone: "muted",
     },
   ];
@@ -1109,36 +1100,36 @@ function scopeGroups(
 ): PanelPart[][][] {
   const buckets = usageBuckets(usage);
   const tokens: PanelPart[][] = [
-    stat("prompt", formatTokens(buckets.prompt)),
-    stat("in", formatTokens(buckets.input)),
-    stat("out", formatTokens(buckets.output)),
+    stat("提示", formatTokens(buckets.prompt)),
+    stat("输入", formatTokens(buckets.input)),
+    stat("输出", formatTokens(buckets.output)),
   ];
-  if (buckets.reasoning > 0) tokens.push(stat("reasoning", formatTokens(buckets.reasoning)));
+  if (buckets.reasoning > 0) tokens.push(stat("推理", formatTokens(buckets.reasoning)));
 
-  const money: PanelPart[][] = [stat("cost", spendText(buckets.cost, buckets.listCost, estimates))];
+  const money: PanelPart[][] = [stat("成本", spendText(buckets.cost, buckets.listCost, estimates))];
   if ("tps" in usage && usage.tps !== undefined) money.push(stat("tps", formatTps(usage.tps)));
   if ("requestTps" in usage && usage.requestTps !== undefined)
     money.push(stat("rtps", formatTps(usage.requestTps)));
   if ("ttft" in usage && usage.ttft !== undefined)
     money.push(stat("ttft p50", formatMs(usage.ttft)));
 
-  const counts: PanelPart[][] = [stat("steps", formatCount(buckets.steps))];
+  const counts: PanelPart[][] = [stat("步数", formatCount(buckets.steps))];
   if (scope === "all" && "sessions" in usage)
-    counts.push(stat("sessions", formatCount(usage.sessions)));
+    counts.push(stat("会话", formatCount(usage.sessions)));
   if (scope === "all" && "prompts" in usage)
-    counts.push(stat("prompts", formatCount(usage.prompts)));
+    counts.push(stat("提示数", formatCount(usage.prompts)));
   const other = usage.otherCost ?? 0;
-  if (other > 0) counts.push(stat("other", `${formatCost(other)} comp/title`));
+  if (other > 0) counts.push(stat("其他", `${formatCost(other)} 压缩/标题`));
 
   const out = [tokens, money, counts];
   if (scope === "all" && "firstAt" in usage) {
     out.push([
       stat(
-        "first",
+        "首次",
         usage.firstAt === undefined ? "–" : new Date(usage.firstAt).toLocaleString("en-GB"),
       ),
       stat(
-        "last",
+        "最近",
         usage.lastAt === undefined ? "–" : new Date(usage.lastAt).toLocaleString("en-GB"),
       ),
     ]);
@@ -1164,7 +1155,7 @@ function pushScope(
             formatPercent(buckets.hit, 1),
             buckets.hit === undefined ? "muted" : hitTone(buckets.hit),
           ),
-          part(" cache hit", "muted"),
+          part(" 缓存命中", "muted"),
         ],
         width,
       ),
@@ -1187,9 +1178,9 @@ function pushScope(
   lines.push(
     ...packParts(
       [
-        legendItem(`cached ${formatTokens(buckets.cached)}`, "success"),
-        legendItem(`fresh ${formatTokens(fresh)}`, "accent"),
-        legendItem(`write ${formatTokens(buckets.cacheWrite)}`, "muted"),
+        legendItem(`缓存 ${formatTokens(buckets.cached)}`, "success"),
+        legendItem(`全新 ${formatTokens(fresh)}`, "accent"),
+        legendItem(`写入 ${formatTokens(buckets.cacheWrite)}`, "muted"),
       ],
       width,
     ),
@@ -1215,7 +1206,7 @@ export function overviewLines(
 ): PanelLine[] {
   const lines: PanelLine[] = [];
   const estimates = data.estimates !== false;
-  lines.push({ text: truncate(`overview · ${rangeLabel(data.range)}`, width), tone: HEADER_TONE });
+  lines.push({ text: truncate(`总览 · ${rangeLabel(data.range)}`, width), tone: HEADER_TONE });
   pushScope(lines, data.usage, "all", width, estimates);
 
   if (data.activity !== undefined && data.activity.length > 1) {
@@ -1231,7 +1222,7 @@ export function overviewLines(
     const chart = chartColumns(columns, { width, height: 3 });
     lines.push({ text: "", tone: "muted" });
     lines.push({
-      text: truncate(`activity · ${count(points.length, "bucket")} · prompt tokens`, width),
+      text: truncate(`活跃度 · ${count(points.length, "个分组")} · 提示 Token`, width),
       tone: HEADER_TONE,
     });
     if (chart.lines.length > 0) {
@@ -1258,9 +1249,9 @@ export function overviewLines(
       lines.push(
         ...packParts(
           [
-            legendItem("cached", "success"),
-            legendItem("fresh", "accent"),
-            legendItem("write", "muted"),
+            legendItem("缓存", "success"),
+            legendItem("全新", "accent"),
+            legendItem("写入", "muted"),
           ],
           width,
         ),
@@ -1271,7 +1262,7 @@ export function overviewLines(
   if (data.session !== undefined) {
     if (data.range !== "session") {
       lines.push({ text: "", tone: "muted" });
-      lines.push({ text: truncate("this session", width), tone: HEADER_TONE });
+      lines.push({ text: truncate("本会话", width), tone: HEADER_TONE });
       pushScope(lines, data.session, "session", width, estimates);
     }
     if (data.subagents !== undefined && data.subagents.length > 0) {
@@ -1280,7 +1271,7 @@ export function overviewLines(
       const listCost = data.subagents.reduce((sum, row) => sum + row.listCost, 0);
       lines.push({
         text: truncate(
-          `subagents ${count(data.subagents.length, "session")} · ${count(steps, "step")} · ${formatSpend(cost, estimates ? listCost : 0)} (their own sessions)`,
+          `子代理 ${count(data.subagents.length, "个会话")} · ${count(steps, "步")} · ${formatSpend(cost, estimates ? listCost : 0)}（仅子代理自身会话）`,
           width,
         ),
         tone: "muted",
@@ -1300,32 +1291,32 @@ export function overviewLines(
       return richLine(truncateRich(parts, width));
     };
     lines.push({ text: "", tone: "muted" });
-    lines.push({ text: truncate("data coverage", width), tone: HEADER_TONE });
+    lines.push({ text: truncate("数据覆盖", width), tone: HEADER_TONE });
     lines.push(
       coverageLine(
-        "models",
+        "模型",
         coverage.steps > 0 ? 1 - coverage.missingModel / coverage.steps : 1,
         coverage.missingModel > 0
-          ? `${count(coverage.models, "model")} · ${count(coverage.missingModel, "step")} missing ${share(coverage.missingModel)}`
-          : count(coverage.models, "model"),
+          ? `${count(coverage.models, "个模型")} · ${count(coverage.missingModel, "步")} 缺失 ${share(coverage.missingModel)}`
+          : count(coverage.models, "个模型"),
       ),
     );
     lines.push(
       coverageLine(
-        "providers",
+        "服务商",
         coverage.steps > 0 ? 1 - coverage.missingProvider / coverage.steps : 1,
         coverage.missingProvider > 0
-          ? `${count(coverage.providers, "provider")} · ${count(coverage.missingProvider, "step")} missing ${share(coverage.missingProvider)}`
-          : count(coverage.providers, "provider"),
+          ? `${count(coverage.providers, "个服务商")} · ${count(coverage.missingProvider, "步")} 缺失 ${share(coverage.missingProvider)}`
+          : count(coverage.providers, "个服务商"),
       ),
     );
     lines.push(
       coverageLine(
-        "tps timing",
+        "TPS 计时",
         coverage.steps > 0 ? 1 - coverage.missingTps / coverage.steps : 1,
         coverage.missingTps > 0
-          ? `${count(coverage.missingTps, "step")} missing ${share(coverage.missingTps)}`
-          : "0 steps missing",
+          ? `${count(coverage.missingTps, "步")} 缺失 ${share(coverage.missingTps)}`
+          : "0 步缺失",
       ),
     );
     {
@@ -1334,26 +1325,26 @@ export function overviewLines(
         eligible === 0 ? "–" : `${((coverage.missingFirstToken / eligible) * 100).toFixed(1)}%`;
       lines.push(
         coverageLine(
-          "ttft",
+          "TTFT",
           eligible > 0 ? Math.max(0, 1 - coverage.missingFirstToken / eligible) : 1,
-          `${formatCount(coverage.missingFirstToken)}/${formatCount(eligible)} steps missing${eligible > 0 ? ` ${eligibleShare}` : ""}`,
+          `${formatCount(coverage.missingFirstToken)}/${formatCount(eligible)} 步缺失${eligible > 0 ? ` ${eligibleShare}` : ""}`,
         ),
       );
     }
     lines.push(
       coverageLine(
-        "finished",
+        "完成",
         coverage.steps > 0 ? 1 - coverage.unsettled / coverage.steps : 1,
         coverage.unsettled > 0
-          ? `${count(coverage.unsettled, "step")} unsettled ${share(coverage.unsettled)}`
-          : "0 steps unsettled",
+          ? `${count(coverage.unsettled, "步")} 未完成 ${share(coverage.unsettled)}`
+          : "0 步未完成",
       ),
     );
     lines.push(
       richLine(
         truncateRich(
           [
-            part(padCell("window", 11), "muted"),
+            part(padCell("窗口", 11), "muted"),
             part(
               `${coverage.firstAt === undefined ? "–" : new Date(coverage.firstAt).toLocaleString("en-GB")} → ${
                 coverage.lastAt === undefined
@@ -1416,15 +1407,15 @@ export function modelsLines(
     richLine(
       truncateRich(
         [
-          part("models", HEADER_TONE),
-          part(` · ${count(rows.length, "model")} · share of prompt tokens`, "muted"),
+          part("模型", HEADER_TONE),
+          part(` · ${count(rows.length, "个模型")} · 提示 Token 占比`, "muted"),
         ],
         width,
       ),
     ),
   ];
   if (rows.length === 0) {
-    lines.push({ text: truncate("no usage recorded for this range", width), tone: "muted" });
+    lines.push({ text: truncate("该时间范围内没有用量记录", width), tone: "muted" });
     return lines;
   }
   const prompts = new Map(rows.map((row) => [row, usageBuckets(row.totals).prompt]));
@@ -1461,19 +1452,19 @@ export function modelsLines(
   const columns = fitRichTable<ModelUsage>(
     [
       {
-        header: "model",
+        header: "模型",
         width: 14,
         max: 36,
         cell: (row, column) => modelCell(row.modelID, row.variant, column),
       },
       {
-        header: "steps",
+        header: "步数",
         width: 6,
         align: "right",
         cell: (row) => formatCount(usageBuckets(row.totals).steps),
       },
       {
-        header: "prompt",
+        header: "提示",
         width: 7,
         max: 10,
         align: "right",
@@ -1481,7 +1472,7 @@ export function modelsLines(
         cell: (row) => formatTokens(prompts.get(row) ?? 0),
       },
       {
-        header: "cached",
+        header: "缓存",
         width: 7,
         max: 10,
         align: "right",
@@ -1489,7 +1480,7 @@ export function modelsLines(
         cell: (row) => formatTokens(usageBuckets(row.totals).cached),
       },
       {
-        header: "hit",
+        header: "命中",
         width: 12,
         max: 15,
         align: "right",
@@ -1501,7 +1492,7 @@ export function modelsLines(
         },
       },
       {
-        header: "out",
+        header: "输出",
         width: 7,
         max: 9,
         align: "right",
@@ -1509,7 +1500,7 @@ export function modelsLines(
         cell: (row) => formatTokens(usageBuckets(row.totals).output),
       },
       {
-        header: "cost",
+        header: "成本",
         width: 8,
         max: 9,
         align: "right",
@@ -1519,7 +1510,7 @@ export function modelsLines(
         },
       },
       {
-        header: "providers",
+        header: "服务商",
         width: 21,
         max: 24,
         priority: 5,
@@ -1527,7 +1518,7 @@ export function modelsLines(
         cell: (row) => unique(row.providers.map((provider) => provider.providerID)).join(", "),
       },
       {
-        header: "share",
+        header: "占比",
         width: 11,
         max: 13,
         align: "right",
@@ -1538,8 +1529,7 @@ export function modelsLines(
     ],
     width,
   );
-  if (columns.length === 0)
-    return [{ text: truncate("no room for a table at this width", width), tone: "muted" }];
+  if (columns.length === 0) return [{ text: truncate("宽度不足以显示表格", width), tone: "muted" }];
   const modelWidth = columns.find((column) => column.index === 0)?.width ?? 0;
   lines.push({
     text: formatTableRow(
@@ -1555,15 +1545,16 @@ export function modelsLines(
     const cache = extras?.cache?.get(key);
     const switches = extras?.switches?.get(key);
     const details: string[] = [];
-    if (cache !== undefined) details.push(`p50 hit ${formatPercent(cache.hitP50)}`);
+    if (cache !== undefined) details.push(`命中 p50 ${formatPercent(cache.hitP50)}`);
     if (switches !== undefined && switches.changes > 0) {
       // The dimensions overlap — a single switch can change both — so the
       // provider count is given as the part of the total that can cost a cache.
       const scope =
-        switches.providerChanges > 0 ? ` (${formatCount(switches.providerChanges)} provider)` : "";
-      details.push(`${count(switches.changes, "switch", "switches")}${scope}`);
-      if (switches.cacheLost > 0)
-        details.push(`${formatTokens(switches.cacheLost)} lost on a switch`);
+        switches.providerChanges > 0
+          ? `（其中 ${formatCount(switches.providerChanges)} 次服务商切换）`
+          : "";
+      details.push(`${count(switches.changes, "次切换")}${scope}`);
+      if (switches.cacheLost > 0) details.push(`切换时丢失 ${formatTokens(switches.cacheLost)}`);
     }
     lines.push(
       richLine(richTableRow(columns, model), {
@@ -1588,7 +1579,7 @@ export function modelsLines(
   if (rows.length > limit)
     lines.push({
       text: truncate(
-        `… ${count(rows.length - limit, "more model")} · narrow the range or filter`,
+        `… 还有 ${count(rows.length - limit, "个模型")} · 缩小时间范围或添加筛选`,
         width,
       ),
       tone: "muted",
@@ -1611,21 +1602,21 @@ export function providerSummaryLines(
     rows,
     [
       {
-        header: "provider",
+        header: "服务商",
         width: 14,
         max: 32,
-        cell: (row, column) => padText(row.provider ?? "– (unknown)", column),
+        cell: (row, column) => padText(row.provider ?? "–（未知）", column),
       },
       {
-        header: "models",
+        header: "模型",
         width: 6,
         align: "right",
         priority: 4,
         cell: (row) => formatCount(row.models.length),
       },
-      { header: "steps", width: 6, align: "right", cell: (row) => formatCount(row.usage.steps) },
+      { header: "步数", width: 6, align: "right", cell: (row) => formatCount(row.usage.steps) },
       {
-        header: "share",
+        header: "占比",
         width: 11,
         max: 13,
         align: "right",
@@ -1633,21 +1624,21 @@ export function providerSummaryLines(
         cell: (row, column) => shareBarCell(row.share, column),
       },
       {
-        header: "prompt",
+        header: "提示",
         width: 7,
         max: 10,
         align: "right",
         cell: (row) => formatTokens(row.cache.prompt),
       },
       {
-        header: "cached",
+        header: "缓存",
         width: 7,
         max: 10,
         align: "right",
         cell: (row) => formatTokens(row.cache.cached),
       },
       {
-        header: "hit",
+        header: "命中",
         width: 12,
         max: 15,
         align: "right",
@@ -1669,9 +1660,9 @@ export function providerSummaryLines(
         priority: 6,
         cell: (row) => formatMs(row.ttft),
       },
-      { header: "wall", width: 7, align: "right", priority: 7, cell: (row) => formatMs(row.wall) },
+      { header: "耗时", width: 7, align: "right", priority: 7, cell: (row) => formatMs(row.wall) },
       {
-        header: "cost",
+        header: "成本",
         width: 8,
         max: 9,
         align: "right",
@@ -1682,7 +1673,7 @@ export function providerSummaryLines(
     width,
     {
       limit,
-      empty: "no usage recorded for this range",
+      empty: "该时间范围内没有用量记录",
       // A step recorded without a provider is not a row to drill into.
       row: (row) =>
         row.provider === undefined ? undefined : { kind: "provider", value: row.provider },
@@ -1702,20 +1693,20 @@ export function providerLines(
     rows,
     [
       {
-        header: "model",
+        header: "模型",
         width: 24,
         max: 30,
         cell: (row, column) => modelCell(row.modelID, row.variant, column),
       },
       {
-        header: "provider",
+        header: "服务商",
         width: 12,
         max: 24,
-        cell: (row, column) => padText(row.provider ?? "– (unknown)", column),
+        cell: (row, column) => padText(row.provider ?? "–（未知）", column),
       },
-      { header: "steps", width: 6, align: "right", cell: (row) => formatCount(row.usage.steps) },
+      { header: "步数", width: 6, align: "right", cell: (row) => formatCount(row.usage.steps) },
       {
-        header: "share",
+        header: "占比",
         width: 11,
         max: 13,
         align: "right",
@@ -1723,7 +1714,7 @@ export function providerLines(
         cell: (row, column) => shareBarCell(row.share, column),
       },
       {
-        header: "prompt",
+        header: "提示",
         width: 7,
         max: 10,
         align: "right",
@@ -1731,7 +1722,7 @@ export function providerLines(
         cell: (row) => formatTokens(row.cache.prompt),
       },
       {
-        header: "cached",
+        header: "缓存",
         width: 7,
         max: 10,
         align: "right",
@@ -1739,7 +1730,7 @@ export function providerLines(
         cell: (row) => formatTokens(row.cache.cached),
       },
       {
-        header: "hit",
+        header: "命中",
         width: 12,
         max: 15,
         align: "right",
@@ -1761,9 +1752,9 @@ export function providerLines(
         priority: 7,
         cell: (row) => formatMs(row.ttft),
       },
-      { header: "wall", width: 7, align: "right", priority: 8, cell: (row) => formatMs(row.wall) },
+      { header: "耗时", width: 7, align: "right", priority: 8, cell: (row) => formatMs(row.wall) },
       {
-        header: "cost",
+        header: "成本",
         width: 8,
         max: 9,
         align: "right",
@@ -1774,7 +1765,7 @@ export function providerLines(
     width,
     {
       limit,
-      empty: "no usage recorded for this range",
+      empty: "该时间范围内没有用量记录",
       row: (row) => ({
         kind: "model",
         value: row.modelID,
@@ -1847,19 +1838,12 @@ export function cacheChartLines(
     richLine(
       truncateRich(
         [
-          part(options?.title ?? "Cache hit rate", HEADER_TONE),
-          part(" · per step", "muted"),
+          part(options?.title ?? "缓存命中率", HEADER_TONE),
+          part(" · 每步", "muted"),
           ...(options?.summaryHit !== undefined
             ? [part(` · ${formatPercent(options.summaryHit, 1)}`, "muted")]
             : []),
-          ...(lossIndexes.length > 0
-            ? [
-                part(
-                  ` · ${lossIndexes.length} ${lossIndexes.length === 1 ? "miss" : "misses"}`,
-                  "warning",
-                ),
-              ]
-            : []),
+          ...(lossIndexes.length > 0 ? [part(` · ${lossIndexes.length} 次未命中`, "warning")] : []),
         ],
         width,
       ),
@@ -1880,12 +1864,19 @@ export function cacheChartLines(
   );
   lines.push(
     ...packParts(
-      [legendItem("hit rate", "accent"), ...(lossIndexes.length > 0 ? [lossLegendItem()] : [])],
+      [legendItem("命中率", "accent"), ...(lossIndexes.length > 0 ? [lossLegendItem()] : [])],
       width,
     ),
   );
   return lines;
 }
+
+/** Cache-drop reason as shown in the panel (storage keys stay untranslated). */
+const REASON_LABELS: Record<string, string> = {
+  expired: "缓存过期",
+  compaction: "压缩",
+  unknown: "未知",
+};
 
 export function cacheLines(
   data: {
@@ -1902,7 +1893,7 @@ export function cacheLines(
   const push = (text: string, tone: PanelTone = "base"): void => {
     lines.push({ text: truncate(text, width), tone });
   };
-  lines.push({ text: truncate("cache", width), tone: HEADER_TONE });
+  lines.push({ text: truncate("缓存", width), tone: HEADER_TONE });
 
   if (data.summary !== undefined) {
     const summary = data.summary;
@@ -1910,7 +1901,7 @@ export function cacheLines(
     lines.push(
       richLine(
         truncateRich(
-          [part(formatPercent(summary.hit, 1), hitTone(summary.hit)), part(" cache hit", "muted")],
+          [part(formatPercent(summary.hit, 1), hitTone(summary.hit)), part(" 缓存命中", "muted")],
           width,
         ),
       ),
@@ -1931,18 +1922,18 @@ export function cacheLines(
     lines.push(
       ...packParts(
         [
-          legendItem(`cached ${formatTokens(summary.cached)}`, "success"),
-          legendItem(`fresh ${formatTokens(fresh)}`, "accent"),
-          legendItem(`write ${formatTokens(summary.cacheWrite)}`, "muted"),
+          legendItem(`缓存 ${formatTokens(summary.cached)}`, "success"),
+          legendItem(`全新 ${formatTokens(fresh)}`, "accent"),
+          legendItem(`写入 ${formatTokens(summary.cacheWrite)}`, "muted"),
         ],
         width,
       ),
     );
     const stats: PanelPart[][] = [
-      stat("prompt", formatTokens(summary.prompt)),
-      stat("steps", formatCount(summary.steps)),
+      stat("提示", formatTokens(summary.prompt)),
+      stat("步数", formatCount(summary.steps)),
     ];
-    if (summary.hitP50 !== undefined) stats.push(stat("hit p50", formatPercent(summary.hitP50)));
+    if (summary.hitP50 !== undefined) stats.push(stat("命中 p50", formatPercent(summary.hitP50)));
     lines.push(...packParts(stats, width));
   }
 
@@ -1953,18 +1944,19 @@ export function cacheLines(
 
   const total = data.drops.reduce((sum, drop) => sum + drop.tokens, 0);
   lines.push({ text: "", tone: "muted" });
-  lines.push({ text: truncate("reuse losses", width), tone: HEADER_TONE });
+  lines.push({ text: truncate("复用丢失", width), tone: HEADER_TONE });
   push(
-    `${count(data.drops.length, "event")} · ${formatTokens(total)} tokens`,
+    `${count(data.drops.length, "次事件")} · ${formatTokens(total)} Token`,
     total > 0 ? "warning" : "muted",
   );
-  if (data.drops.length === 0) push("  none: prompt cache held through every gap", "muted");
+  if (data.drops.length === 0) push("  无：整个空闲间隔内提示缓存都命中", "muted");
   for (const reason of ["expired", "compaction", "unknown"] as const) {
     const group = data.drops.filter((drop) => drop.reason === reason);
     if (group.length === 0) continue;
     const tokens = group.reduce((sum, drop) => sum + drop.tokens, 0);
     const share = total > 0 ? tokens / total : undefined;
-    const prefix = `  ${padCell(reason, 11)}${formatCount(group.length)} · ${formatTokens(tokens)}`;
+    const reasonLabel = REASON_LABELS[reason] ?? reason;
+    const prefix = `  ${padCell(reasonLabel, 11)}${formatCount(group.length)} · ${formatTokens(tokens)}`;
     const barWidth = width - prefix.length - 8;
     if (barWidth >= 4) {
       const tone: PanelTone =
@@ -1973,7 +1965,7 @@ export function cacheLines(
         richLine(
           truncateRich(
             [
-              part(`  ${padCell(reason, 11)}`, reason === "expired" ? "warning" : "muted"),
+              part(`  ${padCell(reasonLabel, 11)}`, reason === "expired" ? "warning" : "muted"),
               part(
                 `${formatCount(group.length)} · ${formatTokens(tokens)} `,
                 reason === "expired" ? "warning" : "base",
@@ -1992,39 +1984,39 @@ export function cacheLines(
 
   if (data.models !== undefined && data.models.length > 0) {
     lines.push({ text: "", tone: "muted" });
-    push("reuse by model", HEADER_TONE);
+    push("按模型复用", HEADER_TONE);
     lines.push(
       ...richTable(
         data.models.slice(0, 10),
         [
           {
-            header: "model",
+            header: "模型",
             width: 12,
             max: 30,
             cell: (row, column) => modelCell(row.usage.modelID, row.usage.variant, column),
           },
           {
-            header: "steps",
+            header: "步数",
             width: 6,
             align: "right",
             cell: (row) => formatCount(row.cache.steps),
           },
           {
-            header: "prompt",
+            header: "提示",
             width: 7,
             max: 10,
             align: "right",
             cell: (row) => formatTokens(row.cache.prompt),
           },
           {
-            header: "cached",
+            header: "缓存",
             width: 7,
             max: 10,
             align: "right",
             cell: (row) => formatTokens(row.cache.cached),
           },
           {
-            header: "write",
+            header: "写入",
             width: 6,
             max: 8,
             align: "right",
@@ -2032,7 +2024,7 @@ export function cacheLines(
             cell: (row) => formatTokens(row.cache.cacheWrite),
           },
           {
-            header: "hit",
+            header: "命中",
             width: 12,
             max: 15,
             align: "right",
@@ -2040,7 +2032,7 @@ export function cacheLines(
             cell: (row, column) => hitBarCell(row.cache.hit, column),
           },
           {
-            header: "hit p50",
+            header: "命中 p50",
             width: 7,
             max: 9,
             align: "right",
@@ -2062,34 +2054,34 @@ export function cacheLines(
 
   if (data.gap !== undefined && data.gap.samples > 0) {
     lines.push({ text: "", tone: "muted" });
-    push("cache survival against idle time", HEADER_TONE);
+    push("缓存随空闲时间的存活", HEADER_TONE);
     const buckets = data.gap.buckets.filter((bucket) => bucket.samples > 0);
     lines.push(
       ...richTable(
         buckets,
         [
-          { header: "gap", width: 8, max: 12, cell: (bucket) => bucket.label },
+          { header: "间隔", width: 8, max: 12, cell: (bucket) => bucket.label },
           {
-            header: "pairs",
+            header: "样本对",
             width: 6,
             align: "right",
             cell: (bucket) => formatCount(bucket.samples),
           },
           {
-            header: "kept",
+            header: "保留",
             width: 12,
             max: 15,
             align: "right",
             cell: (bucket, column) => keptBarCell(bucket.retainedRatio, column),
           },
           {
-            header: "drops",
+            header: "丢失",
             width: 7,
             align: "right",
             cell: (bucket) => formatCount(bucket.drops),
           },
           {
-            header: "lost",
+            header: "丢失量",
             width: 8,
             align: "right",
             cell: (bucket) => formatTokens(bucket.lostTokens),
@@ -2101,22 +2093,22 @@ export function cacheLines(
     );
     if (data.gap.providers.length > 1) {
       lines.push({ text: "", tone: "muted" });
-      push("reuse kept, by provider", HEADER_TONE);
+      push("各服务商的复用保留", HEADER_TONE);
       lines.push(
         ...richTable(
           data.gap.providers.slice(0, 8),
           [
-            { header: "provider", width: 12, max: 30, cell: (row) => row.provider },
-            { header: "pairs", width: 6, align: "right", cell: (row) => formatCount(row.samples) },
+            { header: "服务商", width: 12, max: 30, cell: (row) => row.provider },
+            { header: "样本对", width: 6, align: "right", cell: (row) => formatCount(row.samples) },
             {
-              header: "kept",
+              header: "保留",
               width: 12,
               max: 15,
               align: "right",
               cell: (row, column) => keptBarCell(row.retainedRatio, column),
             },
             {
-              header: "lost",
+              header: "丢失量",
               width: 8,
               align: "right",
               cell: (row) => formatTokens(row.lostTokens),
@@ -2129,27 +2121,27 @@ export function cacheLines(
   }
 
   lines.push({ text: "", tone: "muted" });
-  push("observed cache TTL bounds", HEADER_TONE);
+  push("观测到的缓存 TTL 边界", HEADER_TONE);
   if (data.evidence.length === 0) {
-    push("  no comparable step pairs yet", "muted");
+    push("  暂无可比较的步骤对", "muted");
   } else {
     const evidence = fitTable<TtlEvidenceRow>(
       [
-        { header: "model", width: 12, max: 44, cell: (row) => `${row.providerID}/${row.modelID}` },
+        { header: "模型", width: 12, max: 44, cell: (row) => `${row.providerID}/${row.modelID}` },
         {
-          header: "hits up to",
+          header: "命中上限",
           width: 10,
           align: "right",
           cell: (row) => formatGap(row.maxHitGapMs),
         },
         {
-          header: `drops from`,
+          header: "丢失起点",
           width: 10,
           align: "right",
           cell: (row) => formatGap(row.minDropGapMs),
         },
         {
-          header: "samples",
+          header: "样本数",
           width: 7,
           align: "right",
           priority: 1,
@@ -2182,42 +2174,43 @@ export function cacheLines(
 
   if (data.drops.length > 0) {
     lines.push({ text: "", tone: "muted" });
-    push("recent losses", HEADER_TONE);
+    push("最近丢失", HEADER_TONE);
     lines.push(
       ...richTable(
         [...data.drops].sort((left, right) => right.at - left.at).slice(0, 8),
         [
           {
-            header: "when",
+            header: "时间",
             width: 8,
             cell: (drop) => new Date(drop.at).toLocaleTimeString("en-GB"),
           },
           {
-            header: "provider/model",
+            header: "服务商/模型",
             width: 14,
             max: 40,
             cell: (drop) => `${drop.providerID ?? ""}/${drop.modelID ?? ""}`,
           },
           {
-            header: "tokens",
+            header: "Token",
             width: 7,
             align: "right",
             cell: (drop) => `−${formatTokens(drop.tokens)}`,
           },
           {
-            header: "idle",
+            header: "空闲",
             width: 8,
             max: 12,
             priority: 1,
             cell: (drop) => `${formatGap(drop.gapMs)}`,
           },
           {
-            header: "reason",
+            header: "原因",
             width: 14,
             max: 18,
             cell: (drop) => {
               const reasonTone: PanelTone = drop.reason === "expired" ? "warning" : "muted";
-              const parts = [part(`${LOSS_MARK} `, "warning"), part(drop.reason, reasonTone)];
+              const label = REASON_LABELS[drop.reason] ?? drop.reason;
+              const parts = [part(`${LOSS_MARK} `, "warning"), part(label, reasonTone)];
               return { text: textOf(parts), parts };
             },
           },
@@ -2275,9 +2268,9 @@ export function periodLines(
     richLine(
       truncateRich(
         [
-          part("periods", HEADER_TONE),
+          part("周期", HEADER_TONE),
           part(
-            ` · ${granularityLabel(granularity)} · ${count(rows.length, "period")} · ${count(totals.steps, "step")} · hit ${formatPercent(overall.hit)}`,
+            ` · ${granularityLabel(granularity)} · ${count(rows.length, "个周期")} · ${count(totals.steps, "步")} · 命中 ${formatPercent(overall.hit)}`,
             "muted",
           ),
         ],
@@ -2304,7 +2297,7 @@ export function periodLines(
     lines.push(
       richLine(
         truncateRich(
-          [part("tokens per period", HEADER_TONE), part(" · cached / fresh / write", "muted")],
+          [part("每周期 Token", HEADER_TONE), part(" · 缓存 / 全新 / 写入", "muted")],
           width,
         ),
       ),
@@ -2326,9 +2319,9 @@ export function periodLines(
       lines.push(
         ...packParts(
           [
-            legendItem("cached", "success"),
-            legendItem("fresh", "accent"),
-            legendItem("write", "muted"),
+            legendItem("缓存", "success"),
+            legendItem("全新", "accent"),
+            legendItem("写入", "muted"),
           ],
           width,
         ),
@@ -2348,17 +2341,17 @@ export function periodLines(
     overall.prompt > 0 ? prompt / overall.prompt : undefined;
   const columns = fitRichTable<PeriodDisplay>(
     [
-      { header: "period", width: 10, max: 24, cell: (row) => row.label },
-      { header: "steps", width: 6, align: "right", cell: (row) => formatCount(row.steps) },
+      { header: "周期", width: 10, max: 24, cell: (row) => row.label },
+      { header: "步数", width: 6, align: "right", cell: (row) => formatCount(row.steps) },
       {
-        header: "sess",
+        header: "会话",
         width: 6,
         align: "right",
         priority: 5,
         cell: (row) => formatCount(row.sessions),
       },
       {
-        header: "prompt",
+        header: "提示",
         width: 7,
         max: 10,
         align: "right",
@@ -2366,7 +2359,7 @@ export function periodLines(
         cell: (row) => formatTokens(row.buckets.prompt),
       },
       {
-        header: "cached",
+        header: "缓存",
         width: 7,
         max: 10,
         align: "right",
@@ -2374,7 +2367,7 @@ export function periodLines(
         cell: (row) => formatTokens(row.buckets.cached),
       },
       {
-        header: "hit",
+        header: "命中",
         width: 12,
         max: 15,
         align: "right",
@@ -2382,16 +2375,16 @@ export function periodLines(
         cell: (row, column) => hitBarCell(row.buckets.hit, column),
       },
       {
-        header: "out",
+        header: "输出",
         width: 7,
         max: 9,
         align: "right",
         priority: 4,
         cell: (row) => formatTokens(row.buckets.output),
       },
-      { header: "cost", width: 8, max: 9, align: "right", cell: (row) => row.cost },
+      { header: "成本", width: 8, max: 9, align: "right", cell: (row) => row.cost },
       {
-        header: "share",
+        header: "占比",
         width: 11,
         max: 13,
         align: "right",
@@ -2405,10 +2398,7 @@ export function periodLines(
     width,
   );
   if (columns.length === 0)
-    return [
-      ...lines,
-      { text: truncate("no room for a table at this width", width), tone: "muted" },
-    ];
+    return [...lines, { text: truncate("宽度不足以显示表格", width), tone: "muted" }];
   lines.push({
     text: formatTableRow(
       columns.map((column) => column.header),
@@ -2437,7 +2427,7 @@ export function periodLines(
   lines.push({ text: "", tone: "muted" });
   const total: PeriodDisplay = {
     key: "total",
-    label: "total",
+    label: "合计",
     steps: totals.steps,
     sessions: totalSessions ?? totals.sessions,
     buckets: overall,
@@ -2445,7 +2435,7 @@ export function periodLines(
   };
   lines.push(richLine(richTableRow(columns, total), { tone: HEADER_TONE }));
   if (rows.length === 0)
-    lines.push({ text: truncate("no usage recorded for this range", width), tone: "muted" });
+    lines.push({ text: truncate("该时间范围内没有用量记录", width), tone: "muted" });
   return lines;
 }
 
@@ -2461,7 +2451,7 @@ export function latencyLines(
   estimates = true,
 ): PanelLine[] {
   const lines: PanelLine[] = [];
-  lines.push({ text: truncate("latency · p50 / p90 / p99", width), tone: HEADER_TONE });
+  lines.push({ text: truncate("延迟 · p50 / p90 / p99", width), tone: HEADER_TONE });
 
   const timeMax = Math.max(report.wall.p99 ?? 0, report.stream.p99 ?? 0, report.ttft.p99 ?? 0, 0);
   const rateMax = Math.max(report.tps.p99 ?? 0, report.requestTps.p99 ?? 0, 0);
@@ -2500,42 +2490,42 @@ export function latencyLines(
     return packParts([stat(label, values)], width);
   };
 
-  lines.push(...metricLine("wall", report.wall, formatMs, timeMax, "accent", report.wall.count));
-  lines.push(...metricLine("stream", report.stream, formatMs, timeMax, "accent"));
+  lines.push(...metricLine("耗时", report.wall, formatMs, timeMax, "accent", report.wall.count));
+  lines.push(...metricLine("流式", report.stream, formatMs, timeMax, "accent"));
   lines.push(...metricLine("ttft", report.ttft, formatMs, timeMax, "accent"));
   lines.push(...metricLine("tps", report.tps, formatTps, rateMax, "success"));
   lines.push(...metricLine("rtps", report.requestTps, formatTps, rateMax, "success"));
 
   lines.push({ text: "", tone: "muted" });
   lines.push({
-    text: truncate("wall = request to completed · stream = request to last chunk", width),
+    text: truncate("耗时 = 请求到步骤完成 · 流式 = 请求到最后分块", width),
     tone: "muted",
   });
   lines.push({
     text: truncate(
-      "ttft = request to first token · tps = first token to last chunk · rtps = request to last chunk",
+      "ttft = 请求到首个 Token · tps = 首 Token 到最后分块 · rtps = 请求到最后分块",
       width,
     ),
     tone: "muted",
   });
   lines.push({
-    text: truncate("bar = p50 → p90 · tail = p90 → p99", width),
+    text: truncate("条 = p50 → p90 · 尾 = p90 → p99", width),
     tone: "muted",
   });
   if (report.wall.count === 0)
-    lines.push({ text: truncate("no completed steps for this range", width), tone: "muted" });
+    lines.push({ text: truncate("该时间范围内没有已完成的步骤", width), tone: "muted" });
 
   if (groups !== undefined && groups.length > 0) {
     lines.push({ text: "", tone: "muted" });
-    lines.push({ text: truncate("by group", width), tone: HEADER_TONE });
+    lines.push({ text: truncate("按分组", width), tone: HEADER_TONE });
     const maxWall = Math.max(0, ...groups.map((row) => row.wall.p99 ?? 0));
     const shown = groups.slice(0, limit);
     const fitted = fitRichTable<LatencyGroupRow>(
       [
-        { header: "group", width: 8, max: 32, cell: (row) => row.label },
+        { header: "分组", width: 8, max: 32, cell: (row) => row.label },
         { header: "n", width: 4, align: "right", cell: (row) => formatCount(row.count) },
         {
-          header: "wall band",
+          header: "耗时带",
           width: 10,
           max: 12,
           priority: 2,
@@ -2551,9 +2541,9 @@ export function latencyLines(
             return { text: textOf(parts), parts };
           },
         },
-        { header: "wall p50", width: 8, align: "right", cell: (row) => formatMs(row.wall.p50) },
+        { header: "耗时 p50", width: 8, align: "right", cell: (row) => formatMs(row.wall.p50) },
         {
-          header: "wall p90",
+          header: "耗时 p90",
           width: 8,
           max: 9,
           align: "right",
@@ -2561,7 +2551,7 @@ export function latencyLines(
           cell: (row) => formatMs(row.wall.p90),
         },
         {
-          header: "stream",
+          header: "流式",
           width: 6,
           max: 9,
           align: "right",
@@ -2592,7 +2582,7 @@ export function latencyLines(
           cell: (row) => formatMs(row.ttft.p50),
         },
         {
-          header: "cost",
+          header: "成本",
           width: 8,
           max: 9,
           align: "right",
@@ -2621,7 +2611,7 @@ export function latencyLines(
       }
     }
     lines.push({
-      text: truncate("n < 5 is dimmed: too few samples to compare", width),
+      text: truncate("n < 5 时变暗：样本太少不宜比较", width),
       tone: "muted",
     });
   }
@@ -2677,10 +2667,10 @@ export function sessionsLines(
   };
   const columns = fitRichTable<SessionView>(
     [
-      { header: "title", width: 10, max: 48, cell: (row) => row.title },
-      { header: "steps", width: 6, align: "right", cell: (row) => row.steps },
+      { header: "标题", width: 10, max: 48, cell: (row) => row.title },
+      { header: "步数", width: 6, align: "right", cell: (row) => row.steps },
       {
-        header: "prompt",
+        header: "提示",
         width: 7,
         max: 10,
         align: "right",
@@ -2688,7 +2678,7 @@ export function sessionsLines(
         cell: (row) => row.prompt,
       },
       {
-        header: "cached",
+        header: "缓存",
         width: 7,
         max: 10,
         align: "right",
@@ -2696,19 +2686,19 @@ export function sessionsLines(
         cell: (row) => row.cached,
       },
       {
-        header: "hit",
+        header: "命中",
         width: 12,
         max: 15,
         align: "right",
         priority: 3,
         cell: (row, column) => hitBarCell(row.hit, column),
       },
-      { header: "out", width: 7, max: 9, align: "right", priority: 4, cell: (row) => row.output },
+      { header: "输出", width: 7, max: 9, align: "right", priority: 4, cell: (row) => row.output },
       // The cost is the one column a narrow panel must keep: the list is a
       // spend report before it is a token report.
-      { header: "cost", width: 8, max: 9, align: "right", cell: (row) => row.cost },
+      { header: "成本", width: 8, max: 9, align: "right", cell: (row) => row.cost },
       {
-        header: "share",
+        header: "占比",
         width: 11,
         max: 13,
         align: "right",
@@ -2719,8 +2709,7 @@ export function sessionsLines(
     width,
   );
   const lines: PanelLine[] = [];
-  if (columns.length === 0)
-    return [{ text: truncate("no room for a table at this width", width), tone: "muted" }];
+  if (columns.length === 0) return [{ text: truncate("宽度不足以显示表格", width), tone: "muted" }];
   lines.push({
     text: formatTableRow(
       columns.map((column) => column.header),
@@ -2745,8 +2734,8 @@ export function sessionsLines(
     );
     const details = [
       row.directory ?? "",
-      row.models.length > 1 ? count(row.models.length, "model") : "",
-      (row.otherCost ?? 0) > 0 ? `other ${formatCost(row.otherCost!)}` : "",
+      row.models.length > 1 ? count(row.models.length, "个模型") : "",
+      (row.otherCost ?? 0) > 0 ? `其他 ${formatCost(row.otherCost!)}` : "",
     ]
       .filter((partText) => partText !== "")
       .join(" · ");
@@ -2760,7 +2749,7 @@ export function sessionsLines(
     lines.push({ text: "", tone: "muted" });
     lines.push({
       text: truncate(
-        `subagents ${formatCount(options.rollup.subagentSteps)} steps (${formatPercent(share > 0 ? options.rollup.subagentSteps / share : undefined)}) · ${formatSpend(
+        `子代理 ${formatCount(options.rollup.subagentSteps)} 步（${formatPercent(share > 0 ? options.rollup.subagentSteps / share : undefined)}）· ${formatSpend(
           options.rollup.subagentCost,
           estimates ? (options.rollup.subagentListCost ?? 0) : 0,
         )}`,
@@ -2771,11 +2760,11 @@ export function sessionsLines(
   }
   if (rows.length > limit)
     lines.push({
-      text: truncate(`… ${count(rows.length - limit, "more session")} · narrow the range`, width),
+      text: truncate(`… 还有 ${count(rows.length - limit, "个会话")} · 缩小时间范围`, width),
       tone: "muted",
     });
   if (rows.length === 0)
-    lines.push({ text: truncate("no sessions recorded for this range", width), tone: "muted" });
+    lines.push({ text: truncate("该时间范围内没有会话记录", width), tone: "muted" });
   return lines;
 }
 
@@ -2799,17 +2788,17 @@ export function dbLines(
     tone: "muted",
   });
   lines.push({ text: "", tone: "muted" });
-  lines.push({ text: "what it holds", tone: HEADER_TONE });
+  lines.push({ text: "包含的表", tone: HEADER_TONE });
   const tableWidth = Math.max(12, ...data.info.tables.map((table) => table.name.length + 1));
   for (const table of data.info.tables) {
     lines.push({
-      text: truncate(`  ${padCell(table.name, tableWidth)}${formatCount(table.rows)} rows`, width),
+      text: truncate(`  ${padCell(table.name, tableWidth)}${formatCount(table.rows)} 行`, width),
       tone: table.rows === 0 ? "muted" : "base",
     });
   }
   lines.push({
     text: truncate(
-      `  window      ${data.info.firstAt === undefined ? "–" : new Date(data.info.firstAt).toLocaleDateString("en-GB")} → ${
+      `  覆盖范围    ${data.info.firstAt === undefined ? "–" : new Date(data.info.firstAt).toLocaleDateString("en-GB")} → ${
         data.info.lastAt === undefined
           ? "–"
           : new Date(data.info.lastAt).toLocaleDateString("en-GB")
@@ -2820,17 +2809,17 @@ export function dbLines(
   });
 
   lines.push({ text: "", tone: "muted" });
-  lines.push({ text: "actions", tone: HEADER_TONE });
+  lines.push({ text: "操作", tone: HEADER_TONE });
   // Every action is a selectable row in the TUI and a button with the same
   // meaning in the Desktop. Keys are shortcuts only; Enter/click always works.
   lines.push({
-    text: truncate("  ↑↓ pick an action · enter runs it (asks first) · e/i/v are shortcuts", width),
+    text: truncate("  ↑↓ 选择操作 · 回车执行（先确认）· e/i/v 为快捷键", width),
     tone: "muted",
     hint: true,
   });
   const widths = [9, 11, 10];
   lines.push({
-    text: formatTableRow(["prune", "removes", "older than"], widths, ["left", "right", "left"]),
+    text: formatTableRow(["清理", "删除", "早于"], widths, ["left", "right", "left"]),
     tone: "muted",
   });
   for (const option of data.info.removable) {
@@ -2839,7 +2828,7 @@ export function dbLines(
     );
     lines.push({
       text: formatTableRow(
-        [`${option.days} days`, `${formatCount(option.steps)} steps`, before],
+        [`${option.days} 天`, `${formatCount(option.steps)} 步`, before],
         widths,
         ["left", "right", "left"],
       ),
@@ -2849,27 +2838,24 @@ export function dbLines(
   }
   const priceDetail =
     data.estimates === false
-      ? "list-price estimates are off"
+      ? "官方定价估算已关闭"
       : data.info.schemaVersion < 10
-        ? "recorder must upgrade this database first"
+        ? "记录器需先升级此数据库"
         : data.info.unpriced === 0
-          ? "every $0 step has a price"
-          : `${formatCount(data.info.unpriced)} $0 steps without a known price`;
+          ? "所有 $0 步骤都有价格"
+          : `${formatCount(data.info.unpriced)} 个 $0 步骤缺少已知价格`;
   lines.push({
-    text: truncate(`  backfill list-price estimates · ${priceDetail}`, width),
+    text: truncate(`  回填官方定价估算 · ${priceDetail}`, width),
     tone: data.estimates !== false && data.info.unpriced > 0 ? "base" : "muted",
     row: { kind: "backfill", value: "prices" },
   });
   lines.push({
-    text: truncate(
-      "  backfill from OpenCode database · agents, prompt and tool sizes, no content",
-      width,
-    ),
+    text: truncate("  从 OpenCode 数据库回填 · 代理、提示与工具大小，不含内容", width),
     tone: "base",
     row: { kind: "backfillHost", value: "host" },
   });
   lines.push({
-    text: truncate("  compact database · rewrite the file to reclaim deleted space", width),
+    text: truncate("  整理数据库 · 重写文件以回收已删除空间", width),
     tone: "base",
     row: { kind: "vacuum", value: "compact" },
   });
@@ -2877,7 +2863,7 @@ export function dbLines(
   const sessions = data.info.tables.find((table) => table.name === "sessions")?.rows ?? 0;
   lines.push({
     text: truncate(
-      `  wipe everything · ${formatCount(steps)} steps · ${formatCount(sessions)} sessions · cannot be undone`,
+      `  清空全部 · ${formatCount(steps)} 步 · ${formatCount(sessions)} 会话 · 不可撤销`,
       width,
     ),
     tone: steps === 0 && sessions === 0 ? "muted" : "warning",
@@ -2886,7 +2872,7 @@ export function dbLines(
   if (data.busy === true) {
     lines.push({ text: "", tone: "muted" });
     lines.push({
-      text: truncate("the recorder is writing: try compacting again in a moment", width),
+      text: truncate("记录器正在写入：请稍后再试整理", width),
       tone: "warning",
     });
   }
@@ -3028,16 +3014,9 @@ export function turnsChartLines(rows: readonly TurnUsage[], width: number): Pane
     richLine(
       truncateRich(
         [
-          part("tokens per turn", HEADER_TONE),
-          part(` · ${count(rows.length, "turn")}`, "muted"),
-          ...(losses.length > 0
-            ? [
-                part(
-                  ` · ${losses.length} ${losses.length === 1 ? "cache loss" : "cache losses"}`,
-                  "warning",
-                ),
-              ]
-            : []),
+          part("每回合 Token", HEADER_TONE),
+          part(` · ${count(rows.length, "个回合")}`, "muted"),
+          ...(losses.length > 0 ? [part(` · ${losses.length} 次缓存丢失`, "warning")] : []),
         ],
         width,
       ),
@@ -3059,9 +3038,9 @@ export function turnsChartLines(rows: readonly TurnUsage[], width: number): Pane
   lines.push(
     ...packParts(
       [
-        legendItem("cached", "success"),
-        legendItem("fresh", "accent"),
-        legendItem("write", "muted"),
+        legendItem("缓存", "success"),
+        legendItem("全新", "accent"),
+        legendItem("写入", "muted"),
         ...(losses.length > 0 ? [lossLegendItem()] : []),
       ],
       width,
@@ -3084,16 +3063,16 @@ export function turnsViewLines(
   const losses = rows.filter((turn) => turn.drops.length > 0).length;
   const lines: PanelLine[] = [];
   if (rows.length === 0) {
-    lines.push({ text: truncate("no finished turns for this range", width), tone: "muted" });
+    lines.push({ text: truncate("该时间范围内没有已完成的回合", width), tone: "muted" });
     return lines;
   }
   lines.push(
     richLine(
       truncateRich(
         [
-          part("turns", HEADER_TONE),
-          part(` · ${count(rows.length, "turn")} · newest first`, "muted"),
-          ...(losses > 0 ? [part(` · ${losses} with a cache loss`, "warning")] : []),
+          part("回合", HEADER_TONE),
+          part(` · ${count(rows.length, "个回合")} · 最新在前`, "muted"),
+          ...(losses > 0 ? [part(` · ${losses} 次存在缓存丢失`, "warning")] : []),
         ],
         width,
       ),
@@ -3149,7 +3128,7 @@ export function turnsLines(
   if (options?.intro !== false) {
     lines.push({
       text: truncate(
-        `${count(rows.length, "turn")} · newest first${warning > 0 ? ` · ${count(warning, "turn")} with a cache loss` : ""}`,
+        `${count(rows.length, "个回合")} · 最新在前${warning > 0 ? ` · ${count(warning, "个回合")}存在缓存丢失` : ""}`,
         width,
       ),
       tone: "muted",
@@ -3177,7 +3156,7 @@ export function turnsLines(
     const barWidth = Math.min(10, Math.max(4, width - 22));
     const items: PanelPart[][] = [
       [
-        part("hit ", "muted"),
+        part("命中 ", "muted"),
         ...meterBar(hit, barWidth, hitTone(hit)),
         part(` ${formatPercent(hit)}`, hitTone(hit)),
       ],
@@ -3190,7 +3169,7 @@ export function turnsLines(
     lines.push(...packParts(items, Math.max(12, width - 2), { firstIndent: "  ", indent: "  " }));
   }
   if (rows.length === 0)
-    lines.push({ text: truncate("no finished turns for this range", width), tone: "muted" });
+    lines.push({ text: truncate("该时间范围内没有已完成的回合", width), tone: "muted" });
   return lines;
 }
 
@@ -3205,22 +3184,19 @@ export function sessionSummaryLines(
   estimates = true,
   turns?: readonly TurnUsage[],
 ): PanelLine[] {
-  const lines: PanelLine[] = [{ text: truncate("session", budget), tone: HEADER_TONE }];
+  const lines: PanelLine[] = [{ text: truncate("会话", budget), tone: HEADER_TONE }];
   pushScope(lines, usage, "session", budget, estimates);
   if (turns !== undefined && turns.length > 0) {
     const losses = turns.filter((turn) => turn.drops.length > 0).length;
     lines.push(
       ...packParts(
         [
-          stat("shown turns", formatCount(turns.length)),
+          stat("显示回合数", formatCount(turns.length)),
           ...(losses > 0
             ? [
                 lossLegendItem().map((item) => ({
                   ...item,
-                  text: item.text.replace(
-                    "cache loss",
-                    `${losses} shown ${losses === 1 ? "turn" : "turns"} with a cache loss`,
-                  ),
+                  text: item.text.replace("缓存丢失", `${losses} 个显示回合存在缓存丢失`),
                 })),
               ]
             : []),
@@ -3250,7 +3226,7 @@ export function sidebarLines(
   for (const turn of rows) {
     const display = displayTotals(options?.turnTotals === "sum" ? turn.totals : turn.latest);
     const clock = turn.endAt !== undefined ? formatClock(turn.endAt).slice(0, 5) : "--:--";
-    const provider = turn.providerID ?? "unknown";
+    const provider = turn.providerID ?? "未知";
     let identity = provider;
     if (fields.model && turn.modelID !== undefined) identity += `/${turn.modelID}`;
     if (fields.variant && turn.variant !== undefined && turn.variant !== "")
@@ -3264,7 +3240,7 @@ export function sidebarLines(
     if (fields.clock) headerItems.push([part(clock, "muted")]);
     headerItems.push([part(identity, turn.providerChanged ? "warning" : "base")]);
     if (turn.steps > 0 && fields.turn) {
-      headerItems.push([part(`${turn.steps} ${turn.steps === 1 ? "step" : "steps"}`, "muted")]);
+      headerItems.push([part(`${turn.steps} 步`, "muted")]);
     }
     if (turn.durationMs !== undefined) headerItems.push([part(formatMs(turn.durationMs), "muted")]);
     if (fields.cost) {
@@ -3286,7 +3262,7 @@ export function sidebarLines(
             [
               part("  ", "muted"),
               ...meterBar(hit, barWidth, hitTone(hit)),
-              part(` hit ${formatPercent(hit)}`, hitTone(hit)),
+              part(` 命中 ${formatPercent(hit)}`, hitTone(hit)),
             ],
             budget,
           ),
@@ -3304,7 +3280,7 @@ export function sidebarLines(
     const tokenItems: PanelPart[][] = [
       inputPart,
       stat(labels.cached, formatTokens(display.cached)),
-      ...(display.cacheWrite > 0 ? [stat("write", formatTokens(display.cacheWrite))] : []),
+      ...(display.cacheWrite > 0 ? [stat("写入", formatTokens(display.cacheWrite))] : []),
       stat(labels.output, formatTokens(display.output)),
       ...(fields.reasoning && display.reasoning > 0
         ? [stat(labels.reasoning, formatTokens(display.reasoning))]
@@ -3334,7 +3310,7 @@ export function sidebarLines(
                 `⚠ ${labels.cacheExpired} (−${formatTokens(dropped)}${turn.drops.length > 1 ? ` ×${turn.drops.length}` : ""})`,
                 "warning",
               ),
-              ...(gap !== undefined ? [part(` · ${formatGap(gap)} idle`, "muted")] : []),
+              ...(gap !== undefined ? [part(` · 空闲 ${formatGap(gap)}`, "muted")] : []),
             ],
             budget,
           ),
@@ -3344,7 +3320,7 @@ export function sidebarLines(
     }
     lines.push({ text: "", tone: "muted" });
   }
-  if (rows.length === 0) lines.push({ text: "no finished turns yet", tone: "muted" });
+  if (rows.length === 0) lines.push({ text: "还没有已完成的回合", tone: "muted" });
   else if (lines[lines.length - 1]?.text === "") lines.pop();
   return lines;
 }

@@ -278,18 +278,18 @@ export function quotaBar(percent: number, width = 10): string {
 }
 
 const MONTH_NAMES = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
+  "1月",
+  "2月",
+  "3月",
+  "4月",
+  "5月",
+  "6月",
+  "7月",
+  "8月",
+  "9月",
+  "10月",
+  "11月",
+  "12月",
 ] as const;
 
 function pad2(value: number): string {
@@ -343,17 +343,17 @@ export function formatRenewalCompact(at: number, timeZone?: string | undefined):
 export function formatCountdown(at: number, now: number): string {
   const remaining = at - now;
   if (!finite(remaining)) return "–";
-  if (remaining <= 0) return "due";
+  if (remaining <= 0) return "已到期";
   return formatDuration(remaining);
 }
 
 /** The status line shared by the TUI and the chart. */
 export function quotaStatus(quota: GoQuota): string {
   const limited: string[] = [];
-  if (quota.rolling.limited || quota.rolling.percent >= 100) limited.push("5-hour");
-  if (quota.weekly.limited || quota.weekly.percent >= 100) limited.push("weekly");
-  if (quota.monthly.limited || quota.monthly.percent >= 100) limited.push("monthly");
-  return limited.length === 0 ? "active" : `${limited.join(" / ")} limit reached`;
+  if (quota.rolling.limited || quota.rolling.percent >= 100) limited.push("5 小时");
+  if (quota.weekly.limited || quota.weekly.percent >= 100) limited.push("周");
+  if (quota.monthly.limited || quota.monthly.percent >= 100) limited.push("月");
+  return limited.length === 0 ? "正常" : `${limited.join(" / ")} 限额已满`;
 }
 
 type MeterLike = {

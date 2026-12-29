@@ -63,7 +63,7 @@ function quotaRows(quota: AnthropicQuotaResult, method: ProviderRow["method"]): 
     rows.push(
       quotaRow({
         key: "extra_usage",
-        label: "Extra usage",
+        label: "额外用量",
         window: "month",
         percentRemaining: quota.extra_usage.percentRemaining,
       }),
@@ -83,7 +83,7 @@ function quotaRows(quota: AnthropicQuotaResult, method: ProviderRow["method"]): 
   return rows.map((row) => ({ ...row, method }));
 }
 
-const LOGIN_HINT = "Run `opencode auth login anthropic`.";
+const LOGIN_HINT = "请运行 `opencode auth login anthropic`。";
 
 /** One OpenCode login's rows: one usage request for a usable token, else why it has none. */
 async function fetchOpenCodeLogin(
@@ -93,11 +93,11 @@ async function fetchOpenCodeLogin(
   if (auth.state === "failed") {
     return {
       rows: [],
-      errors: [{ message: `Anthropic sign-in could not be read: ${auth.error}. ${LOGIN_HINT}` }],
+      errors: [{ message: `无法读取 Anthropic 登录：${auth.error}。${LOGIN_HINT}` }],
     };
   }
   if (auth.state === "expired") {
-    return { rows: [], errors: [{ message: `Anthropic sign-in expired. ${LOGIN_HINT}` }] };
+    return { rows: [], errors: [{ message: `Anthropic 登录已过期。${LOGIN_HINT}` }] };
   }
   const result = await queryAnthropicQuotaWithOAuth(auth.accessToken, requestTimeoutMs);
   if (!result.success) {
@@ -134,7 +134,7 @@ async function probeClaudeCli(options: {
   } catch (error) {
     const message = sanitizeDisplayText(error instanceof Error ? error.message : String(error));
     return {
-      failure: `Claude CLI probe failed: ${message}`,
+      failure: `Claude CLI 探测失败：${message}`,
       debug: statusDetailsFromRecord({ cli_installed: "false" }),
     };
   }
@@ -255,7 +255,7 @@ async function fetchFromClaudeAgentFolders(
   const labels = claudeAgentFolderLabels(dirs);
   const results = await Promise.all(
     dirs.map(async (dir, index) => ({
-      label: labels[index] ?? "default",
+      label: labels[index] ?? "默认",
       login: JSON.stringify([
         "claude-agent",
         dir ?? readEnvClaudeConfigDir() ?? defaultClaudeConfigDir(),

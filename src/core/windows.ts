@@ -17,16 +17,16 @@ type WindowInfo = {
 };
 
 export const WINDOWS: Readonly<Record<QuotaWindow, WindowInfo>> = {
-  rpm: { label: "Per minute", short: "1m", lengthMs: 60_000, resets: false },
-  hour: { label: "Hourly", short: "1h", lengthMs: HOUR_MS, resets: true },
+  rpm: { label: "每分钟", short: "1m", lengthMs: 60_000, resets: false },
+  hour: { label: "每小时", short: "1h", lengthMs: HOUR_MS, resets: true },
   five_hour: { label: "5h", short: "5h", lengthMs: 5 * HOUR_MS, resets: true },
-  session: { label: "Session", short: "Sess", resets: false },
-  day: { label: "Daily", short: "1d", lengthMs: DAY_MS, resets: true },
-  week: { label: "Weekly", short: "7d", lengthMs: 7 * DAY_MS, resets: true },
-  month: { label: "Monthly", short: "30d", resets: true },
-  year: { label: "Yearly", short: "1y", resets: true },
+  session: { label: "会话", short: "会话", resets: false },
+  day: { label: "每天", short: "1d", lengthMs: DAY_MS, resets: true },
+  week: { label: "每周", short: "7d", lengthMs: 7 * DAY_MS, resets: true },
+  month: { label: "每月", short: "30d", resets: true },
+  year: { label: "每年", short: "1y", resets: true },
   mcp: { label: "MCP", short: "MCP", resets: false },
-  code_review: { label: "Code review", short: "Rev", resets: false },
+  code_review: { label: "代码审查", short: "审查", resets: false },
 };
 
 /**

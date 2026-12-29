@@ -37,7 +37,7 @@ export function httpStatus(status: unknown): number | undefined {
 
 /** An error's code and HTTP status, "provider_error, http 503": never its message's words. */
 export function errorKind(error: QuotaError): string {
-  if (!isQuotaErrorCode(error.code)) return "(unknown error code)";
+  if (!isQuotaErrorCode(error.code)) return "（未知错误代码）";
   const status = httpStatus(error.status);
   return status === undefined ? error.code : `${error.code}, http ${status}`;
 }
@@ -165,32 +165,34 @@ function formatWait(ms: number): string {
   return minutes < 60 ? `${minutes}m` : `${Math.ceil(minutes / 60)}h`;
 }
 
-/** The short words every surface shows for an error, for example "Sign in again". */
+/** The short words every surface shows for an error, for example "重新登录". */
 export function describeError(error: QuotaError, providerLabel: string, nowMs: number): string {
   switch (error.code) {
     case "not_configured":
-      return "Not set up";
+      return "未配置";
     case "login_expired":
-      return "Sign in again";
+      return "重新登录";
     case "no_plan":
-      return "No active plan";
+      return "无有效套餐";
     case "rate_limited":
       return error.retryAtMs !== undefined && error.retryAtMs > nowMs
-        ? `Rate limited, retry in ${formatWait(error.retryAtMs - nowMs)}`
-        : "Rate limited";
+        ? `已限流，${formatWait(error.retryAtMs - nowMs)} 后重试`
+        : "已限流";
     case "timeout":
-      return "Timed out";
+      return "请求超时";
     case "network":
-      return `Can't reach ${providerLabel}`;
+      return `无法连接 ${providerLabel}`;
     case "provider_error":
-      return error.status === undefined ? "Provider error" : `Provider error ${error.status}`;
+      return error.status === undefined ? "服务商错误" : `服务商错误 ${error.status}`;
     case "bad_response":
-      return "Unexpected reply";
+      return "响应异常";
     case "no_data":
-      return "Nothing reported";
+      return "暂无数据";
     case "local_tool":
-      return `${error.tool ?? "Local tool"} ${error.missing ? "not found" : "failed"}`;
+      return error.missing
+        ? `${error.tool ?? "本地工具"} 未找到`
+        : `${error.tool ?? "本地工具"} 运行失败`;
     case "internal":
-      return "Couldn't read";
+      return "无法读取";
   }
 }

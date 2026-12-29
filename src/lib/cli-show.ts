@@ -43,38 +43,38 @@ type ParsedArgs =
 
 const USAGE: Record<CliCommand, string> = {
   show: [
-    "Usage:",
-    "  npx @slkiser/opencode-quota show [--provider <provider-id>] [--json] [--threshold <pct>]",
+    "用法:",
+    "  npx @slkiser/opencode-quota show [--provider <服务商 ID>] [--json] [--threshold <百分比>]",
     "",
-    "Options:",
-    "  --provider <provider-id>  Show quota for one provider",
-    "  --json                    Machine-readable JSON output (the last known quota)",
-    "  --threshold <pct>         With --json, exit 1 if any complete saved percentage is below",
-    "                            <pct>% remaining (exit 2 if data is incomplete or not comparable)",
-    "  --help, -h                Show help",
+    "选项:",
+    "  --provider <服务商 ID>  显示单个服务商的配额",
+    "  --json                    机器可读的 JSON 输出(最近一次已知的配额)",
+    "  --threshold <百分比>       配合 --json 使用,当任一完整保存的百分比剩余量低于",
+    "                            <百分比>% 时以退出码 1 结束(数据不完整或无法比较时为退出码 2)",
+    "  --help, -h                显示帮助",
   ].join("\n"),
   status: [
-    "Usage:",
-    "  npx @slkiser/opencode-quota status [--provider <provider-id>] [--json]",
+    "用法:",
+    "  npx @slkiser/opencode-quota status [--provider <服务商 ID>] [--json]",
     "",
-    "Print the same Quota Status diagnostics as the /quota_status slash command,",
-    "without launching OpenCode.",
+    "打印与 /quota_status 斜杠命令相同的配额状态诊断信息,",
+    "无需启动 OpenCode。",
     "",
-    "Options:",
-    "  --provider <provider-id>  Restrict provider availability and live probes to one provider",
-    "  --json                    Machine-readable JSON output:",
+    "选项:",
+    "  --provider <服务商 ID>  将服务商可用性与实时探测限制为单个服务商",
+    "  --json                    机器可读的 JSON 输出:",
     "                            { version, generatedAt, config, providers, pricing, liveProbes }",
-    "  --help, -h                Show help",
+    "  --help, -h                显示帮助",
     "",
-    "Exit codes:",
-    "  0  success",
-    "  1  error",
-    "  2  no comparable provider data (with --json only)",
+    "退出码:",
+    "  0  成功",
+    "  1  错误",
+    "  2  没有可比较的服务商数据(仅 --json)",
   ].join("\n"),
 };
 
 const THRESHOLD_REDIRECT =
-  "--threshold is not supported by status. For threshold exit codes, use: opencode-quota show --json --threshold <pct>";
+  "status 不支持 --threshold。如需阈值退出码,请使用:opencode-quota show --json --threshold <pct>";
 
 function parseArgs(command: CliCommand, argv: string[]): ParsedArgs {
   let providerId: string | undefined;
@@ -99,18 +99,18 @@ function parseArgs(command: CliCommand, argv: string[]): ParsedArgs {
       if (arg === "--threshold") {
         value = argv[index + 1];
         if (!value || value.startsWith("-")) {
-          return { ok: false, error: "Missing value for --threshold." };
+          return { ok: false, error: "--threshold 缺少值。" };
         }
         index += 1;
       } else {
         value = arg.slice("--threshold=".length).trim();
         if (!value) {
-          return { ok: false, error: "Missing value for --threshold." };
+          return { ok: false, error: "--threshold 缺少值。" };
         }
       }
       const num = Number(value);
       if (!Number.isFinite(num) || num <= 0) {
-        return { ok: false, error: "--threshold must be a positive finite number." };
+        return { ok: false, error: "--threshold 必须是正的有限数字。" };
       }
       threshold = num;
       continue;
@@ -119,10 +119,10 @@ function parseArgs(command: CliCommand, argv: string[]): ParsedArgs {
     if (arg === "--provider" || arg.startsWith("--provider=")) {
       const value = arg === "--provider" ? argv[index + 1] : arg.slice("--provider=".length).trim();
       if (!value || (arg === "--provider" && value.startsWith("-"))) {
-        return { ok: false, error: "Missing value for --provider." };
+        return { ok: false, error: "--provider 缺少值。" };
       }
       if (providerId) {
-        return { ok: false, error: "Specify --provider only once." };
+        return { ok: false, error: "--provider 只能指定一次。" };
       }
       providerId = value;
       if (arg === "--provider") index += 1;
@@ -130,14 +130,14 @@ function parseArgs(command: CliCommand, argv: string[]): ParsedArgs {
     }
 
     if (arg.startsWith("-")) {
-      return { ok: false, error: `Unknown option: ${arg}` };
+      return { ok: false, error: `未知选项:${arg}` };
     }
 
-    return { ok: false, error: `Unexpected argument: ${arg}` };
+    return { ok: false, error: `意外的参数:${arg}` };
   }
 
   if (threshold !== undefined && !json) {
-    return { ok: false, error: "--threshold requires --json." };
+    return { ok: false, error: "--threshold 需要配合 --json 使用。" };
   }
 
   return { ok: true, providerId, help: false, json, threshold };
@@ -259,7 +259,7 @@ function writeLine(stream: Pick<NodeJS.WriteStream, "write">, message: string): 
  */
 async function runCliReport(params: {
   cwd: string;
-  failurePrefix: "Failed to show quota" | "Failed to generate quota status";
+  failurePrefix: "显示配额失败" | "生成配额状态失败";
   build: (host: ProviderSourceHost) => Promise<CliReport>;
   stdout: Pick<NodeJS.WriteStream, "write">;
   stderr: Pick<NodeJS.WriteStream, "write">;
@@ -329,13 +329,13 @@ async function runCliCommand(
       (await externalProviderId(parsed.providerId)))
     : undefined;
   if (parsed.providerId && !providerId) {
-    writeLine(stderr, `Unknown provider: ${parsed.providerId}`);
+    writeLine(stderr, `未知服务商:${parsed.providerId}`);
     return 1;
   }
 
   return runCliReport({
     cwd: options.cwd ?? process.cwd(),
-    failurePrefix: command === "show" ? "Failed to show quota" : "Failed to generate quota status",
+    failurePrefix: command === "show" ? "显示配额失败" : "生成配额状态失败",
     build: (host) => build(host, { ...parsed, providerId }),
     stdout,
     stderr,

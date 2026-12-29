@@ -277,7 +277,7 @@ export function createDialog(
           ),
         ),
         ui.button({
-          text: "Refresh",
+          text: "刷新",
           size: "small",
           variant: "neutral",
           loading: screen.activity === "refreshing" || loading,
@@ -286,7 +286,7 @@ export function createDialog(
             if (value !== "limits") ask(value, false);
           },
         }),
-        ui.button({ text: "Settings", size: "small", variant: "ghost", onPress: settings }),
+        ui.button({ text: "设置", size: "small", variant: "ghost", onPress: settings }),
       ]);
       return ui.col({ w: "full", h: "full", gap: 12, pad: 16 }, [
         header,

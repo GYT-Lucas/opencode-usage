@@ -8,7 +8,7 @@ import { ALL_PROVIDERS } from "../../core/windows.js";
 import { SIDEBAR_DIVIDER_ID } from "../../settings/display.js";
 import { columnsOf } from "../../view/columns.js";
 import { fit } from "../../view/format.js";
-import { COLOR_ROLES, PRESET_CHOICES } from "../../view/presets.js";
+import { COLOR_ROLES, PRESET_CHOICES, presetLabel } from "../../view/presets.js";
 import type { Surface } from "../../view/select.js";
 import type { Segment } from "../../view/text.js";
 import type { DisplayStore, SettingsTab } from "../display.js";
@@ -37,20 +37,35 @@ import {
 import { surfaceEditor } from "./surface-editor.js";
 
 const TITLES = {
-  sidebar: "Sidebar",
-  collapsed: "Collapsed",
-  statusLine: "Status line",
-  toast: "Toast",
+  sidebar: "侧栏",
+  collapsed: "折叠栏",
+  statusLine: "状态行",
+  toast: "通知",
 };
 const PARTS = {
-  bar: "Progress bar",
-  statusName: "Provider",
-  label: "Row label",
-  gap: "Provider gap",
-  runsOut: "Runs out",
-  value: "Balance",
-  reset: "Reset time",
-  title: "Panel title",
+  bar: "进度条",
+  statusName: "服务商",
+  provider: "服务商",
+  account: "账户",
+  label: "行标签",
+  gap: "服务商间距",
+  runsOut: "耗尽倒计时",
+  value: "余额",
+  reset: "重置时间",
+  title: "面板标题",
+  percent: "百分比",
+  separator: "分隔符",
+  arrows: "箭头",
+  error: "错误",
+  empty: "进度条空白",
+  session: "会话",
+};
+/** Labels for the internal preview names (`PREVIEWS`), which drive the simulation logic. */
+const PREVIEW_LABELS: Record<string, string> = {
+  Live: "实时",
+  Warning: "警告",
+  Low: "偏低",
+  Error: "错误",
 };
 const SWITCH = (on: boolean) => (on ? "[─●]" : "[○─]");
 const EMPTY: QuotaSnapshot = {
@@ -219,7 +234,7 @@ export function createStudio(props: {
   const toolbar = createMemo((): Action[] => [
     {
       id: "colors",
-      label: "All colors",
+      label: "全部颜色",
       active: drawer() === "colors",
       run: () => {
         if (drawer() === "colors") return toOverview();
@@ -229,7 +244,7 @@ export function createStudio(props: {
     },
     {
       id: "reset",
-      label: "Reset " + TITLES[mainSurface()],
+      label: "重置" + TITLES[mainSurface()],
       muted: true,
       run: () => {
         resetPage(display.server, surface());
@@ -238,14 +253,13 @@ export function createStudio(props: {
     },
   ]);
   const heading = createMemo((): Action[] => {
-    if (!overview())
-      return [{ id: "overview", label: "← Overview", active: true, run: toOverview }];
+    if (!overview()) return [{ id: "overview", label: "← 总览", active: true, run: toOverview }];
     const key = mainSurface();
     const on = settings()[key].show;
     return [
       {
         id: key + ".show",
-        label: "Show  " + SWITCH(on),
+        label: "显示  " + SWITCH(on),
         active: on,
         run: () => toggle(key + ".show"),
       },
@@ -254,7 +268,7 @@ export function createStudio(props: {
   const simulations = createMemo((): Action[] =>
     PREVIEWS.map((preview) => ({
       id: "preview:" + preview,
-      label: preview,
+      label: PREVIEW_LABELS[preview] ?? preview,
       muted: true,
       active: studio().preview === preview,
       run: () => update({ ...studio(), preview }),
@@ -273,18 +287,18 @@ export function createStudio(props: {
         toggle !== undefined
           ? SWITCH(toggle)
           : id === "theme"
-            ? "Open theme list ▸ "
+            ? "打开主题列表 ▸ "
             : id === "layout.evenUse"
               ? current
-                ? "On"
-                : "Off"
+                ? "开"
+                : "关"
               : line.value();
       return [
         {
           id,
           label:
             id === "layout.providerGap" && columns().right < 42
-              ? "Provider gap"
+              ? "服务商间距"
               : (FIELD_NAMES[id] ?? line.title),
           value,
           toggle,
@@ -302,10 +316,7 @@ export function createStudio(props: {
             id: "panel",
             muted: true,
             run: flip,
-            label:
-              surface() === "sidebar"
-                ? "Click ▼ Quota left to switch Expanded / Collapsed"
-                : "Click ▶ Quota to expand the sidebar",
+            label: surface() === "sidebar" ? "点击 ▼ 配额 可切换展开/折叠" : "点击 ▶ 配额 展开侧栏",
           },
         ],
   );
@@ -317,7 +328,7 @@ export function createStudio(props: {
         ...fields(["statusLine.position"]),
         {
           id: "overflow",
-          label: "Overflow preview",
+          label: "溢出预览",
           value: SWITCH(on),
           toggle: on,
           run: () => update({ ...studio(), start: 0, overflow: on ? "natural" : "simulate" }),
@@ -330,7 +341,7 @@ export function createStudio(props: {
       return [
         {
           id: "collapsed.show",
-          label: "Provider lines",
+          label: "服务商行",
           value: SWITCH(on),
           toggle: on,
           run: () => toggle("collapsed.show"),
@@ -343,7 +354,7 @@ export function createStudio(props: {
         ...fields(["toast.layout"])[0]!,
         choices: (["grouped", "detailed"] as const).map((layout) => ({
           id: "layout:" + layout,
-          label: layout === "grouped" ? "Grouped" : "Detailed",
+          label: layout === "grouped" ? "分组" : "详细",
           active: settings().toast.layout === layout,
           run: () => display.server.set("toast.layout", layout),
         })),
@@ -356,13 +367,13 @@ export function createStudio(props: {
     if (settings().layout.bar === "none")
       result.push({
         id: "showBars",
-        label: "+ Bars",
+        label: "+ 进度条",
         run: () => display.server.reset("layout.bar"),
       });
     if (surface() === "sidebar")
       result.push({
         id: "insert",
-        label: "+ Divider",
+        label: "+ 分隔线",
         active: true,
         run: () => place({ kind: "insert" }, 1),
       });
@@ -387,7 +398,7 @@ export function createStudio(props: {
       if (!display.server.value(path))
         result.push({
           id: "restore:" + path,
-          label: part === "session" ? "+ Session" : "+ Runs out",
+          label: part === "session" ? "+ 会话" : "+ 耗尽倒计时",
           run: () => toggle(path),
         });
     }
@@ -426,7 +437,7 @@ export function createStudio(props: {
     if (picks.length)
       result.push({
         id: "window",
-        label: "Shown window",
+        label: "显示时间窗口",
         choices: picks,
         cycle: (delta) => display.edit(editor().cycleWindow(id, delta)),
         run: () => display.edit(editor().cycleWindow(id, 1)),
@@ -439,7 +450,7 @@ export function createStudio(props: {
           const cycle = (delta: number) => place({ kind: "row", owner: id, id: key }, delta);
           result.push({
             id: "row:" + key,
-            label: "Row " + (index + 1),
+            label: "行 " + (index + 1),
             value: own?.rows.find((row) => row.id === key)?.label ?? key,
             cycle,
             run: () => cycle(index ? -1 : 1),
@@ -475,8 +486,8 @@ export function createStudio(props: {
         ...fields(["preset.toast"]),
         {
           id: "triggers",
-          label: "Triggers",
-          value: open ? "Collapse ▾" : "Expand ▸",
+          label: "触发时机",
+          value: open ? "折叠 ▾" : "展开 ▸",
           run: () => update({ ...studio(), triggers: open ? "closed" : "open" }),
         },
         ...fields([
@@ -487,8 +498,8 @@ export function createStudio(props: {
         ]),
         {
           id: "test",
-          label: "Test toast",
-          value: "Show in OpenCode ↗",
+          label: "测试通知",
+          value: "在 OpenCode 中显示 ↗",
           active: true,
           run: props.testToast,
         },
@@ -518,7 +529,7 @@ export function createStudio(props: {
           ...fields(["preset.colors"])[0]!,
           choices: Object.entries(PRESET_CHOICES.colors).map(([name, values]) => ({
             id: "preset:" + name,
-            label: name,
+            label: presetLabel(name),
             active: option("preset.colors")?.value() === name,
             run: () =>
               batch(() => {
@@ -528,7 +539,7 @@ export function createStudio(props: {
         },
         {
           id: "themeReset",
-          label: "Reset to OpenCode theme",
+          label: "重置为 OpenCode 主题",
           value: "›",
           active: true,
           run: () =>
@@ -549,8 +560,8 @@ export function createStudio(props: {
     if (part === "label" && item?.kind === "row")
       result.unshift({
         id: "rename",
-        label: "Custom name",
-        value: "Rename ›",
+        label: "自定义名称",
+        value: "重命名 ›",
         run: () => {
           browse("line:" + item.id);
           type();
@@ -562,7 +573,7 @@ export function createStudio(props: {
     )
       result.push({
         id: "hide",
-        label: item.kind === "divider" ? "Remove divider" : "Hide provider",
+        label: item.kind === "divider" ? "移除分隔线" : "隐藏服务商",
         value: "×",
         run: () => hide(item),
       });
@@ -838,10 +849,10 @@ export function createStudio(props: {
     );
   }
   const title = () => {
-    if (drawer() === "colors") return "All colors";
-    if (drawer() === "presets") return "Presets";
+    if (drawer() === "colors") return "全部颜色";
+    if (drawer() === "presets") return "预设";
     if (overview()) return TITLES[mainSurface()];
-    if (target().item?.kind === "divider") return "Divider";
+    if (target().item?.kind === "divider") return "分隔线";
     const part = target().part;
     const name =
       part in PARTS ? PARTS[part as keyof typeof PARTS] : part[0]!.toUpperCase() + part.slice(1);
@@ -855,15 +866,12 @@ export function createStudio(props: {
   );
   // A native box title disappears entirely near the frame width. Draw just the top edge here.
   function Legend() {
-    const name = () => (surface() === "collapsed" ? "Collapsed sidebar" : TITLES[surface()]);
+    const name = () => (surface() === "collapsed" ? "折叠侧栏" : TITLES[surface()]);
     const label = () => {
       const width = columns().left - 5;
-      const hint = [
-        "click to edit · drag to reorder",
-        "click · drag to reorder",
-        "click · drag to move",
-        "click to edit",
-      ].find((text) => columnsOf(name() + " · " + text) <= width);
+      const hint = ["点击编辑 · 拖动排序", "点击 · 拖动排序", "点击 · 拖动移动", "点击编辑"].find(
+        (text) => columnsOf(name() + " · " + text) <= width,
+      );
       return hint ? name() + " · " + hint : fit(name(), width).trimEnd();
     };
     return (
@@ -908,11 +916,11 @@ export function createStudio(props: {
             </For>
           </box>
           <Show when={!props.snapshot() || !canvas().placement.providers.length}>
-            <text fg={muted()}>{props.snapshot() ? "No visible providers" : "Loading quota…"}</text>
+            <text fg={muted()}>{props.snapshot() ? "没有可见服务商" : "配额加载中…"}</text>
           </Show>
         </box>
         <box flexDirection="row" flexWrap="wrap" marginTop={1} columnGap={1}>
-          <text fg={muted()}>Simulate:</text>
+          <text fg={muted()}>模拟：</text>
           <Links actions={simulations()} separator="·" />
         </box>
         <box
@@ -926,19 +934,19 @@ export function createStudio(props: {
           <box flexDirection="row" flexWrap="wrap" columnGap={2} marginTop={1}>
             <Links actions={tray().filter((button) => button.id === "insert")} />
             <text fg={draggingToTray() ? accent() : muted()}>
-              {draggingToTray() ? "Hidden: release to hide" : "Hidden:"}
+              {draggingToTray() ? "隐藏区：松开以隐藏" : "隐藏区："}
             </text>
             <Links actions={tray().filter((button) => button.id !== "insert")} />
             <Show when={!tray().some((button) => button.id !== "insert")}>
-              <text fg={muted()}>Drop here</text>
+              <text fg={muted()}>拖到这里</text>
             </Show>
           </box>
           <Show when={offline().length}>
             <box marginTop={1}>
               <text fg={muted()} wrapMode="word">
-                {"Saved while offline: " + offline().join(", ")}
+                {"离线期间保存过：" + offline().join("、")}
               </text>
-              <text fg={muted()}>(keeps its spot when back)</text>
+              <text fg={muted()}>（恢复后保留原位）</text>
             </box>
           </Show>
         </box>
@@ -950,7 +958,7 @@ export function createStudio(props: {
     return (
       <box flexShrink={0} marginTop={1}>
         <text fg={theme().text.base}>
-          <b>Quick guide</b>
+          <b>快速指南</b>
         </text>
         <box marginTop={1} rowGap={1} flexShrink={0}>
           <For each={GUIDES[surface()]}>
@@ -973,7 +981,7 @@ export function createStudio(props: {
         <box marginTop={1}>{rule(columns().right)}</box>
         <box marginTop={1}>
           <text fg={theme().text.base}>
-            <b>{TITLES[surface()] + " options"}</b>
+            <b>{TITLES[surface()] + "选项"}</b>
           </text>
         </box>
       </box>
@@ -1009,7 +1017,7 @@ export function createStudio(props: {
           when={overview()}
           fallback={
             <box flexShrink={0}>
-              <text fg={muted()}>Applies to all places</text>
+              <text fg={muted()}>应用于所有位置</text>
               <Show
                 when={colors()}
                 fallback={
@@ -1018,14 +1026,14 @@ export function createStudio(props: {
                     <Show when={target().part === "bar"}>
                       <box marginTop={1}>
                         <text fg={muted()} wrapMode="word">
-                          Rounded bars need a Nerd Font or Powerline font. ┃ marks steady use.
+                          圆角进度条需要 Nerd Font 或 Powerline 字体。┃ 标记均匀使用位置。
                         </text>
                       </box>
                     </Show>
                     <Show when={local().length}>
                       <box marginTop={1}>
                         {rule(columns().right)}
-                        <text fg={muted()}>{TITLES[surface()] + " only"}</text>
+                        <text fg={muted()}>仅{TITLES[surface()]}</text>
                         <box marginTop={1}>
                           <Fields actions={local()} />
                         </box>

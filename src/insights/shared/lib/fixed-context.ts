@@ -76,20 +76,20 @@ export const FIXED_CONTEXT_ROW_KEYS: readonly FixedContextRowKey[] = [
 
 export const FIXED_CONTEXT_ROW_NAMES: Record<FixedContextRowKey, string> = {
   shell: "Shell",
-  reasoning: "Thinking",
-  files: "Files",
-  compaction: "Checkpoint",
-  chat: "Messages",
-  media: "Images",
+  reasoning: "思考",
+  files: "文件",
+  compaction: "检查点",
+  chat: "消息",
+  media: "图片",
   codemode: "Code Mode",
-  agents: "Sub-agents",
-  notices: "Notices",
-  cm_catalog: "Tool catalog",
-  skills: "Skills",
-  mcp: "MCP instructions",
-  baseline: "System",
-  agents_global: "AGENTS.md (global)",
-  agents_local: "AGENTS.md (local)",
+  agents: "子代理",
+  notices: "通知",
+  cm_catalog: "工具目录",
+  skills: "技能",
+  mcp: "MCP 指引",
+  baseline: "系统",
+  agents_global: "AGENTS.md（全局）",
+  agents_local: "AGENTS.md（项目）",
 };
 
 const CATEGORY_TONE: Record<FixedContextRowKey, PanelTone> = {
@@ -736,21 +736,21 @@ export function fixedContextCategoryTone(key: FixedContextRowKey): PanelTone {
 }
 
 const ROW_EXPLANATION: Record<FixedContextRowKey, string> = {
-  shell: "shell tool output and commands in the live context",
-  reasoning: "model thinking kept in the live context (hidden reasoning blocks)",
-  files: "file reads, edits and other tool output kept in the live context",
-  compaction: "checkpoint summaries created by compaction",
-  chat: "user and assistant messages kept in the live context",
-  media: "images and media parts attached to the session",
-  codemode: "code mode instructions and results kept in the live context",
-  agents: "sub-agent results kept in the live context",
-  notices: "system notices injected into the conversation",
-  cm_catalog: "tool definitions and schemas made available to the agent",
-  skills: "skills catalog advertised to the agent and skill content loaded into context",
-  mcp: "MCP server instructions carried by every request",
-  baseline: "base system prompt written by OpenCode",
-  agents_global: "global AGENTS.md instructions carried by every request",
-  agents_local: "project AGENTS.md instructions carried by every request",
+  shell: "实时上下文中的 Shell 工具输出与命令",
+  reasoning: "保留在实时上下文中的模型思考（隐藏的推理块）",
+  files: "保留在实时上下文中的文件读取、编辑与其他工具输出",
+  compaction: "压缩生成的检查点摘要",
+  chat: "保留在实时上下文中的用户与助手消息",
+  media: "附加到会话的图片与媒体部分",
+  codemode: "保留在实时上下文中的 Code Mode 指令与结果",
+  agents: "保留在实时上下文中的子代理结果",
+  notices: "注入到对话中的系统通知",
+  cm_catalog: "提供给代理的工具定义与 Schema",
+  skills: "向代理声明的技能目录，以及加载进上下文的技能内容",
+  mcp: "每次请求都携带的 MCP 服务器指引",
+  baseline: "OpenCode 编写的基础系统提示",
+  agents_global: "每次请求都携带的全局 AGENTS.md 指令",
+  agents_local: "每次请求都携带的项目 AGENTS.md 指令",
 };
 
 function itemsTable(
@@ -762,25 +762,24 @@ function itemsTable(
   mark: string,
 ): PanelLine[] {
   if (items.length === 0)
-    return [{ text: truncate("no item detail reported for this row", width), tone: "muted" }];
+    return [{ text: truncate("该行暂无主机报告的条目明细", width), tone: "muted" }];
   type View = { item: string; primary: string; secondary: string; share: string; ref: string };
   const columns: readonly RichTableColumn<View>[] = [
-    { header: "item", width: 20, max: 56, cell: (row) => row.item },
+    { header: "条目", width: 20, max: 56, cell: (row) => row.item },
     {
-      header: mode === "live" ? "tokens" : "per request",
+      header: mode === "live" ? "Token" : "每次请求",
       width: 11,
       align: "right",
       cell: (row) => row.primary,
     },
-    { header: "in period", width: 10, align: "right", priority: 1, cell: (row) => row.secondary },
-    { header: "share", width: 7, align: "right", priority: 2, cell: (row) => row.share },
-    { header: "ref", width: 8, max: 14, priority: 3, cell: (row) => row.ref },
+    { header: "期间内", width: 10, align: "right", priority: 1, cell: (row) => row.secondary },
+    { header: "占比", width: 7, align: "right", priority: 2, cell: (row) => row.share },
+    { header: "引用", width: 8, max: 14, priority: 3, cell: (row) => row.ref },
   ];
   const total = items.reduce((sum, item) => sum + item.tokens, 0);
   const lines: PanelLine[] = [];
   const fitted = fitRichTable(columns, width);
-  if (fitted.length === 0)
-    return [{ text: truncate("no room for a table at this width", width), tone: "muted" }];
+  if (fitted.length === 0) return [{ text: truncate("宽度不足以显示表格", width), tone: "muted" }];
   lines.push({
     text: formatTableRow(
       fitted.map((column) => column.header),
@@ -810,7 +809,7 @@ function itemsTable(
   }
   if (items.length > 120)
     lines.push({
-      text: truncate(`… ${count(items.length - 120, "more item")}`, width),
+      text: truncate(`… 还有 ${count(items.length - 120, "个条目")}`, width),
       tone: "muted",
     });
   return lines;
@@ -822,7 +821,7 @@ export function fixedContextRowDetailLines(
   width: number,
 ): PanelLine[] {
   const lines: PanelLine[] = [
-    { text: truncate(`context · ${FIXED_CONTEXT_ROW_NAMES[rowKey]}`, width), tone: "accent" },
+    { text: truncate(`上下文 · ${FIXED_CONTEXT_ROW_NAMES[rowKey]}`, width), tone: "accent" },
   ];
   const push = (text: string, tone: PanelTone = "muted"): void => {
     lines.push({ text: truncate(text, width), tone });
@@ -831,11 +830,7 @@ export function fixedContextRowDetailLines(
   if (CONTEXT_SESSION_KEYS.includes(rowKey)) {
     const session = state.sessionMeasurement;
     if (session === undefined) {
-      push(
-        state.loading
-          ? "measuring the live context snapshot…"
-          : "no live context snapshot for this session",
-      );
+      push(state.loading ? "正在测量实时上下文快照…" : "本会话暂无实时上下文快照");
       return lines;
     }
     const measured =
@@ -845,31 +840,30 @@ export function fixedContextRowDetailLines(
     const names = session.names[rowKey] ?? [];
     const bucketCount = session.counts[rowKey] ?? names.length;
     push(
-      `${formatTokens(tokens)} tokens · ${formatPercent(measured > 0 ? tokens / measured : undefined, 1)} of the live context${bucketCount > 0 ? ` · ${count(bucketCount, "item")}` : ""}`,
+      `${formatTokens(tokens)} Token · 占实时上下文 ${formatPercent(measured > 0 ? tokens / measured : undefined, 1)}${bucketCount > 0 ? ` · ${count(bucketCount, "个条目")}` : ""}`,
     );
-    if (session.promptSource !== "live") push("host reported an estimated prompt composition (≈)");
-    if (session.throughSeq !== undefined)
-      push(`measured through step sequence #${session.throughSeq}`);
+    if (session.promptSource !== "live") push("主机报告的是估算的提示构成（≈）");
+    if (session.throughSeq !== undefined) push(`测量覆盖至步骤序号 #${session.throughSeq}`);
     if (rowKey === "media" && session.media !== undefined) {
       push(
-        `${formatCount(session.media.count)} media ${session.media.count === 1 ? "part" : "parts"} · ${(session.media.bytes / 1024).toFixed(1)} KB reported by the host`,
+        `${formatCount(session.media.count)} 个媒体部分 · ${(session.media.bytes / 1024).toFixed(1)} KB（主机报告）`,
       );
     }
     if (names.length === 0) {
-      push("the host reported tokens for this category without item labels");
+      push("主机报告了该类别的 Token 数，但没有条目标签");
       return lines;
     }
-    push("items are the host's per-category top items; tokens are as reported in the live context");
+    push("条目为主机按类别给出的前列项；Token 按实时上下文中的报告值计");
     lines.push(
       ...itemsTable(names, width, "live", 1, tokens, session.promptSource === "live" ? "" : "≈"),
     );
     return lines;
   }
   if (state.measurements.length === 0) {
-    if (state.loading) push("measuring fixed context for this period…");
+    if (state.loading) push("正在测量本期间的固定上下文…");
     else if (state.error !== undefined && state.error !== "")
-      push(`fixed context unavailable: ${state.error}`, "warning");
-    else if (state.unavailable) push("not available on this version of OpenCode");
+      push(`固定上下文不可用：${state.error}`, "warning");
+    else if (state.unavailable) push("当前版本的 OpenCode 不支持此功能");
     else {
       const session = state.sessionMeasurement;
       if (session !== undefined) {
@@ -879,7 +873,7 @@ export function fixedContextRowDetailLines(
           session.window?.measured ??
           FIXED_CONTEXT_ROW_KEYS.reduce((sum, key) => sum + session.rows[key], 0);
         push(
-          `${formatTokens(tokens)} tokens per request · ${formatPercent(measured > 0 ? tokens / measured : undefined, 1)} of the live context`,
+          `${formatTokens(tokens)} Token/次请求 · 占实时上下文 ${formatPercent(measured > 0 ? tokens / measured : undefined, 1)}`,
         );
         lines.push(
           ...itemsTable(
@@ -893,7 +887,7 @@ export function fixedContextRowDetailLines(
         );
         return lines;
       }
-      push("no fixed context samples for this period");
+      push("本期间暂无固定上下文样本");
       return lines;
     }
     return lines;
@@ -902,33 +896,27 @@ export function fixedContextRowDetailLines(
   const row = table.rows.find((entry) => entry.key === rowKey);
   const growth = state.growth?.find((entry) => entry.category === rowKey);
   if (row === undefined && growth === undefined) {
-    push(
-      state.loading
-        ? "measuring fixed context for this period…"
-        : "no data for this row in the measured samples",
-    );
+    push(state.loading ? "正在测量本期间的固定上下文…" : "测得的样本中没有这一行的数据");
     return lines;
   }
   const mark = table.estimated ? "≈" : "";
   push(
-    `${formatTokens(row?.perRequest ?? 0)}${mark} per request · ${formatTokens((row?.inPeriod ?? 0) + (growth?.entered ?? 0))}${mark} in period · ${formatPercent(row?.share, 0)} of setup${row?.count !== undefined ? ` · ${count(row.count, "item")}` : ""}`,
+    `${formatTokens(row?.perRequest ?? 0)}${mark}/次请求 · 期间内 ${formatTokens((row?.inPeriod ?? 0) + (growth?.entered ?? 0))}${mark} · 占启动前缀 ${formatPercent(row?.share, 0)}${row?.count !== undefined ? ` · ${count(row.count, "个条目")}` : ""}`,
   );
   push(
-    `measured on ${count(table.agents, "agent")} covering ${formatPercent(table.totalSteps > 0 ? table.coveredSteps / table.totalSteps : 0, 0)} of steps in this range`,
+    `基于 ${count(table.agents, "个代理")} 测量，覆盖本时间范围 ${formatPercent(table.totalSteps > 0 ? table.coveredSteps / table.totalSteps : 0, 0)} 的步骤`,
   );
-  if (state.loading) push("refreshing…");
+  if (state.loading) push("刷新中…");
   if (state.error !== undefined && state.error !== "")
-    push(`some samples failed: ${state.error}`, "warning");
+    push(`部分样本失败：${state.error}`, "warning");
   if (growth !== undefined && (growth.entered > 0 || growth.reread > 0)) {
     push(
-      `≈${formatTokens(growth.entered)} grew in the range · ≈${formatTokens(growth.reread)} re-read later (${count(growth.count, "item")})`,
+      `期间内新增 ≈${formatTokens(growth.entered)} · 后续重读 ≈${formatTokens(growth.reread)}（${count(growth.count, "个条目")}）`,
     );
   }
-  push(
-    "in period = fixed per request × covered steps; fixed items go on every request (mostly cache reads)",
-  );
+  push("期间内 = 固定每请求量 × 覆盖步数；固定项随每次请求发送（多为缓存读取）");
   if ((row?.allNames.length ?? 0) === 0) {
-    push("no item names reported for this row");
+    push("该行暂无主机报告的条目名称");
     return lines;
   }
   lines.push(...itemsTable(row!.allNames, width, "setup", table.coveredSteps, row!.inPeriod, mark));
@@ -1019,18 +1007,18 @@ function contextRowsFromLive(
 
 /** Format the merged Context section: live host composition + range setup + growth/re-read. */
 export function fixedContextLines(state: FixedContextState, width: number): PanelLine[] {
-  const lines: PanelLine[] = [{ text: truncate("context", width), tone: "accent" }];
+  const lines: PanelLine[] = [{ text: truncate("上下文", width), tone: "accent" }];
   const push = (text: string, tone: PanelTone = "muted"): void => {
     lines.push({ text: truncate(text, width), tone });
   };
   const { measurements, sessionMeasurement: session } = state;
   if (session === undefined && measurements.length === 0) {
-    if (state.loading) push("measuring…");
-    else if (state.totalSteps === 0) push("no steps in this period");
+    if (state.loading) push("测量中…");
+    else if (state.totalSteps === 0) push("本期间没有步骤");
     else if (state.error !== undefined && state.error !== "")
-      push(`fixed context unavailable: ${state.error}`, "warning");
-    else if (state.unavailable) push("not available on this version of OpenCode");
-    else push("fixed context could not be measured");
+      push(`固定上下文不可用：${state.error}`, "warning");
+    else if (state.unavailable) push("当前版本的 OpenCode 不支持此功能");
+    else push("无法测量固定上下文");
     return lines;
   }
   const growthMap = new Map<FixedContextRowKey, ContextGrowthRow>();
@@ -1071,7 +1059,7 @@ export function fixedContextLines(state: FixedContextState, width: number): Pane
             ...(cacheHit !== undefined
               ? [
                   part(
-                    ` · cache hit ${formatPercent(cacheHit, 2)}`,
+                    ` · 缓存命中 ${formatPercent(cacheHit, 2)}`,
                     cacheHit >= 0.85 ? "success" : "warning",
                   ),
                 ]
@@ -1098,48 +1086,47 @@ export function fixedContextLines(state: FixedContextState, width: number): Pane
     );
     const metaItems: PanelPart[][] = [];
     if (session.window?.compactionTrigger !== undefined)
-      metaItems.push([part(`trigger ${formatTokens(session.window.compactionTrigger)}`, "muted")]);
+      metaItems.push([part(`压缩阈值 ${formatTokens(session.window.compactionTrigger)}`, "muted")]);
     if (session.window?.reserve !== undefined)
-      metaItems.push([part(`reserve ${formatTokens(session.window.reserve)}`, "muted")]);
+      metaItems.push([part(`预留 ${formatTokens(session.window.reserve)}`, "muted")]);
     if (session.compactionCount !== undefined || session.compacted !== undefined) {
-      metaItems.push([part(`compacted ${formatCount(session.compactionCount ?? 0)}×`, "muted")]);
+      metaItems.push([part(`已压缩 ${formatCount(session.compactionCount ?? 0)} 次`, "muted")]);
     }
     if (
       session.estimatedTotal !== undefined &&
       Math.abs(session.estimatedTotal - (measured ?? 0)) > 1
     ) {
-      metaItems.push([part(`≈ ${formatTokens(session.estimatedTotal)} total`, "muted")]);
+      metaItems.push([part(`≈ 合计 ${formatTokens(session.estimatedTotal)}`, "muted")]);
     }
     if (session.window?.lastOutput !== undefined || session.window?.lastReasoning !== undefined) {
       metaItems.push([
         part(
-          `last out ${formatTokens(session.window.lastOutput ?? 0)} / thinking ${formatTokens(session.window.lastReasoning ?? 0)}`,
+          `上次输出 ${formatTokens(session.window.lastOutput ?? 0)} / 思考 ${formatTokens(session.window.lastReasoning ?? 0)}`,
           "muted",
         ),
       ]);
     }
     if (session.throughSeq !== undefined)
-      metaItems.push([part(`through #${session.throughSeq}`, "muted")]);
+      metaItems.push([part(`覆盖至 #${session.throughSeq}`, "muted")]);
     if (session.cache?.misses !== undefined)
-      metaItems.push([part(`cache misses ${formatCount(session.cache.misses)}`, "muted")]);
+      metaItems.push([part(`缓存未命中 ${formatCount(session.cache.misses)}`, "muted")]);
     if (session.media !== undefined)
       metaItems.push([
         part(
-          `media ${formatCount(session.media.count)} · ${(session.media.bytes / 1024).toFixed(1)} KB`,
+          `媒体 ${formatCount(session.media.count)} 个 · ${(session.media.bytes / 1024).toFixed(1)} KB`,
           "muted",
         ),
       ]);
     if (session.window?.model !== undefined) metaItems.push([part(session.window.model, "muted")]);
     if (metaItems.length > 0) lines.push(...packParts(metaItems, width));
   }
-  if (state.loading) push("refreshing…");
+  if (state.loading) push("刷新中…");
   if (state.error !== undefined && state.error !== "")
-    push(`some samples failed: ${state.error}`, "warning");
+    push(`部分样本失败：${state.error}`, "warning");
   if (state.unavailable && measurements.length === 0 && session === undefined)
-    push("not available on this version of OpenCode", "warning");
+    push("当前版本的 OpenCode 不支持此功能", "warning");
 
-  if (state.growthTruncated === true)
-    push("growth/re-read attribution was truncated for this range", "warning");
+  if (state.growthTruncated === true) push("本时间范围的注入/重读归因已被截断", "warning");
 
   // Context composition table.
   if (session !== undefined) {
@@ -1152,7 +1139,7 @@ export function fixedContextLines(state: FixedContextState, width: number): Pane
     if (viewRows.length > 0) {
       const columns: readonly RichTableColumn<ContextRowView>[] = [
         {
-          header: "part",
+          header: "部分",
           width: 16,
           max: 28,
           cell: (row) => ({
@@ -1161,7 +1148,7 @@ export function fixedContextLines(state: FixedContextState, width: number): Pane
           }),
         },
         {
-          header: "per req",
+          header: "每请求",
           width: 8,
           max: 10,
           align: "right",
@@ -1169,7 +1156,7 @@ export function fixedContextLines(state: FixedContextState, width: number): Pane
           cell: (row) => row.perRequest,
         },
         {
-          header: "in period",
+          header: "期间内",
           width: 9,
           max: 11,
           align: "right",
@@ -1177,7 +1164,7 @@ export function fixedContextLines(state: FixedContextState, width: number): Pane
           cell: (row) => row.inPeriod,
         },
         {
-          header: "re-read",
+          header: "重读",
           width: 9,
           max: 11,
           align: "right",
@@ -1185,7 +1172,7 @@ export function fixedContextLines(state: FixedContextState, width: number): Pane
           cell: (row) => row.reread,
         },
         {
-          header: "share",
+          header: "占比",
           width: 12,
           max: 14,
           align: "right",
@@ -1203,7 +1190,7 @@ export function fixedContextLines(state: FixedContextState, width: number): Pane
       ];
       const fitted = fitRichTable(columns, width);
       if (fitted.length === 0) {
-        push("no room for a table at this width");
+        push("宽度不足以显示表格");
       } else {
         lines.push({
           text: formatTableRow(
@@ -1216,7 +1203,7 @@ export function fixedContextLines(state: FixedContextState, width: number): Pane
         let lastGroup: "session" | "setup" | undefined;
         for (const entry of viewRows) {
           if (entry.group === "setup" && lastGroup !== "setup") {
-            lines.push(richLine([part("setup & rules", "muted")]));
+            lines.push(richLine([part("启动前缀与规则", "muted")]));
           }
           lastGroup = entry.group;
           lines.push(
@@ -1247,13 +1234,13 @@ export function fixedContextLines(state: FixedContextState, width: number): Pane
     }));
     const columns: readonly RichTableColumn<ContextRowView>[] = [
       {
-        header: "part",
+        header: "部分",
         width: 16,
         max: 28,
         cell: (row) => ({ text: row.name, parts: [part("■ ", row.tone), part(row.name, "base")] }),
       },
       {
-        header: "per req",
+        header: "每请求",
         width: 8,
         max: 10,
         align: "right",
@@ -1261,7 +1248,7 @@ export function fixedContextLines(state: FixedContextState, width: number): Pane
         cell: (row) => row.perRequest,
       },
       {
-        header: "in period",
+        header: "期间内",
         width: 9,
         max: 11,
         align: "right",
@@ -1269,7 +1256,7 @@ export function fixedContextLines(state: FixedContextState, width: number): Pane
         cell: (row) => row.inPeriod,
       },
       {
-        header: "re-read",
+        header: "重读",
         width: 9,
         max: 11,
         align: "right",
@@ -1277,7 +1264,7 @@ export function fixedContextLines(state: FixedContextState, width: number): Pane
         cell: (row) => row.reread,
       },
       {
-        header: "share",
+        header: "占比",
         width: 8,
         max: 10,
         align: "right",
@@ -1323,9 +1310,9 @@ export function fixedContextLines(state: FixedContextState, width: number): Pane
         richLine(
           truncateRich(
             [
-              part("Added over time", "accent"),
+              part("逐时新增", "accent"),
               part(
-                ` · ${count(steps.length, "step")}${useDelta && maxDelta > 0 ? ` · peak +${formatTokens(maxDelta)}` : ""}`,
+                ` · ${count(steps.length, "步")}${useDelta && maxDelta > 0 ? ` · 峰值 +${formatTokens(maxDelta)}` : ""}`,
                 "muted",
               ),
             ],
@@ -1363,34 +1350,34 @@ export function fixedContextLines(state: FixedContextState, width: number): Pane
   if (table !== undefined && measurements.length > 0) {
     lines.push({ text: "", tone: "muted" });
     push(
-      `setup & rules measured on ${count(table.agents, "agent")} covering ${formatPercent(table.totalSteps > 0 ? table.coveredSteps / table.totalSteps : 0, 0)} of the steps`,
+      `启动前缀与规则基于 ${count(table.agents, "个代理")} 测量，覆盖本时间范围 ${formatPercent(table.totalSteps > 0 ? table.coveredSteps / table.totalSteps : 0, 0)} 的步骤`,
     );
     push(
-      `≈ ${formatTokens(table.perRequest)} tokens per request before your message${table.estimated ? " (estimated)" : ""}`,
+      `你的消息发出前，每次请求约携带 ≈ ${formatTokens(table.perRequest)} Token${table.estimated ? "（估算）" : ""}`,
     );
     if (session === undefined && table.window !== undefined && table.window.limit > 0) {
       const trigger =
         table.window.compactionTrigger !== undefined
-          ? ` · compaction trigger ${formatTokens(table.window.compactionTrigger)}`
+          ? ` · 压缩阈值 ${formatTokens(table.window.compactionTrigger)}`
           : "";
       push(
-        `context window ${formatTokens(table.window.measured)} / ${formatTokens(table.window.limit)}${trigger}`,
+        `上下文窗口 ${formatTokens(table.window.measured)} / ${formatTokens(table.window.limit)}${trigger}`,
       );
     }
   }
   if (state.growth !== undefined && state.growth.length > 0) {
     push(
-      "in period ≈ = growth between steps attributed by item size; re-read ≈ = later steps that re-sent it; setup = fixed prefix × steps",
+      "期间内 ≈ = 步骤间新增（按条目大小分摊）；重读 ≈ = 后续步骤重发的部分；启动前缀 = 固定前缀 × 步数",
     );
   }
   if (table?.estimated === true || session?.promptSource === "estimated") {
-    push("≈ host reported an estimated prompt composition or range setup is weighted");
+    push("≈ 主机报告的是估算的提示构成，或启动前缀按权重分摊");
   }
-  if (state.loading) push("measuring…");
+  if (state.loading) push("测量中…");
   if (state.error !== undefined && state.error !== "" && measurements.length > 0)
-    push(`some samples failed: ${state.error}`, "warning");
+    push(`部分样本失败：${state.error}`, "warning");
   if ((table?.rows.length ?? 0) === 0 && session === undefined)
-    push("no fixed context reported for the samples");
+    push("样本中没有主机报告的固定上下文");
   return lines;
 }
 

@@ -151,12 +151,12 @@ export function quickLookText(input: QuickLookTextInput): string {
   const { usage, nowMs, width } = input;
   const words = input.snapshot?.words ?? DEFAULT_WORDS;
   const blocks = blocksOf(quotaGroups(input.snapshot, input.settings), input.snapshot, usage);
-  const header: Piece[] = [{ text: "Quota", before: "" }];
+  const header: Piece[] = [{ text: "配额", before: "" }];
   if (usage) {
     const totals =
       usage.totals.tokens.processed > 0
-        ? [formatUsd(usage.totals.costUsd), `${formatTokens(usage.totals.tokens.processed)} tokens`]
-        : ["no usage"];
+        ? [formatUsd(usage.totals.costUsd), `${formatTokens(usage.totals.tokens.processed)} Token`]
+        : ["暂无用量"];
     for (const text of [usageRangeLabel(usage.range), ...totals])
       header.push({ text, before: " · " });
   }
@@ -176,8 +176,8 @@ export function quickLookText(input: QuickLookTextInput): string {
   if (lines.length === 0 && input.snapshot) {
     lines.push(
       servesNoCurrentModel(input.snapshot)
-        ? "No quota provider serves the session's current model. Run /quota_status to see why."
-        : "No quota providers found. Run /quota_status to see why.",
+        ? "没有配额服务商服务当前会话的模型。运行 /quota_status 查看原因。"
+        : "未找到配额服务商。运行 /quota_status 查看原因。",
     );
   }
   return [...flowPieces(header, width), ...lines].join("\n");

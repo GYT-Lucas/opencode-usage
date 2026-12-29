@@ -17,7 +17,7 @@ export function pluginSearchItem(line: {
 }) {
   return {
     tab: "system" as const,
-    section: "Plugin",
+    section: "插件",
     title: line.title,
     description: line.note?.(),
     key: line.id,

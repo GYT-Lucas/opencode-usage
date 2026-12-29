@@ -6,7 +6,7 @@
  */
 
 import type { ErrorFacts } from "../core/errors.js";
-import { classifyWindow } from "../core/windows.js";
+import type { QuotaWindow } from "../core/types.js";
 import { sanitizeSingleLineDisplaySnippet } from "../lib/display-sanitize.js";
 import type {
   QuotaProvider,
@@ -60,13 +60,13 @@ function isoOrUndefined(value: unknown): string | undefined {
   return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
 }
 
-/** The credits row's label: the period type xAI sent ("WEEKLY" → "Weekly"). */
-function periodLabel(value: unknown): string {
+/** The credits row's label and window, from the period type xAI sent ("WEEKLY" → 每周 / week). */
+function periodInfo(value: unknown): { label: string; window: QuotaWindow | undefined } {
   const raw = nonEmptyString(value)?.toUpperCase() ?? "";
-  if (raw.includes("WEEK")) return "Weekly";
-  if (raw.includes("MONTH")) return "Monthly";
-  if (raw.includes("DAY") || raw.includes("DAILY")) return "Daily";
-  return "Period";
+  if (raw.includes("WEEK")) return { label: "每周", window: "week" };
+  if (raw.includes("MONTH")) return { label: "每月", window: "month" };
+  if (raw.includes("DAY") || raw.includes("DAILY")) return { label: "每天", window: "day" };
+  return { label: "周期", window: undefined };
 }
 
 function resolveXaiOAuth(row: CredentialRow): ResolvedXaiOAuth {
@@ -113,7 +113,7 @@ async function xaiLoginsIdentity(
 /** The credits row, labelled with its period ("Weekly"), with when the period started. */
 function parseCreditsRow(payload: unknown): ProviderRow | null {
   if (!isRecord(payload) || !isRecord(payload.config)) {
-    throw new Error("xAI credits response returned an unexpected response shape");
+    throw new Error("xAI 额度响应结构异常");
   }
 
   const config = payload.config;
@@ -128,7 +128,7 @@ function parseCreditsRow(payload: unknown): ProviderRow | null {
   // current period means 0% used rather than missing quota.
   const usedPercent = hasUsage ? config.creditUsagePercent : 0;
   if (typeof usedPercent !== "number" || !Number.isFinite(usedPercent)) {
-    throw new Error("xAI credits response returned an invalid usage percentage");
+    throw new Error("xAI 额度响应的用量百分比无效");
   }
 
   const startedAtIso = isoOrUndefined(period?.start);
@@ -140,11 +140,11 @@ function parseCreditsRow(payload: unknown): ProviderRow | null {
     Date.parse(startedAtIso) < observedAtMs &&
     observedAtMs < Date.parse(endsAtIso);
 
-  const label = periodLabel(period?.type);
+  const { label, window } = periodInfo(period?.type);
   return quotaRow({
     key: "credits",
     label,
-    window: classifyWindow(label),
+    window,
     percentRemaining: clampPercent(100 - usedPercent),
     resetsAt: endsAtIso ?? isoOrUndefined(config.billingPeriodEnd),
     windowStartedAt: inPeriod ? startedAtIso : undefined,
@@ -211,14 +211,10 @@ async function queryXaiLogin(
   requestTimeoutMs?: number,
 ): Promise<XaiLoginFetch> {
   if (auth.state === "failed") {
-    return failedLogin(
-      `xAI sign-in could not be refreshed: ${auth.error}. Run \`opencode auth login xai\`.`,
-    );
+    return failedLogin(`无法刷新 xAI 登录：${auth.error}。请运行 \`opencode auth login xai\`。`);
   }
   if (auth.expiresAt !== undefined && auth.expiresAt <= Date.now()) {
-    return failedLogin(
-      "xAI OAuth token expired; use xAI in OpenCode to refresh it or reconnect xAI",
-    );
+    return failedLogin("xAI OAuth Token 已过期；请在 OpenCode 中使用 xAI 刷新，或重新连接 xAI");
   }
 
   const reply = await requestJson(CREDITS_URL, {
@@ -231,7 +227,7 @@ async function queryXaiLogin(
     const { failure } = reply;
     return failedLogin(
       failure.kind === "http"
-        ? `xAI API error ${failure.status}${errorWords(safeErrorText(failure.detail))}`
+        ? `xAI API 错误 ${failure.status}${errorWords(safeErrorText(failure.detail))}`
         : safeErrorText(failure.detail),
       failureFacts(failure),
     );
@@ -243,7 +239,7 @@ async function queryXaiLogin(
   } catch (error) {
     return failedLogin(safeErrorText(error instanceof Error ? error.message : String(error)));
   }
-  if (!row) return failedLogin("No quota data");
+  if (!row) return failedLogin("无配额数据");
   const label = await queryXaiLabel(auth.accessToken, requestTimeoutMs);
   return { rows: [row], errors: [], fallbackName: label };
 }

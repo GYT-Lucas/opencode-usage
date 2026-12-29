@@ -72,5 +72,5 @@ export function ensureRegularFile(path: string): void {
   } catch {
     return;
   }
-  if (!stats.isFile()) throw new Error(`not a regular file: ${path}`);
+  if (!stats.isFile()) throw new Error(`不是常规文件：${path}`);
 }

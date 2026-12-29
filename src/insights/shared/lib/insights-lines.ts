@@ -47,17 +47,17 @@ export function agentsLines(
   return richTable(
     rows,
     [
-      { header: "agent", width: 12, max: 32, cell: (row) => row.agent },
-      { header: "steps", width: 6, align: "right", cell: (row) => formatCount(row.usage.steps) },
+      { header: "代理", width: 12, max: 32, cell: (row) => row.agent },
+      { header: "步数", width: 6, align: "right", cell: (row) => formatCount(row.usage.steps) },
       {
-        header: "sess",
+        header: "会话",
         width: 5,
         align: "right",
         priority: 5,
         cell: (row) => formatCount(row.sessions),
       },
       {
-        header: "prompt",
+        header: "提示",
         width: 7,
         max: 10,
         align: "right",
@@ -65,7 +65,7 @@ export function agentsLines(
         cell: (row) => formatTokens(promptOf(row.usage)),
       },
       {
-        header: "cached",
+        header: "缓存",
         width: 7,
         max: 10,
         align: "right",
@@ -73,7 +73,7 @@ export function agentsLines(
         cell: (row) => formatTokens(row.usage.cached),
       },
       {
-        header: "hit",
+        header: "命中",
         width: 12,
         max: 15,
         align: "right",
@@ -84,7 +84,7 @@ export function agentsLines(
         },
       },
       {
-        header: "out",
+        header: "输出",
         width: 7,
         max: 9,
         align: "right",
@@ -92,7 +92,7 @@ export function agentsLines(
         cell: (row) => formatTokens(row.usage.output + row.usage.reasoning),
       },
       {
-        header: "cost",
+        header: "成本",
         width: 8,
         max: 9,
         align: "right",
@@ -100,7 +100,7 @@ export function agentsLines(
         cell: (row) => money(row.usage, estimates),
       },
       {
-        header: "share",
+        header: "占比",
         width: 11,
         max: 13,
         align: "right",
@@ -112,8 +112,8 @@ export function agentsLines(
     width,
     {
       limit,
-      empty: "no usage recorded for this range",
-      more: (remaining) => `… ${count(remaining, "more agent")} · narrow the range`,
+      empty: "该时间范围内没有用量记录",
+      more: (remaining) => `… 还有 ${count(remaining, "个代理")} · 缩小时间范围`,
     },
   );
 }
@@ -125,7 +125,7 @@ function basename(path: string): string {
 }
 
 function titleOf(title: string): string {
-  return title.trim() || "Untitled";
+  return title.trim() || "未命名";
 }
 
 export function conversationLines(
@@ -135,9 +135,9 @@ export function conversationLines(
 ): PanelLine[] {
   const limit = options.limit ?? 5;
   const estimates = options.estimates !== false;
-  const lines: PanelLine[] = [{ text: "largest conversations", tone: HEADER }];
+  const lines: PanelLine[] = [{ text: "最大的会话", tone: HEADER }];
   if (rows.length === 0) {
-    lines.push({ text: truncate("no conversations in this range", width), tone: "muted" });
+    lines.push({ text: truncate("该时间范围内没有会话", width), tone: "muted" });
     return lines;
   }
   type View = {
@@ -157,7 +157,9 @@ export function conversationLines(
       title: titleOf(row.title),
       dir: basename(row.directory),
       sessions:
-        row.subagents > 0 ? `${row.sessions} (${row.subagents} sub)` : formatCount(row.sessions),
+        row.subagents > 0
+          ? `${row.sessions}（${row.subagents} 子代理）`
+          : formatCount(row.sessions),
       agents: row.agents.join(", "),
       tokens: formatTokens(tokens),
       share,
@@ -166,24 +168,24 @@ export function conversationLines(
     };
   };
   const columns: readonly RichTableColumn<View>[] = [
-    { header: "title", width: 14, max: 36, cell: (row) => row.title },
-    { header: "folder", width: 10, max: 20, priority: 4, cell: (row) => row.dir },
-    { header: "sess", width: 5, align: "right", priority: 5, cell: (row) => row.sessions },
-    { header: "agents", width: 10, max: 18, priority: 3, cell: (row) => row.agents },
-    { header: "tokens", width: 7, max: 10, align: "right", cell: (row) => row.tokens },
+    { header: "标题", width: 14, max: 36, cell: (row) => row.title },
+    { header: "目录", width: 10, max: 20, priority: 4, cell: (row) => row.dir },
+    { header: "会话", width: 5, align: "right", priority: 5, cell: (row) => row.sessions },
+    { header: "代理", width: 10, max: 18, priority: 3, cell: (row) => row.agents },
+    { header: "Token", width: 7, max: 10, align: "right", cell: (row) => row.tokens },
     {
-      header: "share",
+      header: "占比",
       width: 11,
       max: 13,
       align: "right",
       priority: 2,
       cell: (row, column) => shareBarCell(row.share, column),
     },
-    { header: "cost", width: 8, max: 9, align: "right", priority: 1, cell: (row) => row.cost },
+    { header: "成本", width: 8, max: 9, align: "right", priority: 1, cell: (row) => row.cost },
   ];
   const fitted = fitRichTable(columns, width);
   if (fitted.length === 0) {
-    lines.push({ text: truncate("no room for a table at this width", width), tone: "muted" });
+    lines.push({ text: truncate("宽度不足以显示表格", width), tone: "muted" });
     return lines;
   }
   lines.push({
@@ -204,7 +206,7 @@ export function conversationLines(
   }
   if (rows.length > limit)
     lines.push({
-      text: truncate(`… ${count(rows.length - limit, "more conversation")}`, width),
+      text: truncate(`… 还有 ${count(rows.length - limit, "个会话")}`, width),
       tone: "muted",
     });
   return lines;
@@ -212,25 +214,22 @@ export function conversationLines(
 
 export function sourceLines(attribution: SourceAttribution, width: number): PanelLine[] {
   const lines: PanelLine[] = [
-    { text: "what entered the context", tone: HEADER },
+    { text: "上下文新增来源", tone: HEADER },
     {
-      text: truncate(
-        "growth between steps, shared by item size and carried to later re-reads (≈ estimate)",
-        width,
-      ),
+      text: truncate("步骤之间的新增，按条目大小分摊，并计入后续重读（≈ 为估算）", width),
       tone: "muted",
     },
   ];
   if (attribution.truncated) {
     lines.push({
-      text: truncate("period too large to attribute without truncation", width),
+      text: truncate("期间过大，归因结果已被截断", width),
       tone: "warning",
     });
     return lines;
   }
   if (attribution.rows.length === 0) {
     lines.push({
-      text: truncate("no context growth attributed in this range", width),
+      text: truncate("该时间范围内没有可归因的上下文新增", width),
       tone: "muted",
     });
     return lines;
@@ -239,10 +238,10 @@ export function sourceLines(attribution: SourceAttribution, width: number): Pane
   type View = { source: string; count: string; entered: string; reread: string; share: string };
   const columns = fitTable<View>(
     [
-      { header: "source", width: 14, max: 32, cell: (row) => row.source },
-      { header: "count", width: 6, align: "right", priority: 3, cell: (row) => row.count },
+      { header: "来源", width: 14, max: 32, cell: (row) => row.source },
+      { header: "条数", width: 6, align: "right", priority: 3, cell: (row) => row.count },
       {
-        header: "entered",
+        header: "新增",
         width: 8,
         max: 10,
         align: "right",
@@ -250,22 +249,19 @@ export function sourceLines(attribution: SourceAttribution, width: number): Pane
         cell: (row) => row.entered,
       },
       {
-        header: "re-read",
+        header: "重读",
         width: 8,
         max: 10,
         align: "right",
         priority: 2,
         cell: (row) => row.reread,
       },
-      { header: "share", width: 6, align: "right", priority: 4, cell: (row) => row.share },
+      { header: "占比", width: 6, align: "right", priority: 4, cell: (row) => row.share },
     ],
     width,
   );
   if (columns.length === 0)
-    return [
-      ...lines,
-      { text: truncate("no room for a table at this width", width), tone: "muted" },
-    ];
+    return [...lines, { text: truncate("宽度不足以显示表格", width), tone: "muted" }];
   lines.push({
     text: formatTableRow(
       columns.map((column) => column.header),
@@ -280,9 +276,9 @@ export function sourceLines(attribution: SourceAttribution, width: number): Pane
   for (const row of rows) {
     const view: View = {
       source: row.key.startsWith("skill:")
-        ? `skill: ${row.key.slice(6)}`
+        ? `技能: ${row.key.slice(6)}`
         : row.key === "skill"
-          ? "skill (unnamed)"
+          ? "技能（未命名）"
           : row.key,
       count: formatCount(row.count),
       entered: `≈${formatTokens(row.growth)}`,
@@ -300,7 +296,7 @@ export function sourceLines(attribution: SourceAttribution, width: number): Pane
   }
   if (attribution.rows.length > rows.length) {
     lines.push({
-      text: truncate(`… ${count(attribution.rows.length - rows.length, "more source")}`, width),
+      text: truncate(`… 还有 ${count(attribution.rows.length - rows.length, "个来源")}`, width),
       tone: "muted",
     });
   }
@@ -310,16 +306,16 @@ export function sourceLines(attribution: SourceAttribution, width: number): Pane
 /** Placeholder replaced by the TUI/Desktop with the live fixed-context table. */
 export function fixedContextSlotLine(): PanelLine {
   return {
-    text: "fixed context is measured live by the TUI and Desktop client",
+    text: "固定上下文由 TUI 与 Desktop 客户端实时测量",
     tone: "muted",
     slot: "fixedContext",
   };
 }
 
 export function startCostLines(rows: readonly StartCostRow[], width: number): PanelLine[] {
-  const lines: PanelLine[] = [{ text: "cost to start a session", tone: HEADER }];
+  const lines: PanelLine[] = [{ text: "会话启动成本", tone: HEADER }];
   if (rows.length === 0) {
-    lines.push({ text: truncate("no session started in this period", width), tone: "muted" });
+    lines.push({ text: truncate("本期间没有新启动的会话", width), tone: "muted" });
     return lines;
   }
   const maxMedian = Math.max(0, ...rows.map((row) => row.median));
@@ -327,9 +323,9 @@ export function startCostLines(rows: readonly StartCostRow[], width: number): Pa
     ...richTable(
       rows,
       [
-        { header: "agent", width: 14, max: 32, cell: (row) => row.agent },
+        { header: "代理", width: 14, max: 32, cell: (row) => row.agent },
         {
-          header: "median tokens",
+          header: "Token 中位数",
           width: 16,
           max: 22,
           align: "right",
@@ -344,7 +340,7 @@ export function startCostLines(rows: readonly StartCostRow[], width: number): Pa
           },
         },
         {
-          header: "new sessions",
+          header: "新会话数",
           width: 12,
           align: "right",
           priority: 1,
@@ -358,16 +354,13 @@ export function startCostLines(rows: readonly StartCostRow[], width: number): Pa
 }
 
 export function recommendationsLines(rows: readonly Recommendation[], width: number): PanelLine[] {
-  const lines: PanelLine[] = [{ text: "what to do", tone: HEADER }];
+  const lines: PanelLine[] = [{ text: "改进建议", tone: HEADER }];
   if (rows.length === 0) {
-    lines.push({ text: truncate("nothing stands out in this range", width), tone: "muted" });
+    lines.push({ text: truncate("该时间范围内没有明显问题", width), tone: "muted" });
     return lines;
   }
   lines.push({
-    text: truncate(
-      "open a recommendation to see the affected items and the exact threshold",
-      width,
-    ),
+    text: truncate("打开一条建议，可查看受影响的条目与具体阈值", width),
     tone: "muted",
   });
   rows.forEach((row, index) => {
@@ -376,7 +369,7 @@ export function recommendationsLines(rows: readonly Recommendation[], width: num
       tone: "base",
       row: { kind: "recommendation", value: row.rule },
     });
-    const setting = row.setting === undefined ? "" : ` · setting ${row.setting}`;
+    const setting = row.setting === undefined ? "" : ` · 设置项 ${row.setting}`;
     lines.push({ text: truncate(`   ${row.advice}${setting}`, width), tone: "muted" });
   });
   return lines;
@@ -394,17 +387,17 @@ export function tokensSummaryLines(data: {
   const { width } = data;
   const cache = data.cacheHit === undefined ? "–" : formatPercent(data.cacheHit, 0);
   const lines: PanelLine[] = [
-    { text: "tokens", tone: HEADER },
+    { text: "Token", tone: HEADER },
     {
       text: truncate(
-        `${formatTokens(data.tokens)} tokens · ${formatCount(data.steps)} steps · ${formatCount(data.conversations)} conversations · ${formatCount(data.subagents)} sub-agents · cache ${cache}`,
+        `${formatTokens(data.tokens)} Token · ${formatCount(data.steps)} 步 · ${formatCount(data.conversations)} 个会话 · ${formatCount(data.subagents)} 个子代理 · 缓存 ${cache}`,
         width,
       ),
       tone: "base",
     },
     {
       text: truncate(
-        `last 5h ${formatTokens(data.burn.tokens)} tokens · ${formatTokens(data.burn.perHour)}/hour`,
+        `近 5 小时 ${formatTokens(data.burn.tokens)} Token · ${formatTokens(data.burn.perHour)}/小时`,
         width,
       ),
       tone: "muted",
@@ -416,7 +409,7 @@ export function tokensSummaryLines(data: {
 export function contextRowNote(context: ContextStats, width: number): PanelLine {
   return {
     text: truncate(
-      `context mean ${formatTokens(context.meanContext)} · max ${formatTokens(context.maxContext)} · ${formatCount(context.stepsOver300k)} steps over 300k`,
+      `上下文均值 ${formatTokens(context.meanContext)} · 最大 ${formatTokens(context.maxContext)} · ${formatCount(context.stepsOver300k)} 步超过 300k`,
       width,
     ),
     tone: "muted",

@@ -202,7 +202,7 @@ function parseGlmEnvelope({
   emptyLimitsError,
 }: GlmEnvelopeOptions): GlmReply {
   const redact = secretValuesRedactor(secrets);
-  if (!isRecord(body)) return { success: false, error: "Invalid quota data" };
+  if (!isRecord(body)) return { success: false, error: "配额数据无效" };
   try {
     if (
       endpoint.envelope === "zai" &&
@@ -219,7 +219,7 @@ function parseGlmEnvelope({
     }
 
     const limits = glmLimits(endpoint, body);
-    if (!Array.isArray(limits)) return { success: false, error: "Invalid quota data" };
+    if (!Array.isArray(limits)) return { success: false, error: "配额数据无效" };
     if (emptyLimitsError && limits.length === 0) {
       return { success: false, error: emptyLimitsError };
     }
@@ -254,7 +254,7 @@ async function queryTeamRows(
   const team = findTeamProject(organizations);
   if (!team) return undefined;
 
-  const apiError = `${endpoint.label} Team plan API error`;
+  const apiError = `${endpoint.label} 团队版 API 错误`;
   const secrets = [apiKey, team.organizationId, team.projectId];
   const reply = await requestJson(`${endpoint.url}?type=2`, {
     headers: glmHeaders(apiKey, team),
@@ -267,7 +267,7 @@ async function queryTeamRows(
     body: reply.json,
     apiError,
     secrets,
-    emptyLimitsError: `${endpoint.label} Team plan returned no limits`,
+    emptyLimitsError: `${endpoint.label} 团队版未返回限额`,
   });
 }
 
@@ -276,7 +276,7 @@ async function queryGlmRows(
   apiKey: string,
   requestTimeoutMs?: number,
 ): Promise<GlmReply> {
-  const apiError = `${endpoint.label} API error`;
+  const apiError = `${endpoint.label} API 错误`;
   const secrets = [apiKey];
   const reply = await requestJson(endpoint.url, {
     headers: glmHeaders(apiKey),

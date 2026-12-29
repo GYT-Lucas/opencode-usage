@@ -34,15 +34,15 @@ const EXPORT_ERROR_MAX_LENGTH = 240;
 
 const EXPORT_WINDOW_LABELS: Readonly<Record<QuotaWindow, string>> = {
   rpm: "RPM",
-  hour: "Hourly",
+  hour: "每小时",
   five_hour: "5h",
-  session: "Session",
-  day: "Daily",
-  week: "Weekly",
-  month: "Monthly",
-  year: "Yearly",
+  session: "会话",
+  day: "每天",
+  week: "每周",
+  month: "每月",
+  year: "每年",
   mcp: "MCP",
-  code_review: "Code Review",
+  code_review: "代码审查",
 };
 
 /**

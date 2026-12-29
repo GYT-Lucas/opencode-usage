@@ -67,7 +67,7 @@ function cardView(
   if (card.current)
     heading.push(
       ui.row({ px: 7, py: 1, radius: 10, fill: "status-info-bg", help: en["limits.current"] }, [
-        ui.text("Current", { size: 11, weight: "medium", color: "text-interactive" }),
+        ui.text("当前", { size: 11, weight: "medium", color: "text-interactive" }),
       ]),
     );
   const nodes = [ui.row({ align: "center", wrap: true, gap: 6 }, heading)];

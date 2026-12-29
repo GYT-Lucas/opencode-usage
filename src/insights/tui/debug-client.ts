@@ -23,14 +23,14 @@ export type DebugClient = {
   clear(): Promise<void>;
 };
 
-const PREFIX = "[usage-insights]";
+const PREFIX = "[用量统计]";
 
 function safeDetails(details: DebugDetails | undefined): string | undefined {
   if (details === undefined) return undefined;
   try {
     return JSON.stringify(details);
   } catch {
-    return "[unserializable details]";
+    return "[无法序列化的详情]";
   }
 }
 

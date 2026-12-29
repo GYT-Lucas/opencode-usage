@@ -72,14 +72,13 @@ export function TurnsSidebar(props: {
         : goSidebarLines(props.quota(), Date.now(), budget, props.quotaName);
     const result = data();
     if (result === undefined) {
-      if (error() !== undefined)
-        return [...quotaLines, { text: "usage history unavailable", tone: "muted" }];
+      if (error() !== undefined) return [...quotaLines, { text: "用量历史不可用", tone: "muted" }];
       return quotaLines;
     }
     return [
       ...(quotaLines.length > 0 ? [...quotaLines, { text: "", tone: "muted" as PanelTone }] : []),
       ...result.summary,
-      { text: "turns", tone: "accent" as PanelTone },
+      { text: "回合", tone: "accent" as PanelTone },
       ...result.history,
     ];
   });

@@ -76,12 +76,12 @@ function panelEditing(s: Studio, editors: Editors): PanelEditing {
           ? "row:" + rowKey(groupId, item.id)
           : dragData(item);
     const width = compact ? 80 : "full";
-    const remove = item.kind === "divider" ? "Remove divider" : "Hide " + label;
+    const remove = item.kind === "divider" ? "移除分隔线" : "隐藏 " + label;
     const grip = ui.row(
       {
         w: 16,
         revealOnHover: canDrag(),
-        label: "Move " + label,
+        label: "移动 " + label,
         onPress: canDrag()
           ? undefined
           : () =>
@@ -165,7 +165,7 @@ function panelEditing(s: Studio, editors: Editors): PanelEditing {
         if (part === "label" && rename)
           return editors.field(
             "editor.sidebar." + key + ".name",
-            "Rename " + label,
+            "重命名 " + label,
             s.settings.sidebar.names[id] ?? "",
             (text) => s.apply(rename.apply(text)),
             false,
@@ -191,7 +191,7 @@ function panelEditing(s: Studio, editors: Editors): PanelEditing {
           key: "divider." + slot,
           py: 6,
           w: "full",
-          label: "Divider",
+          label: "分隔线",
           onPress: () => s.select({ part: "separator", item }),
         },
         [node],
@@ -200,11 +200,11 @@ function panelEditing(s: Studio, editors: Editors): PanelEditing {
         s,
         "provider",
         "drop.divider." + slot,
-        handles(item, "Divider", line, next.id),
+        handles(item, "分隔线", line, next.id),
         item,
       );
     },
-    session: (node) => select({ part: "session" }, node, "Session"),
+    session: (node) => select({ part: "session" }, node, "会话"),
   };
 }
 
@@ -212,7 +212,7 @@ function sidebar(s: Studio, screen: Screen, editors: Editors) {
   const compact = s.surface === "collapsed";
   const toggle = () =>
     s.state.navigate(studioFor(compact ? "sidebar" : "collapsed", s.studio.preview));
-  const title = compact ? "▸ Quota" : sidebarTitle(s.settings.words).replace("▼", "▾");
+  const title = compact ? "▸ 配额" : sidebarTitle(s.settings.words).replace("▼", "▾");
   const edit = panelEditing(s, editors);
   return ui.col({ ...frame, w: WIDTH, px: 8, gap: 8 }, [
     ui.row({ align: "center", justify: "between", w: "full" }, [
@@ -220,7 +220,7 @@ function sidebar(s: Studio, screen: Screen, editors: Editors) {
         {
           pl: 16,
           align: "center",
-          label: compact ? "Expand quota" : "Collapse quota",
+          label: compact ? "展开配额" : "折叠配额",
           onPress: toggle,
           key: "flip",
         },
@@ -230,7 +230,7 @@ function sidebar(s: Studio, screen: Screen, editors: Editors) {
         ? []
         : [
             ui.button({
-              text: "Edit title",
+              text: "编辑标题",
               variant: "ghost",
               size: "small",
               onPress: () => s.select({ part: "title" }),
@@ -243,7 +243,7 @@ function sidebar(s: Studio, screen: Screen, editors: Editors) {
 
 function hiddenTray(s: Studio) {
   const vertical = s.surface === "sidebar" || s.surface === "collapsed";
-  const children = [ui.text("Hidden", { ...body, color: "text-weak", weight: "medium" })];
+  const children = [ui.text("已隐藏", { ...body, color: "text-weak", weight: "medium" })];
   for (const item of s.hidden) {
     if (item.kind === "divider") continue;
     const title =
@@ -258,7 +258,7 @@ function hiddenTray(s: Studio) {
             ui.switch({
               key: "editor." + s.surface + "." + item.id,
               checked: false,
-              label: "Restore " + label,
+              label: "恢复 " + label,
               onChange: ({ checked }) => {
                 if (checked) s.apply(s.tree.toggleHidden(item.id));
               },
@@ -268,7 +268,7 @@ function hiddenTray(s: Studio) {
         : ui.button({
             key: "restore." + item.id,
             text: "+ " + label,
-            label: "Restore " + label,
+            label: "恢复 " + label,
             size: "small",
             variant: "ghost",
             onPress: () => s.apply(s.tree.toggleHidden(item.id)),
@@ -331,10 +331,10 @@ export function preview(s: Studio, editors: Editors, view: RuneView) {
     mock = ui.col({ ...frame, w: WIDTH }, [shown ?? none]);
     actions.push(
       ui.row({ align: "center", gap: 8 }, [
-        ui.text("Overflow", body),
+        ui.text("溢出", body),
         ui.switch({
           key: "overflow",
-          label: "Overflow",
+          label: "溢出",
           checked: studio.overflow === "simulate",
           onChange: ({ checked }) =>
             s.navigate({ overflow: checked ? "simulate" : "natural", start: 0 }),
@@ -353,7 +353,7 @@ export function preview(s: Studio, editors: Editors, view: RuneView) {
     ]);
     actions.push(
       ui.button({
-        text: "Test toast",
+        text: "测试浮动提示",
         size: "small",
         disabled: !sentences.length,
         onPress: () => screen.testToast(sentences.join("\n"), settings.toast.seconds),
@@ -367,9 +367,9 @@ export function preview(s: Studio, editors: Editors, view: RuneView) {
       actions.push(
         draggableAction(
           insert,
-          "Divider",
+          "分隔线",
           ui.button({
-            text: "+ Divider",
+            text: "+ 分隔线",
             size: "small",
             variant: "ghost",
             disabled,
@@ -395,7 +395,7 @@ export function preview(s: Studio, editors: Editors, view: RuneView) {
   return ui.col({ w: WIDTH, gap: 10 }, [
     mock,
     ui.row({ gap: 2, align: "center" }, [
-      ui.text("Simulate:", { ...body, color: "text-weak" }),
+      ui.text("模拟:", { ...body, color: "text-weak" }),
       ...PREVIEWS.map((value) =>
         ui.pill({
           key: "preview." + value,
@@ -409,7 +409,7 @@ export function preview(s: Studio, editors: Editors, view: RuneView) {
     hiddenTray(s),
     ...(offline.length
       ? [
-          ui.text("Saved while offline: " + offline.join(", ") + " (keeps its spot when back)", {
+          ui.text("离线时已保存:" + offline.join(", ") + "(恢复后保留位置)", {
             ...body,
             wrap: true,
             color: "text-weak",

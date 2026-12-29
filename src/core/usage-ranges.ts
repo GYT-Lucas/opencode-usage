@@ -12,14 +12,14 @@
 import { parseCalendarDate } from "../lib/calendar-date.js";
 
 export const USAGE_RANGES = [
-  { range: "today", label: "Today" },
-  { range: "24h", label: "24 hours" },
-  { range: "7d", label: "7 days" },
-  { range: "30d", label: "30 days" },
-  { range: "90d", label: "90 days" },
-  { range: "all", label: "All time" },
-  { range: "session", label: "This session" },
-  { range: "between", label: "Between" },
+  { range: "today", label: "今天" },
+  { range: "24h", label: "24 小时" },
+  { range: "7d", label: "7 天" },
+  { range: "30d", label: "30 天" },
+  { range: "90d", label: "90 天" },
+  { range: "all", label: "全部" },
+  { range: "session", label: "本会话" },
+  { range: "between", label: "区间" },
 ] as const;
 
 export type UsageRange = (typeof USAGE_RANGES)[number]["range"];
@@ -51,7 +51,7 @@ type UsageArguments =
   | { ok: false; error: string };
 
 const USAGE_ARGUMENTS_HELP =
-  "Usage: /quota_usage [today | 24h | 7d | 30d | 90d | all | session | between YYYY-MM-DD YYYY-MM-DD]";
+  "用法：/quota_usage [today | 24h | 7d | 30d | 90d | all | session | between YYYY-MM-DD YYYY-MM-DD]";
 
 function argumentsError(problem: string): UsageArguments {
   return { ok: false, error: `${problem}\n${USAGE_ARGUMENTS_HELP}` };
@@ -65,17 +65,18 @@ export function parseUsageArguments(text: string): UsageArguments {
   const words = text.trim().split(/\s+/).filter(Boolean);
   if (words.length === 0) return { ok: true, range: DEFAULT_USAGE_RANGE };
   const [range, ...rest] = words;
-  if (!isUsageRange(range)) return argumentsError(`Unknown range "${range}".`);
+  if (!isUsageRange(range)) return argumentsError(`未知时间范围 "${range}"。`);
   if (range !== "between") {
     return rest.length === 0
       ? { ok: true, range }
-      : argumentsError(`The range ${range} takes no dates.`);
+      : argumentsError(`时间范围 ${range} 不接受日期。`);
   }
-  if (rest.length !== 2) return argumentsError("between needs two dates.");
+  if (rest.length !== 2) return argumentsError("between 需要两个日期。");
   const [from, to] = rest;
   for (const date of [from, to]) {
-    if (!parseCalendarDate(date)) return argumentsError(`"${date}" is not a date like 2026-01-31.`);
+    if (!parseCalendarDate(date))
+      return argumentsError(`"${date}" 不是有效日期，格式应为 2026-01-31。`);
   }
-  if (to < from) return argumentsError(`${to} is before ${from}.`);
+  if (to < from) return argumentsError(`${to} 早于 ${from}。`);
   return { ok: true, range, from, to };
 }

@@ -131,7 +131,7 @@ function run(request: WorkerRequest): unknown {
 
 function failure(error: unknown): { code: string; message: string } {
   if (error instanceof ServiceError) return { code: error.code, message: error.message };
-  return { code: "unavailable", message: "the usage database is unavailable" };
+  return { code: "unavailable", message: "用量数据库不可用" };
 }
 
 scope.onmessage = (event) => {

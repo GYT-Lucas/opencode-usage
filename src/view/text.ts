@@ -140,7 +140,7 @@ export function barSegments(
 function groupState(group: Group, nowMs: number): Segment | undefined {
   const error = errorWords(group, nowMs);
   if (error) return { text: error, role: "error" };
-  if (group.unchecked) return { text: "not checked yet", role: "value" };
+  if (group.unchecked) return { text: "尚未检查", role: "value" };
   return undefined;
 }
 
@@ -226,10 +226,10 @@ type SidebarInput = {
   runsOut?: boolean;
 };
 
-/** §4.1: the expanded panel's title, with the percent's word its rows leave out: "▼ Quota left". */
+/** §4.1: the expanded panel's title, with the percent's word its rows leave out: "▼ 配额 剩余". */
 export function sidebarTitle(words: Words): string {
   const word = percentWord(words);
-  return word ? `▼ Quota ${word}` : "▼ Quota";
+  return word ? `▼ 配额 ${word}` : "▼ 配额";
 }
 
 /**
@@ -257,7 +257,7 @@ function sessionLine(tokens: SessionTokens, width: number): Line {
     id: "session",
     segments: clip(
       [
-        { text: "Session", role: "label", bold: true },
+        { text: "会话", role: "label", bold: true },
         { text: `  ${sessionTokensText(tokens)}`, role: "value" },
       ],
       width,
@@ -277,7 +277,7 @@ export function lowCacheLine(models: SessionModelInput[], width: number): Line |
     if (!worst || hit.share < worst.hit.share) worst = { modelID: model.modelID, hit };
   }
   if (!worst) return undefined;
-  const start = `${LOW_CACHE_MARK} low cache: ${worst.hit.text}`;
+  const start = `${LOW_CACHE_MARK} 缓存命中率低：${worst.hit.text}`;
   const nameRoom = width - columnsOf(start) - " ()".length;
   const name = worst.modelID;
   const text =
@@ -393,8 +393,8 @@ export function collapsedTitle(groups: Group[]): string {
   const count = new Set(groups.map((group) => group.providerId)).size;
   const errors = new Set(groups.filter((group) => group.error).map((group) => group.providerId))
     .size;
-  const providers = `${count} ${count === 1 ? "provider" : "providers"}`;
-  return `▶ Quota (${providers}${errors ? `, ${errors} ${errors === 1 ? "error" : "errors"}` : ""})`;
+  const providers = `${count} 个服务商`;
+  return `▶ 配额 (${providers}${errors ? `，${errors} 个错误` : ""})`;
 }
 
 /** A collapsed line's provider (10) and row name (5) columns. */
@@ -749,7 +749,7 @@ export function plainLines(params: {
     return state ? [...texts, `${fit(group.title, width)} ${state.text}`] : texts;
   });
   return params.sessionTokens
-    ? [...lines, `Session  ${sessionTokensText(params.sessionTokens)}`]
+    ? [...lines, `会话  ${sessionTokensText(params.sessionTokens)}`]
     : lines;
 }
 
@@ -939,7 +939,7 @@ function detailedToastLines(input: ToastInput): Line[] {
   });
   if (!input.sessionTokens) return lines;
   const session = spread(
-    { text: "Session", role: "label", bold: true },
+    { text: "会话", role: "label", bold: true },
     { text: sessionTokensText(input.sessionTokens), role: "value" },
     room,
   );
@@ -973,7 +973,7 @@ export function toastSentences(input: ToastInput): string[] {
     return parts.length > 0 ? [`${group.title}: ${parts.join(" · ")}.`] : [];
   });
   return input.sessionTokens
-    ? [...sentences, `Session: ${sessionTokensText(input.sessionTokens)}.`]
+    ? [...sentences, `会话：${sessionTokensText(input.sessionTokens)}.`]
     : sentences;
 }
 

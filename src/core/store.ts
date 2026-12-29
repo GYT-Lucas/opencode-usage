@@ -487,7 +487,7 @@ function errorMessage(error: unknown): string {
 
 export function createQuotaStore(deps: QuotaStoreDeps): QuotaStore {
   const now = deps.now ?? Date.now;
-  const log = deps.log ?? ((message: string) => console.warn(`[opencode-quota] ${message}`));
+  const log = deps.log ?? ((message: string) => console.warn(`[opencode-usage] ${message}`));
   const timeouts = deps.timeouts ?? { readMs: READ_TIMEOUT_MS, fetchMs: FETCH_TIMEOUT_MS };
   const entries = new Map<string, Entry>();
   /**
@@ -533,7 +533,7 @@ export function createQuotaStore(deps: QuotaStoreDeps): QuotaStore {
       // correct cached built-ins, without fetching them or reviving an idle session.
       heardProviders.clear();
       start(() => withOpenCodeConfigReadScope(() => prepare(), { fresh: true })).catch((error) =>
-        log(`preparing the external quota update failed: ${errorMessage(error)}`),
+        log(`准备外部配额更新失败: ${errorMessage(error)}`),
       );
       return;
     }
@@ -566,7 +566,7 @@ export function createQuotaStore(deps: QuotaStoreDeps): QuotaStore {
 
   /** Runs one operation as a tracked task, from before its first read; none after dispose. */
   function start<T>(work: () => Promise<T>): Promise<T> {
-    if (disposed) return Promise.reject(new Error("the quota store is disposed"));
+    if (disposed) return Promise.reject(new Error("配额存储已释放"));
     return track(work());
   }
 
@@ -614,7 +614,7 @@ export function createQuotaStore(deps: QuotaStoreDeps): QuotaStore {
               lastChecksFromFile.set(providerId, lastCheck);
             }
           })
-          .catch((error) => log(`could not read the quota snapshot: ${errorMessage(error)}`))
+          .catch((error) => log(`无法读取配额快照: ${errorMessage(error)}`))
       : Promise.resolve();
     return loaded;
   }
@@ -649,7 +649,7 @@ export function createQuotaStore(deps: QuotaStoreDeps): QuotaStore {
       lastWrite = "saved";
     } catch (error) {
       lastWrite = error instanceof LockBusyError ? "busy" : "failed";
-      log(`could not save the quota snapshot: ${errorMessage(error)}`);
+      log(`无法保存配额快照: ${errorMessage(error)}`);
     }
   }
 
@@ -677,7 +677,7 @@ export function createQuotaStore(deps: QuotaStoreDeps): QuotaStore {
   /** Who `provider` is signed in as now; unknown (memory only) when that can't be read. */
   async function resolveKey(provider: StoreProvider, scope: string): Promise<ResolvedKey> {
     try {
-      const message = `reading the ${provider.id} login timed out`;
+      const message = `读取 ${provider.id} 登录信息超时`;
       return resolvedKey(
         provider.id,
         await withTimeout(provider.identity(), timeouts.readMs, message),
@@ -832,7 +832,7 @@ export function createQuotaStore(deps: QuotaStoreDeps): QuotaStore {
       try {
         listener(snapshot);
       } catch (error) {
-        log(`a quota snapshot subscriber failed: ${errorMessage(error)}`);
+        log(`配额快照订阅回调失败: ${errorMessage(error)}`);
       }
     }
   }
@@ -900,7 +900,7 @@ export function createQuotaStore(deps: QuotaStoreDeps): QuotaStore {
   ): Promise<ProviderFetch> {
     fetching.set(key, (fetching.get(key) ?? 0) + 1);
     try {
-      const message = `Request timeout after ${Math.round(timeouts.fetchMs / 1000)}s`;
+      const message = `请求超时（${Math.round(timeouts.fetchMs / 1000)}s）`;
       return await withTimeout(provider.fetch(reason), timeouts.fetchMs, message);
     } catch (error) {
       return { rows: [], error: classifyError(errorMessage(error), now()), debug: [] };
@@ -968,7 +968,7 @@ export function createQuotaStore(deps: QuotaStoreDeps): QuotaStore {
         lock,
         async (fence) => {
           const saved = await readSavedState(file).catch((error) => {
-            log(`could not read the quota snapshot: ${errorMessage(error)}`);
+            log(`无法读取配额快照: ${errorMessage(error)}`);
             return undefined;
           });
           if (!saved || disposed || !isCurrent(operation)) return "skipped";
@@ -992,7 +992,7 @@ export function createQuotaStore(deps: QuotaStoreDeps): QuotaStore {
         },
         {
           waitMs: timeouts.readMs,
-          busyMessage: `another process is checking ${provider.id}`,
+          busyMessage: `另一个进程正在检查 ${provider.id}`,
           onBusy: started,
           signal,
         },
@@ -1002,7 +1002,7 @@ export function createQuotaStore(deps: QuotaStoreDeps): QuotaStore {
       // still permits individual checks, as when the store runs in memory.
       if (error instanceof LockBusyError) return "skipped";
       if (!(error instanceof LockUnavailableError)) throw error;
-      log(`could not lock the ${provider.id} check: ${errorMessage(error)}`);
+      log(`无法锁定 ${provider.id} 的检查: ${errorMessage(error)}`);
       if (disposed || !isCurrent(operation)) return "skipped";
       started();
       return fetchAndRecord(operation, provider, where, reason);
@@ -1107,8 +1107,7 @@ export function createQuotaStore(deps: QuotaStoreDeps): QuotaStore {
     await Promise.all(starts.values());
     const done = Promise.all(checks);
     if (mode === "wait") await done;
-    else
-      track(done).catch((error) => log(`background quota refresh failed: ${errorMessage(error)}`));
+    else track(done).catch((error) => log(`后台配额刷新失败: ${errorMessage(error)}`));
   }
 
   /** An operation of the current generation: a login or settings change meanwhile reads again. */

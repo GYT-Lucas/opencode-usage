@@ -68,7 +68,7 @@ type UsageResult =
 const DIALOG_WIDTH = 88;
 /** Room for " esc" after the model popup's title. */
 const CLOSE_LABEL_ROOM = " esc".length;
-const KEYS = "Usage";
+const KEYS = "用量";
 /** An option's two spaces around its label, inside its raised background. */
 const OPTION_PAD = 2;
 const TRANSPARENT = RGBA.fromInts(0, 0, 0, 0);
@@ -271,8 +271,8 @@ function ModelDetail(props: {
   props.api.keymap.layer(() => ({
     mode: "modal",
     commands: [
-      { bind: "up", title: "Scroll up", group: KEYS, run: () => scroll?.scrollBy(-1) },
-      { bind: "down", title: "Scroll down", group: KEYS, run: () => scroll?.scrollBy(1) },
+      { bind: "up", title: "向上滚动", group: KEYS, run: () => scroll?.scrollBy(-1) },
+      { bind: "down", title: "向下滚动", group: KEYS, run: () => scroll?.scrollBy(1) },
     ],
   }));
   return (
@@ -390,8 +390,8 @@ export function createUsageTab(
     if (!parseCalendarDate(from) || !parseCalendarDate(to) || to < from) {
       api.ui.toast.show({
         variant: "warning",
-        title: "Usage",
-        message: "Type two dates like 2026-09-01, the first one not after the second.",
+        title: "用量",
+        message: "请输入两个日期如 2026-09-01，第一个不能晚于第二个。",
       });
       return;
     }
@@ -414,13 +414,13 @@ export function createUsageTab(
       const answer = await api.client.rpc(QuotaRpc).downloadPrices({}, quotaCallOptions(api));
       api.ui.toast.show({
         variant: answer.ok ? "success" : "error",
-        title: "Prices",
+        title: "定价",
         message: sanitizeDisplayText(answer.message),
         duration: 6_000,
       });
       if (answer.ok) void load();
     } catch (error) {
-      api.ui.toast.show(errorToast(error, "Prices"));
+      api.ui.toast.show(errorToast(error, "定价"));
     } finally {
       setDownloading(false);
     }
@@ -520,36 +520,36 @@ export function createUsageTab(
     const field = dateFocus();
     if (field) {
       return [
-        { key: "enter", label: field === "from" ? "next date" : "apply" },
-        { key: "tab", label: "other date" },
-        { key: "esc", label: "back" },
+        { key: "enter", label: field === "from" ? "下一个日期" : "应用" },
+        { key: "tab", label: "另一日期" },
+        { key: "esc", label: "返回" },
       ];
     }
     const hasRows = modelRows().length > 0;
     let moves: KeyHint[];
     if (area() === "ranges") {
-      moves = [{ key: "↑↓", label: "range" }, ...(hasRows ? [{ key: "→", label: "models" }] : [])];
+      moves = [{ key: "↑↓", label: "时间范围" }, ...(hasRows ? [{ key: "→", label: "模型" }] : [])];
     } else if (hasRows) {
       moves = [
-        { key: "↑↓", label: "models" },
-        { key: "enter", label: "details" },
-        { key: "←", label: "ranges" },
+        { key: "↑↓", label: "模型" },
+        { key: "enter", label: "详情" },
+        { key: "←", label: "时间范围" },
       ];
     } else {
       moves = [
-        { key: "↑↓", label: "scroll" },
-        { key: "←", label: "ranges" },
+        { key: "↑↓", label: "滚动" },
+        { key: "←", label: "时间范围" },
       ];
     }
     return [
       ...moves,
-      ...(range() === "between" ? [{ key: "d", label: "type dates" }] : []),
-      { key: "c", label: "cost" },
-      { key: "t", label: "tokens" },
-      { key: "b", label: "by model/day" },
-      downloading() ? { label: "updating prices…" } : { key: "p", label: "update prices" },
-      { key: "tab", label: "next tab" },
-      { key: "esc", label: "close" },
+      ...(range() === "between" ? [{ key: "d", label: "输入日期" }] : []),
+      { key: "c", label: "成本" },
+      { key: "t", label: "Token" },
+      { key: "b", label: "按模型/按天" },
+      downloading() ? { label: "定价更新中…" } : { key: "p", label: "更新定价" },
+      { key: "tab", label: "下一页签" },
+      { key: "esc", label: "关闭" },
     ];
   }
 
@@ -579,43 +579,43 @@ export function createUsageTab(
       window?: WindowKey["run"];
       date?: (field: DateField) => void;
     }> = [
-      { bind: "up", title: "Previous range or model", window: () => move(-1) },
-      { bind: "down", title: "Next range or model", window: () => move(1) },
+      { bind: "up", title: "上一个范围或模型", window: () => move(-1) },
+      { bind: "down", title: "下一个范围或模型", window: () => move(1) },
       {
         bind: "right",
-        title: "To the models",
+        title: "前往模型",
         window: () => (area() === "ranges" ? toModels() : false),
         date: (field) => dateInput(field)?.moveCursorRight(),
       },
       {
         bind: "left",
-        title: "Back to the ranges",
+        title: "返回时间范围",
         window: () => (area() === "content" ? toRanges() : false),
         date: (field) => dateInput(field)?.moveCursorLeft(),
       },
       {
         bind: "return",
-        title: "To the models, open a model, or the next date",
+        title: "前往模型、打开模型或下一个日期",
         window: enter,
         date: (field) => submitDate(field),
       },
       {
         bind: "tab",
-        title: "Other date",
+        title: "另一日期",
         date: (field) => dateInput(field === "from" ? "to" : "from")?.focus(),
       },
-      { bind: "escape", title: "Back to the window", date: backToWindow },
-      { bind: "c", title: "Show cost", window: () => chooseMode("cost") },
-      { bind: "t", title: "Show tokens", window: () => chooseMode("tokens") },
+      { bind: "escape", title: "返回窗口", date: backToWindow },
+      { bind: "c", title: "显示成本", window: () => chooseMode("cost") },
+      { bind: "t", title: "显示 Token", window: () => chooseMode("tokens") },
       {
         bind: "b",
-        title: "Breakdown by model or by day",
+        title: "按模型或按天明细",
         window: () => chooseBreakdown(breakdown() === "model" ? "day" : "model"),
       },
-      { bind: "p", title: "Update prices", window: () => void downloadPrices() },
+      { bind: "p", title: "更新定价", window: () => void downloadPrices() },
       {
         bind: "d",
-        title: "Type the dates",
+        title: "输入日期",
         window: () => {
           if (range() === "between") typeDates();
         },
@@ -706,20 +706,20 @@ export function createUsageTab(
             <box flexDirection="row" columnGap={1} marginLeft={2} flexShrink={0}>
               {dateBox("from")}
               <text fg={theme().text.muted} wrapMode="none" flexShrink={0} selectable={false}>
-                to
+                至
               </text>
               {dateBox("to")}
             </box>
           </Show>
           <box flexGrow={1} />
           <Option
-            label="Cost"
+            label="成本"
             active={mode() === "cost"}
             theme={theme()}
             run={() => chooseMode("cost")}
           />
           <Option
-            label="Tokens"
+            label="Token"
             active={mode() === "tokens"}
             theme={theme()}
             run={() => chooseMode("tokens")}
@@ -727,11 +727,11 @@ export function createUsageTab(
         </box>
         <box flexDirection="column" marginTop={1}>
           <Show when={result().state === "loading"}>
-            <text fg={theme().text.muted}>Loading usage…</text>
+            <text fg={theme().text.muted}>用量加载中…</text>
           </Show>
           <Show when={failure()}>
             <text fg={theme().text.feedback.error.base} wrapMode="word">
-              {`Couldn't load the usage: ${failure()}`}
+              {`无法加载用量：${failure()}`}
             </text>
           </Show>
           {view().lines.map((line, index) => {
@@ -742,13 +742,13 @@ export function createUsageTab(
                   <box flexGrow={1} />
                   <box flexDirection="row" flexShrink={0}>
                     <Option
-                      label="Model"
+                      label="按模型"
                       active={breakdown() === "model"}
                       theme={theme()}
                       run={() => chooseBreakdown("model")}
                     />
                     <Option
-                      label="Day"
+                      label="按天"
                       active={breakdown() === "day"}
                       theme={theme()}
                       run={() => chooseBreakdown("day")}

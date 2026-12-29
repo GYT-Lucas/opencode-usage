@@ -56,43 +56,43 @@ type MainChoice =
   | "done";
 
 const FIELD_TITLES: Record<keyof LineFields, string> = {
-  clock: "Clock",
-  delta: "Time since previous prompt",
-  model: "Provider and model",
-  variant: "Model variant",
-  turn: "Turn label prefix",
-  session: "Session totals",
-  reasoning: "Reasoning tokens",
-  cost: "Cost",
-  cacheExpiry: "Cache expiry warning",
+  clock: "时间",
+  delta: "距上次提示的间隔",
+  model: "服务商与模型",
+  variant: "模型变体",
+  turn: "回合标签前缀",
+  session: "会话累计",
+  reasoning: "推理 Token",
+  cost: "成本",
+  cacheExpiry: "缓存过期警告",
 };
 
 const LABEL_TITLES: Record<keyof LineLabels, string> = {
-  delta: "Time since previous prompt",
-  turn: "Turn prefix",
-  session: "Session prefix",
-  step: "Single step",
-  steps: "Several steps",
-  input: "Uncached input",
-  cached: "Cached input",
-  output: "Output",
-  reasoning: "Reasoning",
-  cost: "Cost",
-  estimate: "Estimate marker",
-  cacheExpired: "Cache expired warning",
-  providerChanged: "Provider changed warning",
-  modelChanged: "Model changed warning",
+  delta: "距上次提示的间隔",
+  turn: "回合前缀",
+  session: "会话前缀",
+  step: "单步",
+  steps: "多步",
+  input: "未缓存输入",
+  cached: "缓存输入",
+  output: "输出",
+  reasoning: "推理",
+  cost: "成本",
+  estimate: "估算标记",
+  cacheExpired: "缓存过期警告",
+  providerChanged: "服务商切换警告",
+  modelChanged: "模型切换警告",
 };
 
 function onOff(value: boolean): string {
-  return value ? "on" : "off";
+  return value ? "开" : "关";
 }
 
 function fieldsSummary(settings: UsageSettings): string {
   const enabled = Object.keys(DEFAULT_FIELDS).filter(
     (key) => settings.fields[key as keyof LineFields],
   ).length;
-  return `${enabled}/${Object.keys(DEFAULT_FIELDS).length} on`;
+  return `${enabled}/${Object.keys(DEFAULT_FIELDS).length} 项开启`;
 }
 
 function labelsSummary(settings: UsageSettings): string {
@@ -100,7 +100,7 @@ function labelsSummary(settings: UsageSettings): string {
     const name = key as keyof LineLabels;
     return settings.labels[name] !== DEFAULT_LABELS[name];
   }).length;
-  return custom === 0 ? "defaults" : `${custom} custom`;
+  return custom === 0 ? "默认" : `${custom} 项自定义`;
 }
 
 export async function openUsageInsightsSettings(
@@ -112,166 +112,166 @@ export async function openUsageInsightsSettings(
     const error = state.error();
     if (!current.enabled) {
       const choice = await ctx.ui.dialog.select<"enabled" | "done">({
-        title: "Usage insights settings",
+        title: "用量统计设置",
         options: [
-          { title: "Enabled", value: "enabled", description: "off", category: "General" },
+          { title: "启用", value: "enabled", description: "关", category: "通用" },
           {
-            title: "Version",
+            title: "版本",
             value: "done",
             description: `v${PLUGIN_VERSION}`,
-            category: "About",
+            category: "关于",
             disabled: true,
           },
-          { title: "Done", value: "done", category: "Actions" },
+          { title: "完成", value: "done", category: "操作" },
         ],
       });
       if (choice === "enabled") await state.update({ enabled: true });
       return;
     }
     const choice = await ctx.ui.dialog.select<MainChoice>({
-      title: "Usage insights settings",
-      placeholder: "Filter settings",
+      title: "用量统计设置",
+      placeholder: "筛选设置",
       options: [
         {
-          title: "Enabled",
+          title: "启用",
           value: "enabled",
           description: onOff(current.enabled),
-          category: "General",
+          category: "通用",
         },
         {
-          title: "Capture new usage",
+          title: "记录新用量",
           value: "capture",
           description: onOff(current.capture),
-          category: "General",
+          category: "通用",
         },
         ...(error === undefined
           ? []
           : [
               {
-                title: "Settings service unavailable",
+                title: "设置服务不可用",
                 value: "done" as const,
                 description: error,
-                category: "Connection",
+                category: "连接",
                 disabled: true,
               },
               {
-                title: "Retry connection",
+                title: "重试连接",
                 value: "retry" as const,
-                description: "Reload the shared settings",
-                category: "Connection",
+                description: "重新加载共享设置",
+                category: "连接",
               },
             ]),
         {
-          title: "List-price estimates",
+          title: "官方定价估算",
           value: "pricing",
           description: onOff(current.pricing),
-          category: "Recording",
+          category: "记录",
         },
         {
-          title: "Turn totals",
+          title: "回合 Token 口径",
           value: "turnTotals",
-          description: current.turnTotals === "sum" ? "sum every step" : "latest step",
-          category: "Line",
+          description: current.turnTotals === "sum" ? "累计每一步" : "最后一步",
+          category: "实时行",
         },
         {
-          title: "Fields",
+          title: "显示字段",
           value: "fields",
           description: fieldsSummary(current),
-          category: "Line",
+          category: "实时行",
         },
         {
-          title: "Labels",
+          title: "行内标签",
           value: "labels",
           description: labelsSummary(current),
-          category: "Line",
+          category: "实时行",
         },
         {
-          title: "Panel",
+          title: "统计面板",
           value: "panel",
           description: onOff(current.panel),
-          category: "Surfaces",
+          category: "界面",
         },
         {
-          title: "Sidebar history",
+          title: "侧栏历史",
           value: "sidebar",
           description: onOff(current.sidebar),
-          category: "Surfaces",
+          category: "界面",
         },
         {
-          title: "Sidebar turns",
+          title: "侧栏回合数",
           value: "sidebarTurns",
           description: String(current.sidebarTurns),
-          category: "Surfaces",
+          category: "界面",
         },
         {
-          title: "OpenCode Go allowance",
+          title: "OpenCode Go 额度",
           value: "quota",
           description: onOff(current.quota),
-          category: "Allowance",
+          category: "额度",
         },
         {
-          title: "Allowance label",
+          title: "额度名称",
           value: "quotaName",
-          description: current.quotaName || "provider default",
-          category: "Allowance",
+          description: current.quotaName || "服务商默认",
+          category: "额度",
         },
         {
-          title: "Server maintenance",
+          title: "服务器维护",
           value: "done",
-          description: state.policy().maintenance ? "allowed" : "disabled by the server policy",
-          category: "Server policy",
+          description: state.policy().maintenance ? "允许" : "服务器策略已禁用",
+          category: "服务器策略",
           disabled: true,
         },
         {
-          title: "Expose database paths",
+          title: "暴露数据库路径",
           value: "done",
-          description: state.policy().exposePaths ? "yes" : "no",
-          category: "Server policy",
+          description: state.policy().exposePaths ? "是" : "否",
+          category: "服务器策略",
           disabled: true,
         },
         {
-          title: "Database path",
+          title: "数据库路径",
           value: "done",
           description: "OPENCODE_USAGE_INSIGHTS_DB",
-          category: "Server policy",
+          category: "服务器策略",
           disabled: true,
         },
         {
-          title: "Reset settings",
+          title: "重置设置",
           value: "reset",
-          description: "Restore every shared setting",
-          category: "Reset",
+          description: "恢复全部共享设置为默认值",
+          category: "重置",
         },
         {
-          title: "Debug logging",
+          title: "调试日志",
           value: "debug",
           description: onOff(current.debug),
-          category: "Debug",
+          category: "调试",
         },
         {
-          title: "Log file",
+          title: "日志文件",
           value: "debugInfo",
           description:
             state.debugInfo() === undefined
-              ? "loading…"
+              ? "加载中…"
               : `${state.debugInfo()!.path} · ${formatBytes(state.debugInfo()!.bytes)}`,
-          category: "Debug",
+          category: "调试",
           disabled: true,
         },
         {
-          title: "Clear debug log",
+          title: "清空调试日志",
           value: "debugClear",
-          description: "Remove the current debug log file",
-          category: "Debug",
+          description: "删除当前的调试日志文件",
+          category: "调试",
         },
         {
-          title: "Version",
+          title: "版本",
           value: "done",
           description: `v${PLUGIN_VERSION}`,
-          category: "About",
+          category: "关于",
           disabled: true,
         },
-        { title: "Done", value: "done", category: "Actions" },
+        { title: "完成", value: "done", category: "操作" },
       ],
     });
     if (choice === undefined || choice === "done") return;
@@ -322,17 +322,15 @@ export async function openUsageInsightsSettings(
       case "debugInfo": {
         const info = state.debugInfo();
         await ctx.ui.dialog.alert({
-          title: "Debug log",
+          title: "调试日志",
           message:
-            info === undefined
-              ? "The log is not available yet."
-              : `${info.path} · ${formatBytes(info.bytes)}`,
+            info === undefined ? "日志尚不可用。" : `${info.path} · ${formatBytes(info.bytes)}`,
         });
         break;
       }
       case "debugClear":
         await state.clearDebug();
-        ctx.ui.toast.show({ message: "Debug log cleared", variant: "success" });
+        ctx.ui.toast.show({ message: "调试日志已清空", variant: "success" });
         break;
     }
   }
@@ -344,20 +342,20 @@ async function editTurnTotals(
   current: UsageSettings,
 ): Promise<void> {
   const value = await ctx.ui.dialog.select<"latest" | "sum">({
-    title: "Turn totals",
+    title: "回合 Token 口径",
     current: current.turnTotals,
     options: [
       {
-        title: "Latest step",
+        title: "最后一步",
         value: "latest",
-        description: "The prompt size the turn ended with",
-        category: "Current",
+        description: "回合结束时提示的大小",
+        category: "当前",
       },
       {
-        title: "Sum every step",
+        title: "累计每一步",
         value: "sum",
-        description: "Add the prompt of each step in the turn",
-        category: "Current",
+        description: "把回合内每一步的提示相加",
+        category: "当前",
       },
     ],
   });
@@ -371,13 +369,13 @@ async function editFields(
   current: UsageSettings,
 ): Promise<void> {
   const key = await ctx.ui.dialog.select<keyof LineFields>({
-    title: "Line fields",
+    title: "实时行字段",
     current: undefined,
     options: (Object.keys(DEFAULT_FIELDS) as (keyof LineFields)[]).map((name) => ({
       title: FIELD_TITLES[name],
       value: name,
       description: onOff(current.fields[name]),
-      category: "Current",
+      category: "当前",
     })),
   });
   if (key === undefined) return;
@@ -390,21 +388,21 @@ async function editLabels(
   current: UsageSettings,
 ): Promise<void> {
   const key = await ctx.ui.dialog.select<keyof LineLabels>({
-    title: "Line labels",
-    placeholder: "Filter labels",
+    title: "行内标签",
+    placeholder: "筛选标签",
     current: undefined,
     options: (Object.keys(DEFAULT_LABELS) as (keyof LineLabels)[]).map((name) => ({
       title: LABEL_TITLES[name],
       value: name,
-      description: current.labels[name] || "(empty)",
-      category: "Current",
+      description: current.labels[name] || "（空）",
+      category: "当前",
     })),
   });
   if (key === undefined) return;
 
   const value = await ctx.ui.dialog.prompt({
     title: LABEL_TITLES[key],
-    description: "Text shown on the line. Leave it empty to hide the label.",
+    description: "显示在实时行上的文字。留空可隐藏该标签。",
     value: current.labels[key],
   });
   if (value === undefined) return;
@@ -417,16 +415,16 @@ async function editSidebarTurns(
   current: UsageSettings,
 ): Promise<void> {
   const value = await ctx.ui.dialog.prompt({
-    title: "Sidebar turns",
-    description: "How many turns the TUI sidebar and the Desktop Turns tab show (1-50).",
+    title: "侧栏回合数",
+    description: "TUI 侧栏与 Desktop 回合页显示的回合数（1-50）。",
     value: String(current.sidebarTurns),
   });
   if (value === undefined) return;
   const turns = parseSidebarTurns(value);
   if (turns === undefined) {
     await ctx.ui.dialog.alert({
-      title: "Invalid number of turns",
-      message: "Use a whole number from 1 to 50. No change was saved.",
+      title: "回合数无效",
+      message: "请输入 1 到 50 的整数。未保存任何更改。",
     });
     return;
   }
@@ -439,8 +437,8 @@ async function editQuotaName(
   current: UsageSettings,
 ): Promise<void> {
   const value = await ctx.ui.dialog.prompt({
-    title: "Allowance label",
-    description: "Shown above the Go meters. Leave it empty for the provider name or OpenCode Go.",
+    title: "额度名称",
+    description: "显示在 Go 仪表上方。留空则使用服务商名称或 OpenCode Go。",
     value: current.quotaName,
   });
   if (value === undefined) return;
@@ -450,9 +448,9 @@ async function editQuotaName(
 async function reset(ctx: Context, state: SettingsDialogState): Promise<void> {
   const current = state.policy();
   const confirmed = await ctx.ui.dialog.confirm({
-    title: "Reset Usage insights settings",
-    message: `Restore the built-in line, panel and allowance settings${current.maintenance ? "" : " (server maintenance is disabled)"}?`,
-    label: { confirm: "Reset", cancel: "Cancel" },
+    title: "重置用量统计设置",
+    message: `恢复内置的实时行、面板与额度设置${current.maintenance ? "" : "（服务器维护已禁用）"}？`,
+    label: { confirm: "重置", cancel: "取消" },
   });
   if (confirmed) await state.reset();
 }

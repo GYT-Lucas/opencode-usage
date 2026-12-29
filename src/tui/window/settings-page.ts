@@ -19,6 +19,7 @@ import {
   type FieldValue,
   isSurfaceTab,
   PRESETS,
+  presetLabel,
   type PresetName,
   presetChoice,
   presetValues,
@@ -65,9 +66,9 @@ export type PageHost = Pick<WindowHost, "theme" | "themeMode" | "keymap">;
 
 export type SettingsPage = ReturnType<typeof settingsPage>;
 
-/** A window choice as its ‹ › shows it: "lowest left", "5h", … */
+/** A window choice as its ‹ › shows it: "剩余最少", "5h", … */
 export function windowTitle(choice: WindowChoice): string {
-  return choice === "lowest" ? "lowest left" : WINDOWS[choice].short;
+  return choice === "lowest" ? "剩余最少" : WINDOWS[choice].short;
 }
 
 /**
@@ -100,7 +101,7 @@ export function settingsPage(input: {
     if (role) {
       return {
         placeholder: "#rrggbb",
-        hint: "Type a color like #89b4fa, then enter · enter with nothing typed = the theme's color · esc stop",
+        hint: "输入颜色如 #89b4fa 后按回车 · 不输入直接回车 = 使用主题颜色 · esc 停止",
         apply: (text) => draft.edit((settings) => typedColor(settings, field, text)),
       };
     }
@@ -108,7 +109,7 @@ export function settingsPage(input: {
     if (!placeholder) return undefined;
     return {
       placeholder,
-      hint: `Type ${placeholder}, then enter · enter with nothing typed = ${field.show(null)} · esc stop`,
+      hint: `输入 ${placeholder} 后按回车 · 不输入直接回车 = ${field.show(null)} · esc 停止`,
       apply: (text) => {
         const value = typedNumber(field, text);
         if (value !== undefined) server.set(field.path, value);
@@ -136,7 +137,7 @@ export function settingsPage(input: {
       typed: typedValue(field, role),
       note: () =>
         field.preset && presetChoice(field.preset, lineValue) !== undefined
-          ? "from the preset"
+          ? "来自预设"
           : (field.note ?? ""),
       swatches: role ? () => [roleColor(host.theme, shown(), role, 60)] : undefined,
     };
@@ -147,9 +148,9 @@ export function settingsPage(input: {
     return {
       id: `preset.${name}`,
       title: PRESETS[name].title,
-      value: () => choice() ?? "your own",
+      value: () => presetLabel(choice()),
       cycle: (delta) => setValues(presetValues(name, choice(), delta)),
-      note: () => `sets ${PRESETS[name].drives}`,
+      note: () => `设置：${PRESETS[name].drives}`,
     };
   }
 
@@ -158,24 +159,24 @@ export function settingsPage(input: {
     return [
       {
         id: "theme",
-        group: "OpenCode theme",
-        title: "Theme",
-        value: () => "open the theme list",
+        group: "OpenCode 主题",
+        title: "主题",
+        value: () => "打开主题列表",
         run: () => host.keymap.dispatch("theme.switch"),
         swatches: () => COLOR_NAMES.map((name) => namedColor(host.theme, name)),
-        note: () => "↑↓ shows each theme live · enter keeps it · esc puts it back",
+        note: () => "↑↓ 实时预览各主题 · 回车采用 · esc 还原",
       },
       {
         id: "themeMode",
-        title: "Light or dark",
-        value: () => host.themeMode ?? "dark",
+        title: "浅色或深色",
+        value: () => host.themeMode ?? "深色",
         cycle: () => {
           host.keymap.dispatch("theme.switch_mode");
           // OpenCode's switch also closes its dialogs, which gives the keyboard to whatever had
           // it before the last dialog opened (the message box); take it back after that.
           setTimeout(refocus, 50);
         },
-        note: () => "some themes have only one",
+        note: () => "部分主题只有一种",
       },
     ];
   }
@@ -189,20 +190,20 @@ export function settingsPage(input: {
     const request = entry.request;
     const changed = server.changedSinceReview(entry.id);
     const where = !request
-      ? "a local estimate: sends nothing"
+      ? "本地估算：不发送任何数据"
       : request.insecure
-        ? `${request.url}  plain http: the key travels unencrypted`
+        ? `${request.url}  纯 http：密钥明文传输`
         : request.url;
     return {
       id: `custom.${entry.id}`,
-      group: first ? "Custom providers (added in settings.jsonc)" : undefined,
+      group: first ? "自定义服务商（在 settings.jsonc 中添加）" : undefined,
       gap: !first,
       title: entry.label,
-      value: () => (on() ? "on" : "off"),
+      value: () => (on() ? "开" : "关"),
       cycle: () => server.switchCustom(entry.id, !on()),
       note: () => (changed ? `${CHANGED_SINCE_REVIEW} · ${where}` : where),
       warning: changed || request?.insecure,
-      detail: request ? `key: ${request.key}` : undefined,
+      detail: request ? `密钥：${request.key}` : undefined,
     };
   }
 
@@ -225,14 +226,14 @@ export function settingsPage(input: {
       const ticked = isTicked(off(), id);
       const tick: OptionLine = {
         id: `provider.${id}`,
-        group: id === ordered[0]?.id ? "Which providers" : undefined,
+        group: id === ordered[0]?.id ? "启用哪些服务商" : undefined,
         title: `${ticked ? "[x]" : "[ ]"} ${label}`,
         tick: true,
         warning: true,
         // The tick says on or off; only a saved tick quota can't use says more (a tick not
         // saved yet is not checked yet).
         value: () =>
-          ticked && isTicked(savedOff, id) && snapshot && !found.includes(id) ? "not set up" : "",
+          ticked && isTicked(savedOff, id) && snapshot && !found.includes(id) ? "未生效" : "",
         cycle: () => server.set(PROVIDERS_KEY, withTick(off(), id, !ticked)),
       };
       const nested = FIELDS.filter(
@@ -269,8 +270,8 @@ export function settingsPage(input: {
     };
     return {
       id: `${place}.window.${ALL_PROVIDERS}`,
-      group: "Window",
-      title: "For all providers",
+      group: "时间窗口",
+      title: "所有服务商",
       value: () => windowTitle(current()),
       cycle: (delta) => {
         const next = stepIn(choices(), current(), delta);
@@ -278,7 +279,7 @@ export function settingsPage(input: {
           setIn(settings, [place, "window", ALL_PROVIDERS], next === "lowest" ? undefined : next),
         );
       },
-      note: () => "a pick below wins; a provider without it shows its lowest",
+      note: () => "下方单独设置优先；未设置的服务商显示剩余最少的一项",
     };
   }
 
@@ -305,7 +306,7 @@ export function settingsPage(input: {
     return [
       ...presets
         .filter((name) => PRESETS[name].before === undefined)
-        .map((name) => ({ ...presetLine(name), group: "Preset" })),
+        .map((name) => ({ ...presetLine(name), group: "预设" })),
       ...(tab === "colors" ? themeLines() : []),
       ...fields,
       ...(tab === "collapsed" || tab === "statusLine" ? [allProvidersLine(tab)] : []),
@@ -384,7 +385,7 @@ export function pageSearchItems(
       id: SWITCH_ID,
       key: `${page.surface}.show`,
       title: info.switchTitle,
-      value: shown[page.surface].show ? "on" : "off",
+      value: shown[page.surface].show ? "开" : "关",
     });
   }
   let group = "";
@@ -416,7 +417,7 @@ export function pageSearchItems(
       section,
       key: line.id,
       title: line.label,
-      value: line.hidden ? "hidden" : "shown",
+      value: line.hidden ? "已隐藏" : "已显示",
       keywords: [line.providerId],
     });
   }

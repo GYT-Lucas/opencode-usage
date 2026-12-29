@@ -30,9 +30,9 @@ const USER_AGENT = "OpenCode-Quota-Toast/1.0";
 const MAX_PARSE_ISSUES = 6;
 
 const BALANCE_COMPONENTS = [
-  ["total_balance", "Balance", "primary"],
-  ["granted_balance", "Granted", "supplementary"],
-  ["topped_up_balance", "Topped up", "supplementary"],
+  ["total_balance", "余额", "primary"],
+  ["granted_balance", "赠送", "supplementary"],
+  ["topped_up_balance", "充值", "supplementary"],
 ] as const;
 
 /** A balance field DeepSeek sent that is not a decimal. */
@@ -43,7 +43,7 @@ type DeepSeekBalance = { success: true; rows: ProviderRow[]; parseIssues: ParseI
 /** One row per balance of each CNY or USD entry; the availability flag without a total. */
 function parseDeepSeekBalance(payload: unknown): DeepSeekBalance {
   if (!isRecord(payload)) {
-    throw new Error("DeepSeek balance response returned an unexpected response shape");
+    throw new Error("DeepSeek 余额响应结构异常");
   }
 
   const rows: ProviderRow[] = [];
@@ -76,7 +76,7 @@ function parseDeepSeekBalance(payload: unknown): DeepSeekBalance {
   if (!hasTotalBalance && typeof payload.is_available === "boolean") {
     rows.push({
       key: "available",
-      label: "Available",
+      label: "可用",
       type: "status",
       method: "remote_api",
       authority: "provider_reported",
@@ -103,7 +103,7 @@ async function queryDeepSeekBalance(
       success: false,
       error:
         failure.kind === "http"
-          ? `DeepSeek API error ${failure.status}${errorWords(sanitizeDisplaySnippet(failure.detail, 120))}`
+          ? `DeepSeek API 错误 ${failure.status}${errorWords(sanitizeDisplaySnippet(failure.detail, 120))}`
           : failure.detail,
       facts: failureFacts(failure),
     };
@@ -123,7 +123,7 @@ function deepseekAccounts(balance: DeepSeekBalance): AccountResult[] {
   return [
     { name: LABEL, rows: balance.rows, errors: [] },
     ...balance.parseIssues.map((issue) =>
-      failedAccount(`${LABEL} ${issue.currency}`, `${issue.field} returned an invalid decimal`),
+      failedAccount(`${LABEL} ${issue.currency}`, `${issue.field} 返回了无效的小数`),
     ),
   ];
 }
@@ -168,7 +168,7 @@ export const deepseekProvider: QuotaProvider = {
         return {
           rows: result.rows,
           errors: result.parseIssues.map((issue) => ({
-            message: `${issue.currency} ${issue.field} returned an invalid decimal`,
+            message: `${issue.currency} ${issue.field} 返回了无效的小数`,
           })),
         };
       },

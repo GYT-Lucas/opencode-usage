@@ -63,7 +63,7 @@ const GEMINI_CLI_PROVIDER: GoogleProviderFlavor<
 > = {
   quota: GEMINI_CLI_FLAVOR,
   failedLoginError: (resolveError) =>
-    `Gemini CLI sign-in could not be refreshed: ${resolveError}. Run \`opencode auth login google\`.`,
+    `无法刷新 Gemini CLI 登录：${resolveError}。请运行 \`opencode auth login google\`。`,
   row: geminiCliRow,
 };
 

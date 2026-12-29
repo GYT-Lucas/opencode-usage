@@ -136,7 +136,7 @@ export const opencodeZenProvider: QuotaProvider = {
     rows.push({
       ...ZEN_ROW,
       key: "balance",
-      label: "Balance",
+      label: "余额",
       type: "balance",
       prominence: hasMonthlyBudget ? "supplementary" : "primary",
       amount: usd(balanceUsd),
@@ -145,7 +145,7 @@ export const opencodeZenProvider: QuotaProvider = {
       rows.push({
         ...ZEN_ROW,
         key: "auto_reload",
-        label: "Auto reload",
+        label: "自动充值",
         type: "status",
         prominence: "supplementary",
         flag: data.reload,

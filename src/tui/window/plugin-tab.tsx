@@ -20,23 +20,23 @@ type SystemSwitch = { key: string; group: string; title: string; note?: string }
 const SYSTEM_SWITCHES: ReadonlyArray<SystemSwitch> = [
   {
     key: "system.oldCommands",
-    group: "Commands",
-    title: "Old command names",
-    note: "4.x/5.x /tokens_* commands; / list updates after restart",
+    group: "命令",
+    title: "旧命令名",
+    note: "4.x/5.x 的 /tokens_* 命令；/ 列表重启后更新",
   },
   {
     key: "system.settingsMenu",
-    group: "Commands",
-    title: "Settings menu",
-    note: "TUI only; Classic uses the old Layout and Colors tabs",
+    group: "命令",
+    title: "设置菜单",
+    note: "仅 TUI；「旧」使用旧的布局与颜色页签",
   },
   {
     key: "system.exportFile",
-    group: "For other tools",
-    title: "Quota file (JSON)",
-    note: "for status bars and scripts; opencode-quota CLI works either way",
+    group: "供其他工具使用",
+    title: "配额文件（JSON）",
+    note: "供状态栏与脚本使用；opencode-quota CLI 两者皆可",
   },
-  { key: "system.telemetry", group: "For other tools", title: "OpenTelemetry metrics" },
+  { key: "system.telemetry", group: "供其他工具使用", title: "OpenTelemetry 指标" },
 ];
 
 /** Copies `text` and says in a toast titled `title` whether the terminal let it. */
@@ -100,9 +100,9 @@ export function createPluginTab(api: WindowHost, settings: SettingsEditor, copy:
   function copyReport(): void {
     const report = status();
     if (report.state !== "ready") return;
-    copy(report.text, "Status report", {
-      copied: "Copied.",
-      failed: "Copy unavailable; select text manually.",
+    copy(report.text, "状态报告", {
+      copied: "已复制。",
+      failed: "无法复制；请手动选择文本。",
     });
   }
 
@@ -113,11 +113,11 @@ export function createPluginTab(api: WindowHost, settings: SettingsEditor, copy:
   function lines(): OptionLine[] {
     const copyLine: OptionLine = {
       id: "copy",
-      group: "Status report",
-      title: "Copy the report",
-      value: () => "copy",
+      group: "状态报告",
+      title: "复制报告",
+      value: () => "复制",
       run: copyReport,
-      note: () => "for GitHub issues",
+      note: () => "用于 GitHub issue",
     };
     const switches = SYSTEM_SWITCHES.flatMap(({ key, group, title, note }, index): OptionLine[] => {
       const value = settings.savedSwitch(key);

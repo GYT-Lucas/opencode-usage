@@ -32,7 +32,7 @@ export function windowControl(s: Studio, id = ALL_PROVIDERS) {
         ),
       ]
     : tree.windowChoices(id, settings);
-  const label = all ? "Default window" : "Quota window";
+  const label = all ? "默认时间窗口" : "配额时间窗口";
   return [
     ui.settingsRow(
       { id: key, title: label },
@@ -74,10 +74,7 @@ function moveButtons(s: Studio, item: Item, label: string) {
         size: "small",
         variant: "ghost",
         label:
-          "Move " +
-          label +
-          " " +
-          (horizontal ? (delta < 0 ? "left" : "right") : delta < 0 ? "up" : "down"),
+          "移动 " + label + (horizontal ? (delta < 0 ? " 左" : " 右") : delta < 0 ? " 上" : " 下"),
         text: horizontal ? (delta < 0 ? "‹" : "›") : delta < 0 ? "↑" : "↓",
         onPress: () => s.move(item, delta),
       }),
@@ -86,14 +83,14 @@ function moveButtons(s: Studio, item: Item, label: string) {
       ? ui.switch({
           key,
           checked: true,
-          label: "Show " + label,
+          label: "显示 " + label,
           onChange: ({ checked }) => {
             if (!checked) s.hide(item);
           },
         })
       : ui.button({
           key: key + ".hide",
-          text: item.kind === "divider" ? "Remove divider" : "Hide",
+          text: item.kind === "divider" ? "移除分隔线" : "隐藏",
           size: "small",
           variant: "ghost",
           onPress: () => s.hide(item),
@@ -104,7 +101,7 @@ function moveButtons(s: Studio, item: Item, label: string) {
 export function selectedItem(s: Studio, item: Item, editors: Editors) {
   const label =
     item.kind === "divider"
-      ? "Divider"
+      ? "分隔线"
       : (s.lines.find((line) => line.id === item.id)?.label ?? item.id);
   const nodes: RuneNode[] = [
     ui.settingsRow({ id: "selected", title: label }, moveButtons(s, item, label)),
@@ -135,10 +132,10 @@ export function selectedItem(s: Studio, item: Item, editors: Editors) {
     if (surface === "toast" && rename)
       nodes.push(
         ui.settingsRow(
-          { id: key + ".name", title: "Custom name" },
+          { id: key + ".name", title: "自定义名称" },
           editors.field(
             key + ".name",
-            "Rename " + title,
+            "重命名 " + title,
             settings.toast.names[row.id] ?? "",
             (text) => s.apply(rename.apply(text)),
             false,

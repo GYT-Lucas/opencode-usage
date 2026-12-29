@@ -100,24 +100,24 @@ type ScopeUsage = {
 };
 
 const COLUMN_HELP = {
-  model: "Model and variant (or model family).",
-  provider: "Provider id, or unknown when the step had none.",
-  agent: "Agent that produced the step.",
-  steps: "Steps recorded in this selection.",
-  sessions: "Sessions with at least one step in this selection.",
-  prompts: "Prompts recorded in this selection.",
-  prompt: "Everything the provider saw: cached + fresh + writes.",
-  cached: "Prompt tokens read from the provider prompt cache.",
-  write: "Prompt tokens written into the provider prompt cache.",
-  hit: "cached / prompt, weighted over the selection.",
-  hitP50: "Median of the per-step cache hit rate: spots a split pattern.",
-  out: "Everything generated: visible output + reasoning.",
-  cost: "Money, not tokens: a turn sums every step; $0 is left out.",
-  share: "Share of prompt tokens in the selection.",
-  tps: "Tokens/second from first streamed token to last chunk (p50).",
-  ttft: "Milliseconds from request dispatch to first streamed token (p50).",
-  wall: "Request to completed step (p50).",
-  stream: "Request to last streamed chunk (p50).",
+  model: "模型与变体（或模型家族）。",
+  provider: "服务商 id；该步没有服务商时显示未知。",
+  agent: "产生该步骤的代理。",
+  steps: "当前选择中记录的步骤数。",
+  sessions: "当前选择中有至少一步的会话数。",
+  prompts: "当前选择中记录的提示数。",
+  prompt: "服务商看到的全部内容：缓存 + 全新 + 写入。",
+  cached: "从服务商提示词缓存读取的提示 Token。",
+  write: "写入服务商提示词缓存的提示 Token。",
+  hit: "缓存 / 提示，按当前选择加权。",
+  hitP50: "每步缓存命中率的中位数：可发现分裂模式。",
+  out: "生成的全部内容：可见输出 + 推理。",
+  cost: "是钱不是 Token：回合累计每一步；$0 不显示。",
+  share: "占当前选择提示 Token 的比例。",
+  tps: "首 Token 到最后分块的每秒 Token 数（p50）。",
+  ttft: "请求发出到首个流式 Token 的毫秒数（p50）。",
+  wall: "请求到步骤完成（p50）。",
+  stream: "请求到最后流式分块（p50）。",
 } as const;
 
 function spendText(usage: { cost: number; listCost: number }, estimates: boolean): string {
@@ -145,7 +145,7 @@ function basename(path: string): string {
 }
 
 function titleOf(title: string): string {
-  return title.trim() || "Untitled";
+  return title.trim() || "未命名";
 }
 
 function bucketLabel(at: number, bucketMs: number): string {
@@ -161,7 +161,7 @@ function hitViewTone(hit: number | undefined): NativeTone {
 
 function hitStat(hit: number | undefined): NativeStat {
   return {
-    label: "hit",
+    label: "命中",
     text: formatPercent(hit),
     tone: hitViewTone(hit),
     ...(hit !== undefined
@@ -213,80 +213,80 @@ function scopeBlocks(
     {
       value: buckets.cached,
       tone: "success" as NativeTone,
-      help: `${formatTokens(buckets.cached)} cached · ${formatPercent(buckets.hit, 1)} of prompt`,
+      help: `${formatTokens(buckets.cached)} 缓存 · 占提示 ${formatPercent(buckets.hit, 1)}`,
     },
     {
       value: fresh,
       tone: "accent" as NativeTone,
-      help: `${formatTokens(fresh)} fresh · ${formatPercent(buckets.prompt > 0 ? fresh / buckets.prompt : undefined, 1)} of prompt`,
+      help: `${formatTokens(fresh)} 全新 · 占提示 ${formatPercent(buckets.prompt > 0 ? fresh / buckets.prompt : undefined, 1)}`,
     },
     {
       value: buckets.cacheWrite,
       tone: "muted" as NativeTone,
-      help: `${formatTokens(buckets.cacheWrite)} cache writes · ${formatPercent(buckets.prompt > 0 ? buckets.cacheWrite / buckets.prompt : undefined, 1)} of prompt`,
+      help: `${formatTokens(buckets.cacheWrite)} 缓存写入 · 占提示 ${formatPercent(buckets.prompt > 0 ? buckets.cacheWrite / buckets.prompt : undefined, 1)}`,
     },
   ].filter((segment) => segment.value > 0);
   const composition: NativeBlock = {
     kind: "composition",
     ratio: buckets.hit,
-    ratioText: `${formatPercent(buckets.hit, 1)} cache hit`,
+    ratioText: `缓存命中 ${formatPercent(buckets.hit, 1)}`,
     ratioTone: hitViewTone(buckets.hit),
     segments,
     legend: [
       {
-        label: `cached ${formatTokens(buckets.cached)}`,
+        label: `缓存 ${formatTokens(buckets.cached)}`,
         tone: "success",
         help: PROMPT_LEGEND_HELP.cached,
       },
-      { label: `fresh ${formatTokens(fresh)}`, tone: "accent", help: PROMPT_LEGEND_HELP.fresh },
+      { label: `全新 ${formatTokens(fresh)}`, tone: "accent", help: PROMPT_LEGEND_HELP.fresh },
       {
-        label: `write ${formatTokens(buckets.cacheWrite)}`,
+        label: `写入 ${formatTokens(buckets.cacheWrite)}`,
         tone: "muted",
         help: PROMPT_LEGEND_HELP.write,
       },
     ],
   };
-  const window = scope === "session" ? "this session" : "this range";
+  const window = scope === "session" ? "本会话" : "本时间范围";
   const metrics: NativeMetric[] = [
     {
-      label: "prompt",
+      label: "提示",
       text: formatTokens(buckets.prompt),
       value: buckets.prompt,
-      help: "everything the provider saw: cached + fresh + writes",
+      help: "服务商看到的全部内容：缓存 + 全新 + 写入",
     },
     {
-      label: "in",
+      label: "输入",
       text: formatTokens(buckets.input),
       value: buckets.input,
-      help: "uncached part: fresh input + cache writes",
+      help: "未缓存部分：全新输入 + 缓存写入",
     },
     {
-      label: "out",
+      label: "输出",
       text: formatTokens(buckets.output),
       value: buckets.output,
-      help: "everything generated: visible output + reasoning",
+      help: "生成的全部内容：可见输出 + 推理",
     },
   ];
   if (buckets.reasoning > 0) {
     metrics.push({
-      label: "reasoning",
+      label: "推理",
       text: formatTokens(buckets.reasoning),
       value: buckets.reasoning,
-      help: "part of out",
+      help: "输出的一部分",
     });
   }
   metrics.push({
-    label: "cost",
+    label: "成本",
     text: spendText(buckets, estimates),
     value: buckets.cost,
-    help: "money, not tokens: a turn sums every step; $0 is left out",
+    help: "是钱不是 Token：回合累计每一步；$0 不显示",
   });
   if (usage.tps !== undefined) {
     metrics.push({
       label: "tps",
       text: formatTps(usage.tps),
       value: usage.tps,
-      help: "output+reasoning / first token → last chunk (OpenCode)",
+      help: "输出+推理 / 首 Token → 最后分块（OpenCode 口径）",
     });
   }
   if (usage.requestTps !== undefined) {
@@ -294,7 +294,7 @@ function scopeBlocks(
       label: "rtps",
       text: formatTps(usage.requestTps),
       value: usage.requestTps,
-      help: "output+reasoning / request → last chunk (includes TTFT)",
+      help: "输出+推理 / 请求 → 最后分块（含 TTFT）",
     });
   }
   if (usage.ttft !== undefined) {
@@ -302,48 +302,48 @@ function scopeBlocks(
       label: "ttft p50",
       text: formatMs(usage.ttft),
       value: usage.ttft,
-      help: "request → first streamed token · median over steps",
+      help: "请求 → 首个流式 Token · 各步骤的中位数",
     });
   }
   metrics.push({
-    label: "steps",
+    label: "步数",
     text: formatCount(buckets.steps),
     value: buckets.steps,
-    help: `steps recorded in ${window}`,
+    help: `${window}内记录的步骤数`,
   });
   if (scope === "all" && usage.sessions !== undefined) {
     metrics.push({
-      label: "sessions",
+      label: "会话",
       text: formatCount(usage.sessions),
       value: usage.sessions,
-      help: "sessions with at least one recorded step",
+      help: "有至少一条记录步骤的会话",
     });
   }
   if (scope === "all" && usage.prompts !== undefined) {
     metrics.push({
-      label: "prompts",
+      label: "提示数",
       text: formatCount(usage.prompts),
       value: usage.prompts,
-      help: "prompts recorded in this range",
+      help: "本时间范围内记录的提示数",
     });
   }
   if ((usage.otherCost ?? 0) > 0) {
     metrics.push({
-      label: "other",
-      text: `${formatCost(usage.otherCost ?? 0)} comp/title`,
+      label: "其他",
+      text: `${formatCost(usage.otherCost ?? 0)} 压缩/标题`,
       value: usage.otherCost,
-      help: "compaction/title usage: money with no assistant step",
+      help: "压缩/标题用量：没有助手步骤的花费",
     });
   }
   metrics.push({
-    label: "first",
+    label: "首次",
     text: usage.firstAt === undefined ? "–" : new Date(usage.firstAt).toLocaleString("en-GB"),
-    help: `first recorded step in ${window}`,
+    help: `${window}内第一条记录步骤`,
   });
   metrics.push({
-    label: "last",
+    label: "最近",
     text: usage.lastAt === undefined ? "–" : new Date(usage.lastAt).toLocaleString("en-GB"),
-    help: `last recorded step in ${window}`,
+    help: `${window}内最后一条记录步骤`,
   });
   return [composition, { kind: "metrics", metrics }];
 }
@@ -384,13 +384,13 @@ function activityBlock(activity: readonly ActivityPoint[]): NativeBlock | undefi
     const range = group.length > 1 ? `${firstLabel} – ${lastLabel}` : firstLabel;
     const parts = [
       range,
-      ...(group.length > 1 ? [count(group.length, "bucket")] : []),
-      count(steps, "step"),
-      `${formatTokens(prompt)} prompt`,
-      `${formatPercent(hit, 1)} hit`,
-      `cached ${formatTokens(cached)}`,
-      `fresh ${formatTokens(fresh)}`,
-      `write ${formatTokens(write)}`,
+      ...(group.length > 1 ? [count(group.length, "个分组")] : []),
+      count(steps, "步"),
+      `提示 ${formatTokens(prompt)}`,
+      `命中 ${formatPercent(hit, 1)}`,
+      `缓存 ${formatTokens(cached)}`,
+      `全新 ${formatTokens(fresh)}`,
+      `写入 ${formatTokens(write)}`,
     ];
     columns.push({
       label: parts.join(" · "),
@@ -398,17 +398,17 @@ function activityBlock(activity: readonly ActivityPoint[]): NativeBlock | undefi
         {
           value: cached,
           tone: "success",
-          help: `${formatTokens(cached)} cached · ${formatPercent(prompt > 0 ? cached / prompt : undefined, 1)} of prompt`,
+          help: `${formatTokens(cached)} 缓存 · 占提示 ${formatPercent(prompt > 0 ? cached / prompt : undefined, 1)}`,
         },
         {
           value: fresh,
           tone: "accent",
-          help: `${formatTokens(fresh)} fresh · ${formatPercent(prompt > 0 ? fresh / prompt : undefined, 1)} of prompt`,
+          help: `${formatTokens(fresh)} 全新 · 占提示 ${formatPercent(prompt > 0 ? fresh / prompt : undefined, 1)}`,
         },
         {
           value: write,
           tone: "muted",
-          help: `${formatTokens(write)} cache writes · ${formatPercent(prompt > 0 ? write / prompt : undefined, 1)} of prompt`,
+          help: `${formatTokens(write)} 缓存写入 · 占提示 ${formatPercent(prompt > 0 ? write / prompt : undefined, 1)}`,
         },
       ],
     });
@@ -426,15 +426,15 @@ function activityBlock(activity: readonly ActivityPoint[]): NativeBlock | undefi
   ];
   return {
     kind: "chart",
-    title: "Activity",
-    caption: `${count(activity.length, "bucket")} · prompt tokens${bucket > 1 ? " · grouped" : ""}`,
-    help: "prompt tokens per time bucket, split into cached, fresh and cache-write tokens",
+    title: "活跃度",
+    caption: `${count(activity.length, "个分组")} · 提示 Token${bucket > 1 ? " · 已分组" : ""}`,
+    help: "每个时间分组的提示 Token，按缓存、全新与缓存写入拆分",
     columns,
     axis,
     legend: [
-      { label: "cached", tone: "success", help: PROMPT_LEGEND_HELP.cached },
-      { label: "fresh", tone: "accent", help: PROMPT_LEGEND_HELP.fresh },
-      { label: "write", tone: "muted", help: PROMPT_LEGEND_HELP.write },
+      { label: "缓存", tone: "success", help: PROMPT_LEGEND_HELP.cached },
+      { label: "全新", tone: "accent", help: PROMPT_LEGEND_HELP.fresh },
+      { label: "写入", tone: "muted", help: PROMPT_LEGEND_HELP.write },
     ],
   };
 }
@@ -459,56 +459,56 @@ function coverageBlock(coverage: CoverageReport): NativeBlock {
     eligibleTps === 0 ? 1 : Math.max(0, Math.min(1, 1 - coverage.missingFirstToken / eligibleTps));
   const ttftMissingShare =
     eligibleTps === 0 ? "–" : `${((coverage.missingFirstToken / eligibleTps) * 100).toFixed(1)}%`;
-  const stepsText = count(coverage.steps, "step");
+  const stepsText = count(coverage.steps, "步");
   const fields: readonly NativeTableColumn[] = [
-    { key: "item", label: "item", grow: 1.3, help: "What the row measures." },
+    { key: "item", label: "项目", grow: 1.3, help: "这一行测量的内容。" },
     {
       key: "coverage",
-      label: "coverage",
+      label: "覆盖率",
       align: "right",
       grow: 1.3,
-      help: "Share of steps in the selected range with this data recorded.",
+      help: "所选时间范围内记录了该数据的步骤占比。",
     },
     {
       key: "detail",
-      label: "detail",
+      label: "明细",
       align: "right",
       grow: 1.9,
-      help: "Counts and shares of the steps that are missing this data.",
+      help: "缺失该数据的步骤数与占比。",
     },
   ];
   const modelsRatio = ratioOf(coverage.missingModel);
-  const modelsHelp = `Known model on ${formatPercent(modelsRatio, 1)} of ${stepsText} (${formatCount(
+  const modelsHelp = `${formatPercent(modelsRatio, 1)} 的${stepsText}有已知模型（缺失 ${formatCount(
     coverage.missingModel,
-  )} steps missing). ${formatCount(coverage.models)} distinct model/variant identities.`;
+  )} 步）。共 ${formatCount(coverage.models)} 个模型/变体身份。`;
   const providersRatio = ratioOf(coverage.missingProvider);
-  const providersHelp = `Known provider on ${formatPercent(providersRatio, 1)} of ${stepsText} (${formatCount(
+  const providersHelp = `${formatPercent(providersRatio, 1)} 的${stepsText}有已知服务商（缺失 ${formatCount(
     coverage.missingProvider,
-  )} steps missing). ${formatCount(coverage.providers)} distinct providers.`;
+  )} 步）。共 ${formatCount(coverage.providers)} 个服务商。`;
   const tpsRatio = ratioOf(coverage.missingTps);
-  const tpsHelp = `Valid tokens/second timing on ${formatPercent(tpsRatio, 1)} of ${stepsText} (${formatCount(
+  const tpsHelp = `${formatPercent(tpsRatio, 1)} 的${stepsText}有有效的每秒 Token 计时（缺失 ${formatCount(
     coverage.missingTps,
-  )} steps missing): output + reasoning > 0 and a valid created → streamed window.`;
-  const ttftHelp = `First-token timing on ${formatPercent(ttftRatio, 1)} of ${formatCount(
+  )} 步）：输出 + 推理 > 0 且 created → streamed 窗口有效。`;
+  const ttftHelp = `在 ${formatCount(
     eligibleTps,
-  )} TPS-eligible steps (${formatCount(coverage.missingFirstToken)} steps missing, ${ttftMissingShare}). Steps without TPS timing are excluded.`;
+  )} 个 TPS 可用步骤中，${formatPercent(ttftRatio, 1)} 有首 Token 计时（缺失 ${formatCount(coverage.missingFirstToken)} 步，${ttftMissingShare}）。没有 TPS 计时的步骤不计入。`;
   const settledRatio = ratioOf(coverage.unsettled);
-  const finishedHelp = `Steps with a finish reason or completion time: ${formatPercent(
+  const finishedHelp = `有完成原因或完成时间的步骤：${formatPercent(
     settledRatio,
     1,
-  )} of ${stepsText} settled; ${formatCount(coverage.unsettled)} steps have no finish reason yet.`;
-  const windowHelp = `First and last recorded step in the selected range.`;
+  )} 的${stepsText}已完成；${formatCount(coverage.unsettled)} 步尚无完成原因。`;
+  const windowHelp = `所选时间范围内第一条与最后一条记录步骤。`;
   const rows: NativeTableRow[] = [
     {
       key: "models",
       cells: [
-        { text: "Models", help: modelsHelp },
+        { text: "模型", help: modelsHelp },
         coverageCell(modelsRatio, formatPercent(modelsRatio, 1), modelsHelp),
         {
           text:
             coverage.missingModel > 0
-              ? `${count(coverage.models, "model")} · ${count(coverage.missingModel, "step")} missing (${share(coverage.missingModel)})`
-              : count(coverage.models, "model"),
+              ? `${count(coverage.models, "个模型")} · ${count(coverage.missingModel, "步")} 缺失（${share(coverage.missingModel)}）`
+              : count(coverage.models, "个模型"),
           help: modelsHelp,
         },
       ],
@@ -517,13 +517,13 @@ function coverageBlock(coverage: CoverageReport): NativeBlock {
     {
       key: "providers",
       cells: [
-        { text: "Providers", help: providersHelp },
+        { text: "服务商", help: providersHelp },
         coverageCell(providersRatio, formatPercent(providersRatio, 1), providersHelp),
         {
           text:
             coverage.missingProvider > 0
-              ? `${count(coverage.providers, "provider")} · ${count(coverage.missingProvider, "step")} missing (${share(coverage.missingProvider)})`
-              : count(coverage.providers, "provider"),
+              ? `${count(coverage.providers, "个服务商")} · ${count(coverage.missingProvider, "步")} 缺失（${share(coverage.missingProvider)}）`
+              : count(coverage.providers, "个服务商"),
           help: providersHelp,
         },
       ],
@@ -532,13 +532,13 @@ function coverageBlock(coverage: CoverageReport): NativeBlock {
     {
       key: "tps",
       cells: [
-        { text: "TPS timing", help: tpsHelp },
+        { text: "TPS 计时", help: tpsHelp },
         coverageCell(tpsRatio, formatPercent(tpsRatio, 1), tpsHelp),
         {
           text:
             coverage.missingTps > 0
-              ? `${count(coverage.missingTps, "step")} missing (${share(coverage.missingTps)})`
-              : "0 steps missing",
+              ? `${count(coverage.missingTps, "步")} 缺失（${share(coverage.missingTps)}）`
+              : "0 步缺失",
           help: tpsHelp,
         },
       ],
@@ -550,8 +550,8 @@ function coverageBlock(coverage: CoverageReport): NativeBlock {
         { text: "TTFT", help: ttftHelp },
         coverageCell(ttftRatio, formatPercent(ttftRatio, 1), ttftHelp),
         {
-          text: `${formatCount(coverage.missingFirstToken)} of ${count(eligibleTps, "step")} missing${
-            eligibleTps > 0 ? ` (${ttftMissingShare})` : ""
+          text: `${formatCount(coverage.missingFirstToken)} / ${count(eligibleTps, "步")} 缺失${
+            eligibleTps > 0 ? `（${ttftMissingShare}）` : ""
           }`,
           help: ttftHelp,
         },
@@ -561,13 +561,13 @@ function coverageBlock(coverage: CoverageReport): NativeBlock {
     {
       key: "finished",
       cells: [
-        { text: "Finished", help: finishedHelp },
+        { text: "完成", help: finishedHelp },
         coverageCell(settledRatio, formatPercent(settledRatio, 1), finishedHelp),
         {
           text:
             coverage.unsettled > 0
-              ? `${count(coverage.unsettled, "step")} unsettled (${share(coverage.unsettled)})`
-              : "0 steps unsettled",
+              ? `${count(coverage.unsettled, "步")} 未完成（${share(coverage.unsettled)}）`
+              : "0 步未完成",
           help: finishedHelp,
         },
       ],
@@ -576,7 +576,7 @@ function coverageBlock(coverage: CoverageReport): NativeBlock {
     {
       key: "window",
       cells: [
-        { text: "Window", help: windowHelp },
+        { text: "窗口", help: windowHelp },
         { text: "", help: windowHelp },
         { text: "", help: windowHelp },
       ],
@@ -588,8 +588,8 @@ function coverageBlock(coverage: CoverageReport): NativeBlock {
   ];
   return {
     kind: "table",
-    title: "Data coverage",
-    help: "How complete the recorded data is for the selected range: share of steps with each field recorded.",
+    title: "数据覆盖",
+    help: "所选时间范围内记录数据的完整程度：记录了各字段的步骤占比。",
     fields,
     rows,
   };
@@ -609,7 +609,7 @@ export function overviewView(data: {
   const activity = data.activity === undefined ? undefined : activityBlock(data.activity);
   if (activity !== undefined) blocks.push(activity);
   if (data.session !== undefined && data.range !== "session") {
-    blocks.push({ kind: "heading", title: "This session" });
+    blocks.push({ kind: "heading", title: "本会话" });
     blocks.push(...scopeBlocks(data.session, "session", estimates));
   }
   if (data.session !== undefined && data.subagents !== undefined && data.subagents.length > 0) {
@@ -618,10 +618,10 @@ export function overviewView(data: {
     const listCost = data.subagents.reduce((sum, row) => sum + row.listCost, 0);
     blocks.push({
       kind: "text",
-      text: `subagents ${count(data.subagents.length, "session")} · ${count(steps, "step")} · ${formatSpend(
+      text: `子代理 ${count(data.subagents.length, "个会话")} · ${count(steps, "步")} · ${formatSpend(
         cost,
         estimates ? listCost : 0,
-      )} (their own sessions)`,
+      )}（仅子代理自身会话）`,
     });
   }
   if (data.coverage !== undefined) blocks.push(coverageBlock(data.coverage));
@@ -657,27 +657,27 @@ export function modelsView(
     const shareOf = (row: ModelUsage): number => (prompts.get(row) ?? 0) / totalPrompt;
     blocks.push({
       kind: "composition",
-      title: "Share of prompt tokens",
-      caption: `${count(rows.length, "model")} · top models`,
-      help: "Prompt tokens by model; each segment is a model's share of the total prompt.",
+      title: "提示 Token 占比",
+      caption: `${count(rows.length, "个模型")} · 前列模型`,
+      help: "各模型的提示 Token；每段是一个模型占总提示的比例。",
       segments: top.map((row, index) => ({
         value: prompts.get(row) ?? 0,
         tone: MODEL_TONES[index % MODEL_TONES.length]!,
-        help: `${modelLabel(row.modelID, row.variant)} · ${formatTokens(prompts.get(row) ?? 0)} prompt · ${formatPercent(shareOf(row), 0)}`,
+        help: `${modelLabel(row.modelID, row.variant)} · 提示 ${formatTokens(prompts.get(row) ?? 0)} · ${formatPercent(shareOf(row), 0)}`,
       })),
       legend: top.map((row, index) => ({
         label: `${modelLabel(row.modelID, row.variant)} ${formatPercent(shareOf(row), 0)}`,
         tone: MODEL_TONES[index % MODEL_TONES.length]!,
-        help: `${formatTokens(prompts.get(row) ?? 0)} prompt tokens`,
+        help: `提示 Token ${formatTokens(prompts.get(row) ?? 0)}`,
       })),
     });
   }
   const fields: readonly NativeTableColumn[] = [
-    { key: "model", label: "model", grow: 1.9, help: COLUMN_HELP.model },
-    { key: "steps", label: "steps", align: "right", grow: 0.7, help: COLUMN_HELP.steps },
+    { key: "model", label: "模型", grow: 1.9, help: COLUMN_HELP.model },
+    { key: "steps", label: "步数", align: "right", grow: 0.7, help: COLUMN_HELP.steps },
     {
       key: "prompt",
-      label: "prompt",
+      label: "提示",
       align: "right",
       grow: 0.95,
       hideBelow: 320,
@@ -685,18 +685,18 @@ export function modelsView(
     },
     {
       key: "cached",
-      label: "cached",
+      label: "缓存",
       align: "right",
       grow: 0.95,
       hideBelow: 390,
       help: COLUMN_HELP.cached,
     },
-    { key: "hit", label: "hit", align: "right", grow: 1.35, help: COLUMN_HELP.hit },
-    { key: "out", label: "out", align: "right", grow: 0.8, hideBelow: 470, help: COLUMN_HELP.out },
-    { key: "cost", label: "cost", align: "right", grow: 1, help: COLUMN_HELP.cost },
+    { key: "hit", label: "命中", align: "right", grow: 1.35, help: COLUMN_HELP.hit },
+    { key: "out", label: "输出", align: "right", grow: 0.8, hideBelow: 470, help: COLUMN_HELP.out },
+    { key: "cost", label: "成本", align: "right", grow: 1, help: COLUMN_HELP.cost },
     {
       key: "share",
-      label: "share",
+      label: "占比",
       align: "right",
       grow: 1.3,
       hideBelow: 420,
@@ -710,14 +710,16 @@ export function modelsView(
     const switches = extras?.switches?.get(key);
     const hit = cache?.hit ?? buckets.hit;
     const details: string[] = [];
-    if (cache !== undefined) details.push(`p50 hit ${formatPercent(cache.hitP50)}`);
+    if (cache !== undefined) details.push(`命中 p50 ${formatPercent(cache.hitP50)}`);
     let lost = false;
     if (switches !== undefined && switches.changes > 0) {
       const scope =
-        switches.providerChanges > 0 ? ` (${formatCount(switches.providerChanges)} provider)` : "";
-      details.push(`${count(switches.changes, "switch", "switches")}${scope}`);
+        switches.providerChanges > 0
+          ? `（其中 ${formatCount(switches.providerChanges)} 次服务商切换）`
+          : "";
+      details.push(`${count(switches.changes, "次切换")}${scope}`);
       if (switches.cacheLost > 0) {
-        details.push(`${formatTokens(switches.cacheLost)} lost on a switch`);
+        details.push(`切换时丢失 ${formatTokens(switches.cacheLost)}`);
         lost = true;
       }
     }
@@ -748,32 +750,32 @@ export function modelsView(
   });
   blocks.push({
     kind: "table",
-    title: "Models",
-    caption: `${count(rows.length, "model")} · prompt tokens, cache reuse and share`,
+    title: "模型",
+    caption: `${count(rows.length, "个模型")} · 提示 Token、缓存复用与占比`,
     fields,
     rows: tableRows,
-    ...(rows.length === 0 ? { empty: "no usage recorded for this range" } : {}),
+    ...(rows.length === 0 ? { empty: "该时间范围内没有用量记录" } : {}),
     ...(rows.length > limit
-      ? { more: `… ${count(rows.length - limit, "more model")} · narrow the range or filter` }
+      ? { more: `… 还有 ${count(rows.length - limit, "个模型")} · 缩小时间范围或添加筛选` }
       : {}),
   });
   return { title: "models", blocks };
 }
 
 const PROVIDER_FIELDS: readonly NativeTableColumn[] = [
-  { key: "provider", label: "provider", grow: 1.65, help: COLUMN_HELP.provider },
+  { key: "provider", label: "服务商", grow: 1.65, help: COLUMN_HELP.provider },
   {
     key: "models",
-    label: "models",
+    label: "模型数",
     align: "right",
     grow: 0.7,
     hideBelow: 390,
-    help: "Distinct models seen through this provider.",
+    help: "经该服务商见过的不同模型数。",
   },
-  { key: "steps", label: "steps", align: "right", grow: 0.8, help: COLUMN_HELP.steps },
+  { key: "steps", label: "步数", align: "right", grow: 0.8, help: COLUMN_HELP.steps },
   {
     key: "share",
-    label: "share",
+    label: "占比",
     align: "right",
     grow: 1.25,
     hideBelow: 330,
@@ -781,7 +783,7 @@ const PROVIDER_FIELDS: readonly NativeTableColumn[] = [
   },
   {
     key: "prompt",
-    label: "prompt",
+    label: "提示",
     align: "right",
     grow: 1,
     hideBelow: 360,
@@ -789,13 +791,13 @@ const PROVIDER_FIELDS: readonly NativeTableColumn[] = [
   },
   {
     key: "cached",
-    label: "cached",
+    label: "缓存",
     align: "right",
     grow: 1,
     hideBelow: 420,
     help: COLUMN_HELP.cached,
   },
-  { key: "hit", label: "hit", align: "right", grow: 1.3, help: COLUMN_HELP.hit },
+  { key: "hit", label: "命中", align: "right", grow: 1.3, help: COLUMN_HELP.hit },
   {
     key: "tps",
     label: "tps p50",
@@ -812,8 +814,8 @@ const PROVIDER_FIELDS: readonly NativeTableColumn[] = [
     hideBelow: 520,
     help: COLUMN_HELP.ttft,
   },
-  { key: "wall", label: "wall", align: "right", grow: 0.8, hideBelow: 560, help: COLUMN_HELP.wall },
-  { key: "cost", label: "cost", align: "right", grow: 1, help: COLUMN_HELP.cost },
+  { key: "wall", label: "耗时", align: "right", grow: 0.8, hideBelow: 560, help: COLUMN_HELP.wall },
+  { key: "cost", label: "成本", align: "right", grow: 1, help: COLUMN_HELP.cost },
 ];
 
 function providerSummaryRows(
@@ -824,7 +826,7 @@ function providerSummaryRows(
   const tableRows: NativeTableRow[] = rows.slice(0, limit).map((row, index) => ({
     key: `${row.provider ?? "unknown"}#${index}`,
     cells: [
-      textCell(row.provider ?? "– (unknown)"),
+      textCell(row.provider ?? "–（未知）"),
       textCell(formatCount(row.models.length)),
       textCell(formatCount(row.usage.steps)),
       shareTableCell(row.share),
@@ -843,7 +845,7 @@ function providerSummaryRows(
   }));
   return {
     rows: tableRows,
-    ...(rows.length > limit ? { more: `… ${count(rows.length - limit, "more provider")}` } : {}),
+    ...(rows.length > limit ? { more: `… 还有 ${count(rows.length - limit, "个服务商")}` } : {}),
   };
 }
 
@@ -858,11 +860,11 @@ export function providerSummaryView(
     blocks: [
       {
         kind: "table",
-        title: "Providers",
-        caption: `${count(rows.length, "provider")} · prompt tokens, cache reuse and latency`,
+        title: "服务商",
+        caption: `${count(rows.length, "个服务商")} · 提示 Token、缓存复用与延迟`,
         fields: PROVIDER_FIELDS,
         rows: tableRows,
-        ...(rows.length === 0 ? { empty: "no usage recorded for this range" } : {}),
+        ...(rows.length === 0 ? { empty: "该时间范围内没有用量记录" } : {}),
         ...(more !== undefined ? { more } : {}),
       },
     ],
@@ -872,11 +874,11 @@ export function providerSummaryView(
 export function agentsView(rows: readonly AgentUsage[], limit = 40, estimates = true): NativeView {
   const totalPrompt = rows.reduce((sum, row) => sum + promptOf(row.usage), 0);
   const fields: readonly NativeTableColumn[] = [
-    { key: "agent", label: "agent", grow: 1.7, help: COLUMN_HELP.agent },
-    { key: "steps", label: "steps", align: "right", grow: 0.75, help: COLUMN_HELP.steps },
+    { key: "agent", label: "代理", grow: 1.7, help: COLUMN_HELP.agent },
+    { key: "steps", label: "步数", align: "right", grow: 0.75, help: COLUMN_HELP.steps },
     {
       key: "sess",
-      label: "sess",
+      label: "会话",
       align: "right",
       grow: 0.7,
       hideBelow: 380,
@@ -884,7 +886,7 @@ export function agentsView(rows: readonly AgentUsage[], limit = 40, estimates = 
     },
     {
       key: "prompt",
-      label: "prompt",
+      label: "提示",
       align: "right",
       grow: 1,
       hideBelow: 330,
@@ -892,18 +894,25 @@ export function agentsView(rows: readonly AgentUsage[], limit = 40, estimates = 
     },
     {
       key: "cached",
-      label: "cached",
+      label: "缓存",
       align: "right",
       grow: 1,
       hideBelow: 400,
       help: COLUMN_HELP.cached,
     },
-    { key: "hit", label: "hit", align: "right", grow: 1.3, help: COLUMN_HELP.hit },
-    { key: "out", label: "out", align: "right", grow: 0.85, hideBelow: 480, help: COLUMN_HELP.out },
-    { key: "cost", label: "cost", align: "right", grow: 0.95, help: COLUMN_HELP.cost },
+    { key: "hit", label: "命中", align: "right", grow: 1.3, help: COLUMN_HELP.hit },
+    {
+      key: "out",
+      label: "输出",
+      align: "right",
+      grow: 0.85,
+      hideBelow: 480,
+      help: COLUMN_HELP.out,
+    },
+    { key: "cost", label: "成本", align: "right", grow: 0.95, help: COLUMN_HELP.cost },
     {
       key: "share",
-      label: "share",
+      label: "占比",
       align: "right",
       grow: 1.3,
       hideBelow: 400,
@@ -932,13 +941,13 @@ export function agentsView(rows: readonly AgentUsage[], limit = 40, estimates = 
     blocks: [
       {
         kind: "table",
-        title: "Agents",
-        caption: `${count(rows.length, "agent")} · share of prompt tokens`,
+        title: "代理",
+        caption: `${count(rows.length, "个代理")} · 提示 Token 占比`,
         fields,
         rows: tableRows,
-        ...(rows.length === 0 ? { empty: "no usage recorded for this range" } : {}),
+        ...(rows.length === 0 ? { empty: "该时间范围内没有用量记录" } : {}),
         ...(rows.length > limit
-          ? { more: `… ${count(rows.length - limit, "more agent")} · narrow the range` }
+          ? { more: `… 还有 ${count(rows.length - limit, "个代理")} · 缩小时间范围` }
           : {}),
       },
     ],
@@ -962,99 +971,99 @@ export function tokensView(data: {
 }): NativeView {
   const metrics: NativeMetric[] = [
     {
-      label: "tokens",
+      label: "Token",
       text: formatTokens(data.tokens),
       value: data.tokens,
-      help: "Billed tokens: prompt + output (with reasoning) over the range.",
+      help: "计费 Token：范围内的提示 + 输出（含推理）。",
     },
     {
-      label: "steps",
+      label: "步数",
       text: formatCount(data.steps),
       value: data.steps,
-      help: "Steps recorded in this range.",
+      help: "该时间范围内记录的步骤数。",
     },
     {
-      label: "conversations",
+      label: "会话数",
       text: formatCount(data.conversations),
       value: data.conversations,
-      help: "Conversation roots in this range.",
+      help: "该时间范围内的会话根数。",
     },
     {
-      label: "sub-agents",
+      label: "子代理",
       text: formatCount(data.subagents),
       value: data.subagents,
-      help: "Sub-agent sessions in this range.",
+      help: "该时间范围内的子代理会话数。",
     },
     {
-      label: "cache hit",
+      label: "缓存命中",
       text: formatPercent(data.cacheHit, 0),
       value: data.cacheHit,
-      help: "cached / prompt, weighted over the range.",
+      help: "缓存 / 提示，按该范围加权。",
     },
     {
-      label: "last 5h tokens",
+      label: "近 5 小时 Token",
       text: formatTokens(data.burn.tokens),
       value: data.burn.tokens,
-      help: `last 5 hours · ${formatTokens(data.burn.tokens)} tokens`,
+      help: `近 5 小时 · ${formatTokens(data.burn.tokens)} Token`,
     },
     {
-      label: "burn rate",
-      text: `${formatTokens(data.burn.perHour)}/hour`,
+      label: "消耗速度",
+      text: `${formatTokens(data.burn.perHour)}/小时`,
       value: data.burn.perHour,
-      help: "tokens per hour over the last 5 hours",
+      help: "近 5 小时的每小时 Token 数",
     },
     {
-      label: "context mean",
+      label: "上下文均值",
       text: formatTokens(data.context.meanContext),
       value: data.context.meanContext,
-      help: "Mean prompt size per step in the range.",
+      help: "范围内每步提示大小的均值。",
     },
     {
-      label: "context max",
+      label: "上下文峰值",
       text: formatTokens(data.context.maxContext),
       value: data.context.maxContext,
-      help: "Largest prompt recorded in a step in the range.",
+      help: "范围内单步记录到的最大提示。",
     },
     {
-      label: "over 300k",
-      text: `${formatCount(data.context.stepsOver300k)} steps`,
+      label: "超过 300k",
+      text: `${formatCount(data.context.stepsOver300k)} 步`,
       value: data.context.stepsOver300k,
-      help: `of ${formatCount(data.context.steps)} steps in the range`,
+      help: `范围内共 ${formatCount(data.context.steps)} 步`,
     },
   ];
   const blocks: NativeBlock[] = [
     {
       kind: "metrics",
-      title: "Tokens",
+      title: "Token",
       metrics,
-      help: "Token totals, cache reuse, burn and context size in this range.",
+      help: "该范围内的 Token 总量、缓存复用、消耗速度与上下文大小。",
     },
     { kind: "slot", slot: "fixedContext" },
   ];
 
   const maxMedian = Math.max(0, ...data.start.map((row) => row.median));
   const startFields: readonly NativeTableColumn[] = [
-    { key: "agent", label: "agent", grow: 1.8, help: COLUMN_HELP.agent },
+    { key: "agent", label: "代理", grow: 1.8, help: COLUMN_HELP.agent },
     {
       key: "median",
-      label: "median tokens",
+      label: "Token 中位数",
       align: "right",
       grow: 1.8,
-      help: "Median prompt tokens of the first step of a new session, before your message.",
+      help: "新会话第一步（在你的消息之前）提示 Token 的中位数。",
     },
     {
       key: "samples",
-      label: "new sessions",
+      label: "新会话数",
       align: "right",
       grow: 1.1,
       hideBelow: 300,
-      help: "New sessions sampled for this agent.",
+      help: "为该代理采样的新会话数。",
     },
   ];
   blocks.push({
     kind: "table",
-    title: "Cost to start a session",
-    caption: "median first-request tokens per agent",
+    title: "会话启动成本",
+    caption: "各代理首个请求 Token 的中位数",
     fields: startFields,
     rows: data.start.map((row) => ({
       key: row.agent,
@@ -1072,21 +1081,21 @@ export function tokensView(data: {
         textCell(formatCount(row.samples)),
       ],
     })),
-    ...(data.start.length === 0 ? { empty: "no session started in this period" } : {}),
+    ...(data.start.length === 0 ? { empty: "本期间没有新启动的会话" } : {}),
   });
 
   blocks.push({
     kind: "rows",
-    title: "What to do",
-    caption: "open a recommendation to see the affected items and the exact threshold",
+    title: "改进建议",
+    caption: "打开一条建议，可查看受影响的条目与具体阈值",
     items: data.recommendations.map((row, index) => ({
       key: row.rule,
       title: `${index + 1}. ${row.figure}`,
-      subtitle: `${row.advice}${row.setting === undefined ? "" : ` · setting ${row.setting}`}`,
+      subtitle: `${row.advice}${row.setting === undefined ? "" : ` · 设置项 ${row.setting}`}`,
       help: row.advice,
       row: { kind: "recommendation", value: row.rule },
     })),
-    ...(data.recommendations.length === 0 ? { empty: "nothing stands out in this range" } : {}),
+    ...(data.recommendations.length === 0 ? { empty: "该时间范围内没有明显问题" } : {}),
   });
   return { title: "tokens", blocks };
 }
@@ -1128,15 +1137,13 @@ export function cacheChartBlocks(
     const span = group.length > 1 ? `#${start + 1}–#${start + group.length}` : `#${start + 1}`;
     const parts = [
       span,
-      ...(group.length > 1 ? [`${count(group.length, "step")}`] : []),
-      `${formatPercent(hit, 1)} hit`,
-      `${formatTokens(prompt)} prompt`,
-      `cached ${formatTokens(cached)}`,
-      `fresh ${formatTokens(fresh)}`,
-      `write ${formatTokens(write)}`,
-      ...(lossesInGroup > 0
-        ? [`⚠ ${lossesInGroup} ${lossesInGroup === 1 ? "cache loss" : "cache losses"}`]
-        : []),
+      ...(group.length > 1 ? [`${count(group.length, "步")}`] : []),
+      `命中 ${formatPercent(hit, 1)}`,
+      `提示 ${formatTokens(prompt)}`,
+      `缓存 ${formatTokens(cached)}`,
+      `全新 ${formatTokens(fresh)}`,
+      `写入 ${formatTokens(write)}`,
+      ...(lossesInGroup > 0 ? [`⚠ ${lossesInGroup} 次缓存丢失`] : []),
     ];
     columns.push({
       label: parts.join(" · "),
@@ -1155,25 +1162,23 @@ export function cacheChartBlocks(
   return [
     {
       kind: "chart",
-      title: options?.title ?? "Cache hit rate",
-      caption: `per step${bucket > 1 ? ` · ${bucket} steps/column` : ""}${
-        options?.summaryHit !== undefined
-          ? ` · ${formatPercent(options.summaryHit, 1)} overall`
-          : ""
+      title: options?.title ?? "缓存命中率",
+      caption: `每步${bucket > 1 ? ` · 每列 ${bucket} 步` : ""}${
+        options?.summaryHit !== undefined ? ` · 整体 ${formatPercent(options.summaryHit, 1)}` : ""
       }`,
-      help: "Cached share of prompt tokens per step (token-weighted when steps are grouped).",
+      help: "每步提示 Token 中的缓存占比（分组时按 Token 加权）。",
       columns,
       max: 100,
       axis,
       legend: [
         {
-          label: "hit rate",
+          label: "命中率",
           tone: "accent",
-          help: "cached / prompt tokens for each step or step group",
+          help: "每步或每步组的缓存 / 提示 Token",
         },
         ...(losses > 0 ? [lossLegend()] : []),
       ],
-      ...(losses > 0 ? { lossCount: losses, lossLabel: losses === 1 ? "miss" : "misses" } : {}),
+      ...(losses > 0 ? { lossCount: losses, lossLabel: "次未命中" } : {}),
     },
   ];
 }
@@ -1194,36 +1199,36 @@ export function cacheView(data: {
       {
         value: summary.cached,
         tone: "success" as NativeTone,
-        help: `${formatTokens(summary.cached)} cached · ${formatPercent(summary.prompt > 0 ? summary.cached / summary.prompt : undefined, 1)} of prompt`,
+        help: `${formatTokens(summary.cached)} 缓存 · 占提示 ${formatPercent(summary.prompt > 0 ? summary.cached / summary.prompt : undefined, 1)}`,
       },
       {
         value: fresh,
         tone: "accent" as NativeTone,
-        help: `${formatTokens(fresh)} fresh · ${formatPercent(summary.prompt > 0 ? fresh / summary.prompt : undefined, 1)} of prompt`,
+        help: `${formatTokens(fresh)} 全新 · 占提示 ${formatPercent(summary.prompt > 0 ? fresh / summary.prompt : undefined, 1)}`,
       },
       {
         value: summary.cacheWrite,
         tone: "muted" as NativeTone,
-        help: `${formatTokens(summary.cacheWrite)} cache writes · ${formatPercent(summary.prompt > 0 ? summary.cacheWrite / summary.prompt : undefined, 1)} of prompt`,
+        help: `${formatTokens(summary.cacheWrite)} 缓存写入 · 占提示 ${formatPercent(summary.prompt > 0 ? summary.cacheWrite / summary.prompt : undefined, 1)}`,
       },
     ].filter((segment) => segment.value > 0);
     blocks.push({
       kind: "composition",
-      title: "Cache",
+      title: "缓存",
       ratio: summary.hit,
-      ratioText: `${formatPercent(summary.hit, 1)} cache hit`,
+      ratioText: `缓存命中 ${formatPercent(summary.hit, 1)}`,
       ratioTone: hitViewTone(summary.hit),
-      help: "Cached, fresh and cache-write prompt tokens in this range.",
+      help: "该范围内的缓存、全新与缓存写入提示 Token。",
       segments,
       legend: [
         {
-          label: `cached ${formatTokens(summary.cached)}`,
+          label: `缓存 ${formatTokens(summary.cached)}`,
           tone: "success",
           help: PROMPT_LEGEND_HELP.cached,
         },
-        { label: `fresh ${formatTokens(fresh)}`, tone: "accent", help: PROMPT_LEGEND_HELP.fresh },
+        { label: `全新 ${formatTokens(fresh)}`, tone: "accent", help: PROMPT_LEGEND_HELP.fresh },
         {
-          label: `write ${formatTokens(summary.cacheWrite)}`,
+          label: `写入 ${formatTokens(summary.cacheWrite)}`,
           tone: "muted",
           help: PROMPT_LEGEND_HELP.write,
         },
@@ -1231,24 +1236,24 @@ export function cacheView(data: {
     });
     const metrics: NativeMetric[] = [
       {
-        label: "prompt",
+        label: "提示",
         text: formatTokens(summary.prompt),
         value: summary.prompt,
-        help: "everything the provider saw: cached + fresh + writes",
+        help: "服务商看到的全部内容：缓存 + 全新 + 写入",
       },
       {
-        label: "steps",
+        label: "步数",
         text: formatCount(summary.steps),
         value: summary.steps,
-        help: "steps recorded in this range",
+        help: "该时间范围内记录的步骤数",
       },
     ];
     if (summary.hitP50 !== undefined) {
       metrics.push({
-        label: "hit p50",
+        label: "命中 p50",
         text: formatPercent(summary.hitP50),
         value: summary.hitP50,
-        help: "median of the per-step cache hit rate: spots a split pattern",
+        help: "每步缓存命中率的中位数：可发现分裂模式",
       });
     }
     blocks.push({ kind: "metrics", metrics });
@@ -1261,30 +1266,30 @@ export function cacheView(data: {
   const reasonFields: readonly NativeTableColumn[] = [
     {
       key: "reason",
-      label: "reason",
+      label: "原因",
       grow: 1.25,
-      help: "Why the provider dropped cached prompt tokens.",
+      help: "服务商丢弃缓存提示 Token 的原因。",
     },
     {
       key: "events",
-      label: "events",
+      label: "事件数",
       align: "right",
       grow: 0.8,
-      help: "Number of cache-loss events.",
+      help: "缓存丢失事件的次数。",
     },
     {
       key: "tokens",
-      label: "tokens",
+      label: "Token",
       align: "right",
       grow: 1.05,
-      help: "Prompt tokens that stopped being cached.",
+      help: "不再被缓存的提示 Token。",
     },
     {
       key: "share",
-      label: "share",
+      label: "占比",
       align: "right",
       grow: 1.5,
-      help: "Share of all lost cache tokens.",
+      help: "占全部丢失缓存 Token 的比例。",
     },
   ];
   const reasonRows: NativeTableRow[] = [];
@@ -1314,21 +1319,21 @@ export function cacheView(data: {
   }
   blocks.push({
     kind: "table",
-    title: "Reuse losses",
-    caption: `${count(data.drops.length, "event")} · ${formatTokens(total)} tokens`,
-    help: "Cache-loss events grouped by cause; tokens are prompt tokens that stopped being cached.",
+    title: "复用丢失",
+    caption: `${count(data.drops.length, "次事件")} · ${formatTokens(total)} Token`,
+    help: "按原因分组的缓存丢失事件；Token 是不再被缓存的提示 Token。",
     ...(data.drops.length > 0 ? { badge: LOSS_BADGE, badgeTone: "warning" as NativeTone } : {}),
     fields: reasonFields,
     rows: reasonRows,
-    ...(data.drops.length === 0 ? { empty: "none: prompt cache held through every gap" } : {}),
+    ...(data.drops.length === 0 ? { empty: "无：整个空闲间隔内提示缓存都命中" } : {}),
   });
 
   if (data.models !== undefined && data.models.length > 0) {
     const reuseFields: readonly NativeTableColumn[] = [
-      { key: "model", label: "model", grow: 1.8, help: COLUMN_HELP.model },
+      { key: "model", label: "模型", grow: 1.8, help: COLUMN_HELP.model },
       {
         key: "steps",
-        label: "steps",
+        label: "步数",
         align: "right",
         grow: 0.7,
         hideBelow: 360,
@@ -1336,7 +1341,7 @@ export function cacheView(data: {
       },
       {
         key: "prompt",
-        label: "prompt",
+        label: "提示",
         align: "right",
         grow: 1,
         hideBelow: 340,
@@ -1344,7 +1349,7 @@ export function cacheView(data: {
       },
       {
         key: "cached",
-        label: "cached",
+        label: "缓存",
         align: "right",
         grow: 1,
         hideBelow: 400,
@@ -1352,16 +1357,16 @@ export function cacheView(data: {
       },
       {
         key: "write",
-        label: "write",
+        label: "写入",
         align: "right",
         grow: 0.8,
         hideBelow: 470,
         help: COLUMN_HELP.write,
       },
-      { key: "hit", label: "hit", align: "right", grow: 1.35, help: COLUMN_HELP.hit },
+      { key: "hit", label: "命中", align: "right", grow: 1.35, help: COLUMN_HELP.hit },
       {
         key: "hitP50",
-        label: "hit p50",
+        label: "命中 p50",
         align: "right",
         grow: 1,
         hideBelow: 520,
@@ -1370,8 +1375,8 @@ export function cacheView(data: {
     ];
     blocks.push({
       kind: "table",
-      title: "Reuse by model",
-      caption: `${count(data.models.length, "model")} · prompt tokens and cache reuse`,
+      title: "按模型复用",
+      caption: `${count(data.models.length, "个模型")} · 提示 Token 与缓存复用`,
       fields: reuseFields,
       rows: data.models.slice(0, 10).map((row) => ({
         key: modelKey(row.usage.modelID, row.usage.variant),
@@ -1396,45 +1401,45 @@ export function cacheView(data: {
   if (data.gap !== undefined && data.gap.samples > 0) {
     const buckets = data.gap.buckets.filter((bucket) => bucket.samples > 0);
     const gapFields: readonly NativeTableColumn[] = [
-      { key: "gap", label: "gap", grow: 1.3, help: "Idle gap between consecutive steps." },
+      { key: "gap", label: "间隔", grow: 1.3, help: "相邻步骤之间的空闲间隔。" },
       {
         key: "pairs",
-        label: "pairs",
+        label: "样本对",
         align: "right",
         grow: 0.8,
         hideBelow: 320,
-        help: "Step pairs observed in this gap bucket.",
+        help: "该间隔分桶中观测到的步骤对。",
       },
       {
         key: "kept",
-        label: "kept",
+        label: "保留",
         align: "right",
         grow: 1.5,
-        help: "Reuse still hit after the idle gap.",
+        help: "空闲间隔后缓存复用仍然命中的比例。",
       },
       {
         key: "drops",
-        label: "drops",
+        label: "丢失",
         align: "right",
         grow: 0.75,
         hideBelow: 420,
-        help: "Pairs where cached prompt tokens were lost.",
+        help: "缓存提示 Token 丢失的步骤对数。",
       },
       {
         key: "lost",
-        label: "lost",
+        label: "丢失量",
         align: "right",
         grow: 0.95,
         hideBelow: 480,
-        help: "Prompt tokens lost in this gap bucket.",
+        help: "该间隔分桶中丢失的提示 Token。",
       },
     ];
     const anyDrops =
       buckets.some((bucket) => bucket.drops > 0) || data.gap.providers.some((row) => row.drops > 0);
     blocks.push({
       kind: "table",
-      title: "Cache survival against idle time",
-      caption: "kept = reuse still hit after the idle gap",
+      title: "缓存随空闲时间的存活",
+      caption: "保留 = 空闲间隔后缓存复用仍命中",
       ...(anyDrops ? { badge: LOSS_BADGE, badgeTone: "warning" as NativeTone } : {}),
       fields: gapFields,
       rows: buckets.map((bucket) => ({
@@ -1450,33 +1455,33 @@ export function cacheView(data: {
     });
     if (data.gap.providers.length > 1) {
       const providerFields: readonly NativeTableColumn[] = [
-        { key: "provider", label: "provider", grow: 1.6, help: COLUMN_HELP.provider },
+        { key: "provider", label: "服务商", grow: 1.6, help: COLUMN_HELP.provider },
         {
           key: "pairs",
-          label: "pairs",
+          label: "样本对",
           align: "right",
           grow: 0.8,
-          help: "Step pairs observed for this provider.",
+          help: "该服务商观测到的步骤对。",
         },
         {
           key: "kept",
-          label: "kept",
+          label: "保留",
           align: "right",
           grow: 1.5,
-          help: "Reuse still hit after the idle gap.",
+          help: "空闲间隔后缓存复用仍然命中的比例。",
         },
         {
           key: "lost",
-          label: "lost",
+          label: "丢失量",
           align: "right",
           grow: 0.95,
           hideBelow: 400,
-          help: "Prompt tokens lost after idle gaps.",
+          help: "空闲间隔后丢失的提示 Token。",
         },
       ];
       blocks.push({
         kind: "table",
-        title: "Reuse kept, by provider",
+        title: "各服务商的复用保留",
         ...(data.gap.providers.some((row) => row.drops > 0)
           ? { badge: LOSS_BADGE, badgeTone: "warning" as NativeTone }
           : {}),
@@ -1495,34 +1500,34 @@ export function cacheView(data: {
   }
 
   const ttlFields: readonly NativeTableColumn[] = [
-    { key: "model", label: "model", grow: 1.8, help: COLUMN_HELP.model },
+    { key: "model", label: "模型", grow: 1.8, help: COLUMN_HELP.model },
     {
       key: "hits",
-      label: "hits up to",
+      label: "命中上限",
       align: "right",
       grow: 1.1,
-      help: "Longest idle gap after which reuse still hit.",
+      help: "复用仍命中的最长空闲间隔。",
     },
     {
       key: "drops",
-      label: "drops from",
+      label: "丢失起点",
       align: "right",
       grow: 1.1,
-      help: "Shortest idle gap after which reuse dropped.",
+      help: "复用开始丢失的最短空闲间隔。",
     },
     {
       key: "samples",
-      label: "samples",
+      label: "样本数",
       align: "right",
       grow: 0.8,
       hideBelow: 360,
-      help: "Comparable step pairs behind these bounds.",
+      help: "这些边界背后的可比步骤对数。",
     },
   ];
   blocks.push({
     kind: "table",
-    title: "Observed cache TTL bounds",
-    help: "Observed idle-time bounds for cache survival: hits up to the longest hit gap and drops from the shortest drop gap.",
+    title: "观测到的缓存 TTL 边界",
+    help: "观测到的缓存存活空闲时间边界：命中上限为最长命中间隔，丢失起点为最短丢失间隔。",
     fields: ttlFields,
     rows: data.evidence.slice(0, 10).map((row, index) => ({
       key: `${row.providerID}/${row.modelID}#${index}`,
@@ -1533,45 +1538,45 @@ export function cacheView(data: {
         textCell(formatCount(row.samples)),
       ],
     })),
-    ...(data.evidence.length === 0 ? { empty: "no comparable step pairs yet" } : {}),
+    ...(data.evidence.length === 0 ? { empty: "暂无可比较的步骤对" } : {}),
   });
 
   if (data.drops.length > 0) {
     const lossFields: readonly NativeTableColumn[] = [
-      { key: "when", label: "when", grow: 0.9, help: "Time of the cache-loss event." },
+      { key: "when", label: "时间", grow: 0.9, help: "缓存丢失事件的时间。" },
       {
         key: "model",
-        label: "provider/model",
+        label: "服务商/模型",
         grow: 1.8,
-        help: "Provider and model of the step that lost cached prompt tokens.",
+        help: "丢失缓存提示 Token 的步骤所属的服务商与模型。",
       },
       {
         key: "tokens",
-        label: "tokens",
+        label: "Token",
         align: "right",
         grow: 0.95,
-        help: "Prompt tokens that stopped being cached.",
+        help: "不再被缓存的提示 Token。",
       },
       {
         key: "idle",
-        label: "idle",
+        label: "空闲",
         align: "right",
         grow: 0.85,
         hideBelow: 420,
-        help: "Idle gap since the previous step.",
+        help: "距上一步的空闲间隔。",
       },
       {
         key: "reason",
-        label: "reason",
+        label: "原因",
         align: "right",
         grow: 1.3,
-        help: "Why the cache was lost: expired, compaction or unknown.",
+        help: "缓存丢失的原因：过期、压缩或未知。",
       },
     ];
     blocks.push({
       kind: "table",
-      title: "Recent losses",
-      help: "Most recent cache-loss events with tokens lost and idle gap.",
+      title: "最近丢失",
+      help: "最近的缓存丢失事件，含丢失 Token 与空闲间隔。",
       badge: LOSS_BADGE,
       badgeTone: "warning",
       fields: lossFields,
@@ -1671,14 +1676,14 @@ export function periodsView(
       const range = group.length > 1 ? `${first} – ${last}` : first;
       const parts = [
         range,
-        ...(group.length > 1 ? [count(group.length, "period")] : []),
-        count(steps, "step"),
-        ...(sessions > 0 ? [count(sessions, "session")] : []),
-        `${formatTokens(prompt)} prompt`,
-        `${formatPercent(hit, 1)} hit`,
-        `cached ${formatTokens(cached)}`,
-        `fresh ${formatTokens(fresh)}`,
-        `write ${formatTokens(write)}`,
+        ...(group.length > 1 ? [count(group.length, "个周期")] : []),
+        count(steps, "步"),
+        ...(sessions > 0 ? [count(sessions, "个会话")] : []),
+        `提示 ${formatTokens(prompt)}`,
+        `命中 ${formatPercent(hit, 1)}`,
+        `缓存 ${formatTokens(cached)}`,
+        `全新 ${formatTokens(fresh)}`,
+        `写入 ${formatTokens(write)}`,
         spendText({ cost, listCost }, estimates),
       ];
       columns.push({
@@ -1687,17 +1692,17 @@ export function periodsView(
           {
             value: cached,
             tone: "success",
-            help: `${formatTokens(cached)} cached · ${formatPercent(prompt > 0 ? cached / prompt : undefined, 1)} of prompt`,
+            help: `${formatTokens(cached)} 缓存 · 占提示 ${formatPercent(prompt > 0 ? cached / prompt : undefined, 1)}`,
           },
           {
             value: fresh,
             tone: "accent",
-            help: `${formatTokens(fresh)} fresh · ${formatPercent(prompt > 0 ? fresh / prompt : undefined, 1)} of prompt`,
+            help: `${formatTokens(fresh)} 全新 · 占提示 ${formatPercent(prompt > 0 ? fresh / prompt : undefined, 1)}`,
           },
           {
             value: write,
             tone: "muted",
-            help: `${formatTokens(write)} cache writes · ${formatPercent(prompt > 0 ? write / prompt : undefined, 1)} of prompt`,
+            help: `${formatTokens(write)} 缓存写入 · 占提示 ${formatPercent(prompt > 0 ? write / prompt : undefined, 1)}`,
           },
         ],
       });
@@ -1706,9 +1711,9 @@ export function periodsView(
     const middleColumn = Math.floor(columns.length / 2);
     blocks.push({
       kind: "chart",
-      title: "Tokens per period",
-      caption: `cached / fresh / write${bucket > 1 ? ` · ${bucket} periods/column` : ""}`,
-      help: "Prompt tokens per period, split into cached, fresh and cache-write tokens.",
+      title: "每周期 Token",
+      caption: `缓存 / 全新 / 写入${bucket > 1 ? ` · 每列 ${bucket} 个周期` : ""}`,
+      help: "每个周期的提示 Token，按缓存、全新与缓存写入拆分。",
       columns,
       axis: [
         { index: 0, text: ordered[0]!.label },
@@ -1716,76 +1721,76 @@ export function periodsView(
         { index: columns.length - 1, text: ordered[ordered.length - 1]!.label },
       ],
       legend: [
-        { label: "cached", tone: "success", help: PROMPT_LEGEND_HELP.cached },
-        { label: "fresh", tone: "accent", help: PROMPT_LEGEND_HELP.fresh },
-        { label: "write", tone: "muted", help: PROMPT_LEGEND_HELP.write },
+        { label: "缓存", tone: "success", help: PROMPT_LEGEND_HELP.cached },
+        { label: "全新", tone: "accent", help: PROMPT_LEGEND_HELP.fresh },
+        { label: "写入", tone: "muted", help: PROMPT_LEGEND_HELP.write },
       ],
     });
   }
   const share = (prompt: number): number | undefined =>
     overall.prompt > 0 ? prompt / overall.prompt : undefined;
   const periodFields: readonly NativeTableColumn[] = [
-    { key: "period", label: "period", grow: 1.4, help: "Calendar period in the selected range." },
+    { key: "period", label: "周期", grow: 1.4, help: "所选时间范围内的日历周期。" },
     {
       key: "steps",
-      label: "steps",
+      label: "步数",
       align: "right",
       grow: 0.75,
-      help: "Steps recorded in the period.",
+      help: "该周期内记录的步骤数。",
     },
     {
       key: "sessions",
-      label: "sess",
+      label: "会话",
       align: "right",
       grow: 0.7,
       hideBelow: 480,
-      help: "Sessions with a step in the period.",
+      help: "该周期内有步骤的会话数。",
     },
     {
       key: "prompt",
-      label: "prompt",
+      label: "提示",
       align: "right",
       grow: 0.95,
       hideBelow: 320,
-      help: "Everything the provider saw: cached + fresh + writes.",
+      help: "服务商看到的全部内容：缓存 + 全新 + 写入。",
     },
     {
       key: "cached",
-      label: "cached",
+      label: "缓存",
       align: "right",
       grow: 0.95,
       hideBelow: 380,
-      help: "Prompt tokens read from the provider prompt cache.",
+      help: "从服务商提示词缓存读取的提示 Token。",
     },
     {
       key: "hit",
-      label: "hit",
+      label: "命中",
       align: "right",
       grow: 1.3,
-      help: "cached / prompt, weighted over the period.",
+      help: "缓存 / 提示，按该周期加权。",
     },
     {
       key: "out",
-      label: "out",
+      label: "输出",
       align: "right",
       grow: 0.85,
       hideBelow: 460,
-      help: "Everything generated: visible output + reasoning.",
+      help: "生成的全部内容：可见输出 + 推理。",
     },
     {
       key: "cost",
-      label: "cost",
+      label: "成本",
       align: "right",
       grow: 0.95,
-      help: "Money, not tokens: a turn sums every step; $0 is left out.",
+      help: "是钱不是 Token：回合累计每一步；$0 不显示。",
     },
     {
       key: "share",
-      label: "share",
+      label: "占比",
       align: "right",
       grow: 1.25,
       hideBelow: 420,
-      help: "Share of prompt tokens in the range.",
+      help: "占该时间范围提示 Token 的比例。",
     },
   ];
   const rowFor = (
@@ -1829,7 +1834,7 @@ export function periodsView(
     tableRows.push(
       rowFor(
         "total",
-        "Total",
+        "合计",
         totals.steps,
         totalSessions ?? totals.sessions,
         overall,
@@ -1841,12 +1846,12 @@ export function periodsView(
   }
   blocks.push({
     kind: "table",
-    title: "Periods",
-    caption: `${granularityLabel(granularity)} · ${count(rows.length, "period")} · ${count(totals.steps, "step")} · hit ${formatPercent(overall.hit)}`,
+    title: "周期",
+    caption: `${granularityLabel(granularity)} · ${count(rows.length, "个周期")} · ${count(totals.steps, "步")} · 命中 ${formatPercent(overall.hit)}`,
     fields: periodFields,
     rows: tableRows,
-    ...(rows.length === 0 ? { empty: "no usage recorded for this range" } : {}),
-    ...(rows.length > limit ? { more: `… ${count(rows.length - limit, "more period")}` } : {}),
+    ...(rows.length === 0 ? { empty: "该时间范围内没有用量记录" } : {}),
+    ...(rows.length > limit ? { more: `… 还有 ${count(rows.length - limit, "个周期")}` } : {}),
   });
   return { title: "periods", blocks };
 }
@@ -1860,28 +1865,28 @@ export function latencyView(
   groups?: readonly LatencyGroupRow[] | undefined,
   limit = 12,
   estimates = true,
-  groupTitle = "By group",
+  groupTitle = "按分组",
 ): NativeView {
   const timeMax = Math.max(report.wall.p99 ?? 0, report.stream.p99 ?? 0, report.ttft.p99 ?? 0, 0);
   const rateMax = Math.max(report.tps.p99 ?? 0, report.requestTps.p99 ?? 0, 0);
   const metricFields: readonly NativeTableColumn[] = [
-    { key: "metric", label: "metric", grow: 1.1, help: "Latency or throughput metric." },
+    { key: "metric", label: "指标", grow: 1.1, help: "延迟或吞吐指标。" },
     {
       key: "range",
       label: "p50 → p90 → p99",
       grow: 1.5,
-      help: "Distribution bar: dark = p50 → p90, light tail = p90 → p99.",
+      help: "分布条：深色 = p50 → p90，浅色尾部 = p90 → p99。",
     },
-    { key: "p50", label: "p50", align: "right", grow: 0.9, help: "Median (50th percentile)." },
-    { key: "p90", label: "p90", align: "right", grow: 0.9, help: "90th percentile." },
-    { key: "p99", label: "p99", align: "right", grow: 0.9, help: "99th percentile." },
+    { key: "p50", label: "p50", align: "right", grow: 0.9, help: "中位数（第 50 百分位）。" },
+    { key: "p90", label: "p90", align: "right", grow: 0.9, help: "第 90 百分位。" },
+    { key: "p99", label: "p99", align: "right", grow: 0.9, help: "第 99 百分位。" },
     {
       key: "n",
       label: "n",
       align: "right",
       grow: 0.7,
       hideBelow: 300,
-      help: "Number of steps behind the percentiles.",
+      help: "这些百分位背后的步骤数。",
     },
   ];
   const metricRow = (
@@ -1895,7 +1900,7 @@ export function latencyView(
   ): NativeTableRow => {
     const bandHelp = `p50 ${format(stats.p50)} · p90 ${format(stats.p90)} · p99 ${format(stats.p99)} · n ${formatCount(
       stats.count,
-    )} · bar = p50→p90 · tail = p90→p99`;
+    )} · 条 = p50→p90 · 尾 = p90→p99`;
     return {
       key,
       cells: [
@@ -1914,23 +1919,15 @@ export function latencyView(
     };
   };
   const metricRows: NativeTableRow[] = [
-    metricRow(
-      "wall",
-      "wall",
-      report.wall,
-      formatMs,
-      timeMax,
-      "accent",
-      "Request dispatch → completed step.",
-    ),
+    metricRow("wall", "耗时", report.wall, formatMs, timeMax, "accent", "请求发出 → 步骤完成。"),
     metricRow(
       "stream",
-      "stream",
+      "流式",
       report.stream,
       formatMs,
       timeMax,
       "accent",
-      "Request dispatch → last streamed chunk.",
+      "请求发出 → 最后一个流式分块。",
     ),
     metricRow(
       "ttft",
@@ -1939,7 +1936,7 @@ export function latencyView(
       formatMs,
       timeMax,
       "accent",
-      "Request dispatch → first streamed token.",
+      "请求发出 → 首个流式 Token。",
     ),
     metricRow(
       "tps",
@@ -1948,7 +1945,7 @@ export function latencyView(
       formatTps,
       rateMax,
       "success",
-      "Output + reasoning tokens / first token → last chunk (OpenCode).",
+      "输出 + 推理 Token / 首 Token → 最后分块（OpenCode 口径）。",
     ),
     metricRow(
       "rtps",
@@ -1957,62 +1954,61 @@ export function latencyView(
       formatTps,
       rateMax,
       "success",
-      "Output + reasoning tokens / request → last chunk (includes TTFT).",
+      "输出 + 推理 Token / 请求 → 最后分块（含 TTFT）。",
     ),
   ];
   const blocks: NativeBlock[] = [
     {
       kind: "table",
-      title: "Latency",
+      title: "延迟",
       caption: "p50 / p90 / p99",
-      help: "Latency and throughput percentiles over completed steps in the selected range.",
+      help: "所选时间范围内已完成步骤的延迟与吞吐百分位。",
       fields: metricFields,
       rows: metricRows,
     },
-    { kind: "text", text: "wall = request to completed · stream = request to last chunk" },
+    { kind: "text", text: "耗时 = 请求到步骤完成 · 流式 = 请求到最后分块" },
     {
       kind: "text",
-      text: "ttft = request to first token · tps = first token to last chunk · rtps = request to last chunk",
+      text: "ttft = 请求到首个 Token · tps = 首 Token 到最后分块 · rtps = 请求到最后分块",
     },
-    { kind: "text", text: "bar = p50 → p90 · tail = p90 → p99" },
+    { kind: "text", text: "条 = p50 → p90 · 尾 = p90 → p99" },
   ];
-  if (report.wall.count === 0)
-    blocks.push({ kind: "text", text: "no completed steps for this range" });
+  if (report.wall.count === 0) blocks.push({ kind: "text", text: "该时间范围内没有已完成的步骤" });
 
   if (groups !== undefined && groups.length > 0) {
     const maxWall = Math.max(0, ...groups.map((row) => row.wall.p99 ?? 0));
     const groupFields: readonly NativeTableColumn[] = [
-      { key: "group", label: "group", grow: 1.6, help: "Model, provider or agent group." },
-      { key: "n", label: "n", align: "right", grow: 0.65, help: "Number of steps in the group." },
+      { key: "group", label: "分组", grow: 1.6, help: "模型、服务商或代理分组。" },
+      { key: "n", label: "n", align: "right", grow: 0.65, help: "该分组的步骤数。" },
       {
         key: "band",
-        label: "wall band",
+        label: "耗时带",
         grow: 1.3,
-        help: "Wall-time distribution: dark = p50 → p90, tail = p90 → p99.",
+        help: "耗时分布：深色 = p50 → p90，尾部 = p90 → p99。",
       },
       {
         key: "wallP50",
-        label: "wall p50",
+        label: "耗时 p50",
         align: "right",
         grow: 0.85,
         hideBelow: 500,
-        help: "Median request → completed step.",
+        help: "请求 → 步骤完成的中位数。",
       },
       {
         key: "wallP90",
-        label: "wall p90",
+        label: "耗时 p90",
         align: "right",
         grow: 0.85,
         hideBelow: 540,
-        help: "90th percentile request → completed step.",
+        help: "请求 → 步骤完成的第 90 百分位。",
       },
       {
         key: "stream",
-        label: "stream",
+        label: "流式",
         align: "right",
         grow: 0.8,
         hideBelow: 460,
-        help: "Median request → last streamed chunk.",
+        help: "请求 → 最后流式分块的中位数。",
       },
       {
         key: "tpsP50",
@@ -2020,7 +2016,7 @@ export function latencyView(
         align: "right",
         grow: 0.85,
         hideBelow: 500,
-        help: "Median tokens/second from first token to last chunk.",
+        help: "首 Token 到最后分块每秒 Token 的中位数。",
       },
       {
         key: "tpsP90",
@@ -2028,7 +2024,7 @@ export function latencyView(
         align: "right",
         grow: 0.85,
         hideBelow: 580,
-        help: "90th percentile tokens/second.",
+        help: "每秒 Token 的第 90 百分位。",
       },
       {
         key: "ttftP50",
@@ -2036,9 +2032,9 @@ export function latencyView(
         align: "right",
         grow: 0.85,
         hideBelow: 460,
-        help: "Median request → first streamed token.",
+        help: "请求 → 首个流式 Token 的中位数。",
       },
-      { key: "cost", label: "cost", align: "right", grow: 0.9, help: COLUMN_HELP.cost },
+      { key: "cost", label: "成本", align: "right", grow: 0.9, help: COLUMN_HELP.cost },
     ];
     const payload: NativeTableRow[] = groups.slice(0, limit).map((row) => ({
       key: row.key,
@@ -2056,7 +2052,7 @@ export function latencyView(
           },
           help: `p50 ${formatMs(row.wall.p50)} · p90 ${formatMs(row.wall.p90)} · p99 ${formatMs(
             row.wall.p99,
-          )} · n ${formatCount(row.count)} · bar = p50→p90 · tail = p90→p99`,
+          )} · n ${formatCount(row.count)} · 条 = p50→p90 · 尾 = p90→p99`,
         },
         textCell(formatMs(row.wall.p50)),
         textCell(formatMs(row.wall.p90)),
@@ -2072,11 +2068,13 @@ export function latencyView(
     blocks.push({
       kind: "table",
       title: groupTitle,
-      caption: "n < 5 is dimmed: too few samples to compare",
-      help: "Latency and throughput by group; groups with fewer than 5 steps are dimmed.",
+      caption: "n < 5 时变暗：样本太少不宜比较",
+      help: "按分组展示的延迟与吞吐；步骤数少于 5 的分组会变暗。",
       fields: groupFields,
       rows: payload,
-      ...(groups.length > limit ? { more: `… ${count(groups.length - limit, "more group")}` } : {}),
+      ...(groups.length > limit
+        ? { more: `… 还有 ${count(groups.length - limit, "个分组")}` }
+        : {}),
     });
   }
   return { title: "latency", blocks };
@@ -2087,31 +2085,31 @@ export function latencyView(
 // ---------------------------------------------------------------------------
 
 const CONVERSATION_FIELDS: readonly NativeTableColumn[] = [
-  { key: "title", label: "title", grow: 1.8, help: "Conversation title (root prompt)." },
+  { key: "title", label: "标题", grow: 1.8, help: "会话标题（根提示）。" },
   {
     key: "sess",
-    label: "sess",
+    label: "会话",
     align: "right",
     grow: 0.8,
     hideBelow: 380,
-    help: "Sessions in the conversation, including sub-agents.",
+    help: "会话中的会话数，含子代理。",
   },
   {
     key: "tokens",
-    label: "tokens",
+    label: "Token",
     align: "right",
     grow: 0.95,
-    help: "Billed tokens: prompt + output (with reasoning).",
+    help: "计费 Token：提示 + 输出（含推理）。",
   },
   {
     key: "share",
-    label: "share",
+    label: "占比",
     align: "right",
     grow: 1.2,
     hideBelow: 360,
-    help: "Share of billed tokens in the range.",
+    help: "占该范围计费 Token 的比例。",
   },
-  { key: "cost", label: "cost", align: "right", grow: 0.95, help: COLUMN_HELP.cost },
+  { key: "cost", label: "成本", align: "right", grow: 0.95, help: COLUMN_HELP.cost },
 ];
 
 export function conversationRows(
@@ -2131,7 +2129,9 @@ export function conversationRows(
       cells: [
         textCell(titleOf(row.title)),
         textCell(
-          row.subagents > 0 ? `${row.sessions} (${row.subagents} sub)` : formatCount(row.sessions),
+          row.subagents > 0
+            ? `${row.sessions}（${row.subagents} 子代理）`
+            : formatCount(row.sessions),
         ),
         textCell(formatTokens(tokens)),
         shareTableCell(share),
@@ -2165,14 +2165,14 @@ export function sessionsView(
   const sessionFields: readonly NativeTableColumn[] = [
     {
       key: "title",
-      label: "title",
+      label: "标题",
       grow: 1.8,
-      help: "Session title; sub-agent sessions are indented with ↳.",
+      help: "会话标题；子代理会话用 ↳ 缩进。",
     },
-    { key: "steps", label: "steps", align: "right", grow: 0.75, help: COLUMN_HELP.steps },
+    { key: "steps", label: "步数", align: "right", grow: 0.75, help: COLUMN_HELP.steps },
     {
       key: "prompt",
-      label: "prompt",
+      label: "提示",
       align: "right",
       grow: 0.95,
       hideBelow: 330,
@@ -2180,22 +2180,29 @@ export function sessionsView(
     },
     {
       key: "cached",
-      label: "cached",
+      label: "缓存",
       align: "right",
       grow: 0.95,
       hideBelow: 400,
       help: COLUMN_HELP.cached,
     },
-    { key: "hit", label: "hit", align: "right", grow: 1.25, help: COLUMN_HELP.hit },
-    { key: "out", label: "out", align: "right", grow: 0.85, hideBelow: 480, help: COLUMN_HELP.out },
-    { key: "cost", label: "cost", align: "right", grow: 0.95, help: COLUMN_HELP.cost },
+    { key: "hit", label: "命中", align: "right", grow: 1.25, help: COLUMN_HELP.hit },
+    {
+      key: "out",
+      label: "输出",
+      align: "right",
+      grow: 0.85,
+      hideBelow: 480,
+      help: COLUMN_HELP.out,
+    },
+    { key: "cost", label: "成本", align: "right", grow: 0.95, help: COLUMN_HELP.cost },
     {
       key: "share",
-      label: "share",
+      label: "占比",
       align: "right",
       grow: 1.2,
       hideBelow: 420,
-      help: "Share of billed tokens in the range.",
+      help: "占该范围计费 Token 的比例。",
     },
   ];
   const tableRows: NativeTableRow[] = orderedAll.slice(0, limit).map((row) => {
@@ -2205,8 +2212,8 @@ export function sessionsView(
     const share = totalTokens > 0 ? tokens / totalTokens : undefined;
     const details = [
       row.directory ?? "",
-      row.models.length > 1 ? count(row.models.length, "model") : "",
-      (row.otherCost ?? 0) > 0 ? `other ${formatCost(row.otherCost ?? 0)}` : "",
+      row.models.length > 1 ? count(row.models.length, "个模型") : "",
+      (row.otherCost ?? 0) > 0 ? `其他 ${formatCost(row.otherCost ?? 0)}` : "",
     ]
       .filter((value) => value !== "")
       .join(" · ");
@@ -2230,13 +2237,13 @@ export function sessionsView(
   const blocks: NativeBlock[] = [
     {
       kind: "table",
-      title: "Sessions",
-      caption: `${count(rows.length, "session")} · prompt tokens, cache reuse and spend`,
+      title: "会话",
+      caption: `${count(rows.length, "个会话")} · 提示 Token、缓存复用与花费`,
       fields: sessionFields,
       rows: tableRows,
-      ...(rows.length === 0 ? { empty: "no sessions recorded for this range" } : {}),
+      ...(rows.length === 0 ? { empty: "该时间范围内没有会话记录" } : {}),
       ...(rows.length > limit
-        ? { more: `… ${count(rows.length - limit, "more session")} · narrow the range` }
+        ? { more: `… 还有 ${count(rows.length - limit, "个会话")} · 缩小时间范围` }
         : {}),
     },
   ];
@@ -2244,19 +2251,19 @@ export function sessionsView(
     const steps = rows.reduce((sum, row) => sum + row.steps, 0);
     blocks.push({
       kind: "text",
-      text: `subagents ${formatCount(options.rollup.subagentSteps)} steps (${formatPercent(
+      text: `子代理 ${formatCount(options.rollup.subagentSteps)} 步（${formatPercent(
         steps > 0 ? options.rollup.subagentSteps / steps : undefined,
-      )}) · ${formatSpend(options.rollup.subagentCost, estimates ? (options.rollup.subagentListCost ?? 0) : 0)}`,
+      )}）· ${formatSpend(options.rollup.subagentCost, estimates ? (options.rollup.subagentListCost ?? 0) : 0)}`,
     });
   }
   blocks.push({
     kind: "table",
-    title: "Largest conversations",
-    caption: "grouped by root prompt · share of billed tokens",
+    title: "最大的会话",
+    caption: "按根提示分组 · 占计费 Token 的比例",
     fields: CONVERSATION_FIELDS,
     rows: conversationRows(convs, { limit: 5, estimates, totalTokens: options.totalTokens }),
-    ...(convs.length === 0 ? { empty: "no conversations in this range" } : {}),
-    ...(convs.length > 5 ? { more: `… ${count(convs.length - 5, "more conversation")}` } : {}),
+    ...(convs.length === 0 ? { empty: "该时间范围内没有会话" } : {}),
+    ...(convs.length > 5 ? { more: `… 还有 ${count(convs.length - 5, "个会话")}` } : {}),
   });
   return { title: "sessions", blocks };
 }
@@ -2279,32 +2286,32 @@ export function dbView(data: {
   const blocks: NativeBlock[] = [
     {
       kind: "kv",
-      title: "Database",
-      help: "SQLite file used by the recorder on the server.",
+      title: "数据库",
+      help: "服务器上记录器使用的 SQLite 文件。",
       pairs: [
-        { label: "path", value: info.path, help: "SQLite database file path." },
+        { label: "路径", value: info.path, help: "SQLite 数据库文件路径。" },
         {
-          label: "size",
+          label: "大小",
           value: `${size(info.bytes)}${info.walBytes === undefined ? "" : ` + ${size(info.walBytes)} wal`}`,
-          help: "Database file size, plus the write-ahead log when present.",
+          help: "数据库文件大小，含预写日志（如存在）。",
         },
-        { label: "schema", value: `v${info.schemaVersion}`, help: "Recorder schema version." },
+        { label: "Schema", value: `v${info.schemaVersion}`, help: "记录器 schema 版本。" },
         {
-          label: "window",
+          label: "覆盖范围",
           value: `${
             info.firstAt === undefined ? "–" : new Date(info.firstAt).toLocaleDateString("en-GB")
           } → ${info.lastAt === undefined ? "–" : new Date(info.lastAt).toLocaleDateString("en-GB")}`,
-          help: "First and last recorded step date in the database.",
+          help: "数据库中第一条与最后一条记录步骤的日期。",
         },
       ],
     },
     {
       kind: "table",
-      title: "What it holds",
-      help: "Row counts per table in the local SQLite database.",
+      title: "包含的表",
+      help: "本地 SQLite 数据库中每个表的行数。",
       fields: [
-        { key: "table", label: "table", grow: 2, help: "Table name." },
-        { key: "rows", label: "rows", align: "right", grow: 1, help: "Rows stored in the table." },
+        { key: "table", label: "表", grow: 2, help: "表名。" },
+        { key: "rows", label: "行数", align: "right", grow: 1, help: "表中存储的行数。" },
       ],
       rows: info.tables.map((table) => ({
         key: table.name,
@@ -2314,31 +2321,31 @@ export function dbView(data: {
     },
     {
       kind: "table",
-      title: "Retention",
-      caption: "removable history by cutoff",
-      help: "History that a prune would delete for each retention cutoff.",
+      title: "保留策略",
+      caption: "各截止点的可清理历史",
+      help: "每个保留截止点在清理时会删除的历史。",
       fields: [
-        { key: "cutoff", label: "cutoff", grow: 1.3, help: "Retention age cutoff." },
+        { key: "cutoff", label: "截止", grow: 1.3, help: "保留期限截止点。" },
         {
           key: "steps",
-          label: "removes",
+          label: "删除",
           align: "right",
           grow: 1.2,
-          help: "Steps older than the cutoff that prune would delete.",
+          help: "清理会删除的早于截止点的步骤数。",
         },
         {
           key: "older",
-          label: "older than",
+          label: "早于",
           align: "right",
           grow: 1.3,
           hideBelow: 360,
-          help: "Calendar date of the cutoff.",
+          help: "截止点的日历日期。",
         },
       ],
       rows: info.removable.map((option) => ({
         key: String(option.days),
         cells: [
-          textCell(`${option.days} days`),
+          textCell(`${option.days} 天`),
           textCell(formatCount(option.steps)),
           textCell(
             new Date(data.now - option.days * 24 * 60 * 60 * 1000).toLocaleDateString("en-GB"),
@@ -2349,61 +2356,61 @@ export function dbView(data: {
           ? { row: { kind: "prune" as const, value: String(option.days) } }
           : {}),
       })),
-      ...(info.removable.length === 0 ? { empty: "no retention cutoffs available" } : {}),
+      ...(info.removable.length === 0 ? { empty: "没有可用的保留截止点" } : {}),
     },
   ];
   if (data.busy === true) {
     blocks.push({
       kind: "callout",
       tone: "warning",
-      text: "the recorder is writing: try compacting again in a moment",
+      text: "记录器正在写入：请稍后再试整理",
     });
   }
   if (!data.maintenance) {
-    blocks.push({ kind: "text", text: "database maintenance is disabled by the server policy" });
+    blocks.push({ kind: "text", text: "服务器策略已禁用数据库维护" });
     return { title: "db", blocks };
   }
   const priceDetail =
     data.estimates === false
-      ? "list-price estimates are off"
+      ? "官方定价估算已关闭"
       : info.schemaVersion < 10
-        ? "recorder must upgrade this database first"
+        ? "记录器需先升级此数据库"
         : info.unpriced === 0
-          ? "every $0 step has a price"
-          : `${formatCount(info.unpriced)} $0 steps without a known price`;
+          ? "所有 $0 步骤都有价格"
+          : `${formatCount(info.unpriced)} 个 $0 步骤缺少已知价格`;
   const priceTone: NativeTone = data.estimates !== false && info.unpriced > 0 ? "base" : "muted";
   blocks.push({
     kind: "rows",
-    title: "Maintenance",
-    caption: "actions ask for confirmation before they run",
+    title: "维护",
+    caption: "操作执行前会先确认",
     items: [
       {
         key: "backfill",
-        title: "Backfill list-price estimates",
+        title: "回填官方定价估算",
         subtitle: priceDetail,
-        help: "Fill missing list-price estimates for $0 steps with today's catalog prices.",
+        help: "用当前目录价格为 $0 步骤补齐缺失的官方定价估算。",
         tone: priceTone,
         row: { kind: "backfill", value: "prices" },
       },
       {
         key: "backfill-host",
-        title: "Backfill from OpenCode database",
-        subtitle: "agents, prompt and tool sizes, no content",
-        help: "Import agent names and prompt/tool sizes from OpenCode's database; no prompts or responses are copied.",
+        title: "从 OpenCode 数据库回填",
+        subtitle: "代理、提示与工具大小，不含内容",
+        help: "从 OpenCode 数据库导入代理名称与提示/工具大小；不复制任何提示或回复内容。",
         row: { kind: "backfillHost", value: "host" },
       },
       {
         key: "vacuum",
-        title: "Compact database",
-        subtitle: "rewrite the file to reclaim deleted space",
-        help: "Run SQLite VACUUM to reclaim space from deleted rows; needs the recorder idle.",
+        title: "整理数据库",
+        subtitle: "重写文件以回收已删除空间",
+        help: "运行 SQLite VACUUM 回收已删除行占用的空间；需要记录器空闲。",
         row: { kind: "vacuum", value: "compact" },
       },
       {
         key: "wipe",
-        title: "Wipe everything",
-        subtitle: `${formatCount(steps)} steps · ${formatCount(sessions)} sessions · cannot be undone`,
-        help: "Delete all recorded usage, prompts, compactions and sessions; cannot be undone.",
+        title: "清空全部",
+        subtitle: `${formatCount(steps)} 步 · ${formatCount(sessions)} 会话 · 不可撤销`,
+        help: "删除所有记录的用量、提示、压缩与会话；不可撤销。",
         tone: steps === 0 && sessions === 0 ? "muted" : "warning",
         row: { kind: "wipe", value: "all" },
       },
@@ -2422,9 +2429,9 @@ export type TurnViewOptions = LineFormatOptions & {
 };
 
 function turnsOrderLabel(sort: string | undefined): string {
-  if (sort === "cost") return "by cost";
-  if (sort === "tokens") return "by tokens";
-  return "newest first";
+  if (sort === "cost") return "按成本";
+  if (sort === "tokens") return "按 Token";
+  return "最新在前";
 }
 
 function turnRow(turn: TurnUsage, options: TurnViewOptions): NativeRow {
@@ -2433,7 +2440,7 @@ function turnRow(turn: TurnUsage, options: TurnViewOptions): NativeRow {
   const estimates = options.estimates !== false;
   const display = displayTotals(options.turnTotals === "sum" ? turn.totals : turn.latest);
   const clock = turn.endAt !== undefined ? formatClock(turn.endAt).slice(0, 5) : "--:--";
-  const provider = turn.providerID ?? "unknown";
+  const provider = turn.providerID ?? "未知";
   let identity = provider;
   if (fields.model && turn.modelID !== undefined) identity += `/${turn.modelID}`;
   if (fields.variant && turn.variant !== undefined && turn.variant !== "")
@@ -2449,8 +2456,7 @@ function turnRow(turn: TurnUsage, options: TurnViewOptions): NativeRow {
   ].filter((value): value is string => value !== undefined);
   const subtitleParts: string[] = [];
   if (fields.clock) subtitleParts.push(clock);
-  if (fields.turn && turn.steps > 0)
-    subtitleParts.push(`${turn.steps} ${turn.steps === 1 ? "step" : "steps"}`);
+  if (fields.turn && turn.steps > 0) subtitleParts.push(`${turn.steps} 步`);
   if (turn.durationMs !== undefined) subtitleParts.push(formatDuration(turn.durationMs));
   if (turn.finish !== undefined && turn.finish !== "") subtitleParts.push(turn.finish);
   subtitleParts.push(...changed);
@@ -2466,42 +2472,42 @@ function turnRow(turn: TurnUsage, options: TurnViewOptions): NativeRow {
           ...hitValue,
           meterWidth: 76,
           width: 132,
-          help: "cached / prompt for this turn",
+          help: "该回合的缓存 / 提示",
         }
-      : { ...hitValue, help: "cached / prompt for this turn" },
+      : { ...hitValue, help: "该回合的缓存 / 提示" },
     {
       label: labels.input,
       text: `${formatTokens(display.input)}${display.prompt !== display.input ? ` (${formatTokens(display.prompt)})` : ""}`,
       width: 106,
-      help: "uncached part: fresh input + cache writes",
+      help: "未缓存部分：全新输入 + 缓存写入",
     },
     {
       label: labels.cached,
       text: formatTokens(display.cached),
       width: 78,
-      help: "prompt read from the provider prompt cache",
+      help: "从服务商提示词缓存读取的提示",
     },
   ];
   if (display.cacheWrite > 0) {
     tokenStats.push({
-      label: "write",
+      label: "写入",
       text: formatTokens(display.cacheWrite),
       width: 68,
-      help: "part of in: prompt written into that cache",
+      help: "输入的一部分：写入该缓存的提示",
     });
   }
   tokenStats.push({
     label: labels.output,
     text: formatTokens(display.output),
     width: 62,
-    help: "visible output + reasoning",
+    help: "可见输出 + 推理",
   });
   if (fields.reasoning && display.reasoning > 0) {
     tokenStats.push({
       label: labels.reasoning,
       text: formatTokens(display.reasoning),
       width: 92,
-      help: "part of out",
+      help: "输出的一部分",
     });
   }
   const rateStats: NativeStat[] = [];
@@ -2510,7 +2516,7 @@ function turnRow(turn: TurnUsage, options: TurnViewOptions): NativeRow {
       label: "tps",
       text: formatRateValue(turn.tps),
       width: 56,
-      help: "output+reasoning / first token → last chunk (OpenCode)",
+      help: "输出+推理 / 首 Token → 最后分块（OpenCode 口径）",
     });
   }
   if (turn.requestTps !== undefined) {
@@ -2518,7 +2524,7 @@ function turnRow(turn: TurnUsage, options: TurnViewOptions): NativeRow {
       label: "rtps",
       text: formatRateValue(turn.requestTps),
       width: 62,
-      help: "output+reasoning / request → last chunk (includes TTFT)",
+      help: "输出+推理 / 请求 → 最后分块（含 TTFT）",
     });
   }
   if (turn.ttft !== undefined) {
@@ -2526,7 +2532,7 @@ function turnRow(turn: TurnUsage, options: TurnViewOptions): NativeRow {
       label: "ttft",
       text: formatMs(turn.ttft),
       width: 62,
-      help: "request → first streamed token",
+      help: "请求 → 首个流式 Token",
     });
   }
   if (fields.delta && turn.promptGapMs !== undefined) {
@@ -2534,7 +2540,7 @@ function turnRow(turn: TurnUsage, options: TurnViewOptions): NativeRow {
       label: labels.delta,
       text: formatGap(turn.promptGapMs),
       width: 62,
-      help: "time between the previous turn and this one",
+      help: "上一回合到本回合之间的间隔",
     });
   }
   const statRows: NativeStat[][] = [tokenStats];
@@ -2552,9 +2558,9 @@ function turnRow(turn: TurnUsage, options: TurnViewOptions): NativeRow {
       ? {
           trailing: [
             {
-              label: "cost",
+              label: "成本",
               text: cost,
-              help: "sum over every step of this turn; $0 is left out",
+              help: "本回合每一步之和；$0 不显示",
             },
           ],
         }
@@ -2566,7 +2572,7 @@ function turnRow(turn: TurnUsage, options: TurnViewOptions): NativeRow {
           badge: lossBadge(labels.cacheExpired),
           badgeTone: "warning" as NativeTone,
           note: `−${formatTokens(dropped)}${drops.length > 1 ? ` ×${drops.length}` : ""}${
-            gap === undefined ? "" : ` · ${formatGap(gap)} idle`
+            gap === undefined ? "" : ` · 空闲 ${formatGap(gap)}`
           }`,
         }
       : {}),
@@ -2619,13 +2625,13 @@ function turnsChartBlock(rows: readonly TurnUsage[], estimates = true): NativeBl
       firstTurn.endAt !== undefined ? formatClock(firstTurn.endAt).slice(0, 5) : "--:--";
     const parts = [
       span,
-      ...(bucket > 1 ? [`${count(group.length, "turn")}`] : [clock]),
-      `${formatTokens(prompt)} prompt`,
-      `${formatPercent(hit, 1)} hit`,
+      ...(bucket > 1 ? [`${count(group.length, "个回合")}`] : [clock]),
+      `提示 ${formatTokens(prompt)}`,
+      `命中 ${formatPercent(hit, 1)}`,
       spendText({ cost, listCost }, estimates),
     ];
     if (lossesInGroup > 0) {
-      parts.push(`⚠ ${lossesInGroup} ${lossesInGroup === 1 ? "cache loss" : "cache losses"}`);
+      parts.push(`⚠ ${lossesInGroup} 次缓存丢失`);
     }
     columns.push({
       label: parts.join(" · "),
@@ -2641,9 +2647,9 @@ function turnsChartBlock(rows: readonly TurnUsage[], estimates = true): NativeBl
   const middleColumn = Math.floor(columns.length / 2);
   return {
     kind: "chart",
-    title: "Tokens per turn",
-    caption: `${count(rows.length, "turn")}${bucket > 1 ? ` · ${bucket} turns/column` : ""}`,
-    help: "Prompt tokens per turn, split into cached, fresh and cache-write tokens; cost and hit rate are in each column's tooltip.",
+    title: "每回合 Token",
+    caption: `${count(rows.length, "个回合")}${bucket > 1 ? ` · 每列 ${bucket} 个回合` : ""}`,
+    help: "每回合的提示 Token，按缓存、全新与缓存写入拆分；成本与命中率见每列的提示。",
     columns,
     axis: [
       { index: 0, text: "#1" },
@@ -2651,14 +2657,12 @@ function turnsChartBlock(rows: readonly TurnUsage[], estimates = true): NativeBl
       { index: columns.length - 1, text: `#${ordered.length}` },
     ],
     legend: [
-      { label: "cached", tone: "success", help: PROMPT_LEGEND_HELP.cached },
-      { label: "fresh", tone: "accent", help: PROMPT_LEGEND_HELP.fresh },
-      { label: "write", tone: "muted", help: PROMPT_LEGEND_HELP.write },
+      { label: "缓存", tone: "success", help: PROMPT_LEGEND_HELP.cached },
+      { label: "全新", tone: "accent", help: PROMPT_LEGEND_HELP.fresh },
+      { label: "写入", tone: "muted", help: PROMPT_LEGEND_HELP.write },
       ...(losses > 0 ? [lossLegend()] : []),
     ],
-    ...(losses > 0
-      ? { lossCount: losses, lossLabel: losses === 1 ? "cache loss" : "cache losses" }
-      : {}),
+    ...(losses > 0 ? { lossCount: losses, lossLabel: "次缓存丢失" } : {}),
   };
 }
 
@@ -2684,11 +2688,11 @@ export function turnsView(rows: readonly TurnUsage[], options: TurnViewOptions =
       blocks: [
         {
           kind: "rows",
-          title: "Turns",
-          caption: "0 turns",
+          title: "回合",
+          caption: "0 个回合",
           items: [],
           cards: true,
-          empty: "no finished turns for this range",
+          empty: "该时间范围内没有已完成的回合",
         },
       ],
     };
@@ -2713,8 +2717,8 @@ export function turnsView(rows: readonly TurnUsage[], options: TurnViewOptions =
   const blocks: NativeBlock[] = [
     {
       kind: "heading",
-      title: "Turns",
-      caption: `${count(rows.length, "turn")} · ${turnsOrderLabel(options.sort)}${losses > 0 ? ` · ${losses} with a cache loss` : ""}`,
+      title: "回合",
+      caption: `${count(rows.length, "个回合")} · ${turnsOrderLabel(options.sort)}${losses > 0 ? ` · ${losses} 个存在缓存丢失` : ""}`,
     },
     ...scopeBlocks(aggregate, "session", estimates),
   ];
@@ -2724,7 +2728,7 @@ export function turnsView(rows: readonly TurnUsage[], options: TurnViewOptions =
     kind: "rows",
     items: turnRows(rows.slice(0, 60), options),
     cards: true,
-    ...(rows.length > 60 ? { more: `… ${count(rows.length - 60, "more turn")}` } : {}),
+    ...(rows.length > 60 ? { more: `… 还有 ${count(rows.length - 60, "个回合")}` } : {}),
   });
   return { title: "turns", blocks };
 }
@@ -2751,9 +2755,7 @@ export function turnsInsightsView(
           ...baseComposition,
           legend: [
             ...(baseComposition.legend ?? []),
-            ...(losses > 0
-              ? [lossLegend(`${losses} shown ${losses === 1 ? "turn" : "turns"} with a cache loss`)]
-              : []),
+            ...(losses > 0 ? [lossLegend(`${losses} 个显示回合存在缓存丢失`)] : []),
           ],
         }
       : baseComposition;
@@ -2764,10 +2766,10 @@ export function turnsInsightsView(
           metrics: [
             ...baseMetrics.metrics,
             {
-              label: "shown turns",
+              label: "显示回合数",
               text: formatCount(rows.length),
               value: rows.length,
-              help: "finished turns shown in this panel; increase sidebarTurns in settings to show more",
+              help: "本面板显示的已完成回合数；在设置中调高 sidebarTurns 可显示更多",
             },
           ],
         }
@@ -2776,7 +2778,7 @@ export function turnsInsightsView(
   const chart = turnsChartBlock(rows, estimates);
   if (chart !== undefined) blocks.push(chart);
   if (rows.length === 0) {
-    blocks.push({ kind: "rows", items: [], cards: true, empty: "no finished turns yet" });
+    blocks.push({ kind: "rows", items: [], cards: true, empty: "还没有已完成的回合" });
   } else {
     blocks.push({ kind: "rows", items: turnRows(rows, options), cards: true });
   }
@@ -2788,12 +2790,12 @@ export function turnsInsightsView(
 // ---------------------------------------------------------------------------
 
 const PROVIDER_ROW_FIELDS: readonly NativeTableColumn[] = [
-  { key: "model", label: "model", grow: 1.55, help: COLUMN_HELP.model },
-  { key: "provider", label: "provider", grow: 1.05, help: COLUMN_HELP.provider },
-  { key: "steps", label: "steps", align: "right", grow: 0.7, help: COLUMN_HELP.steps },
+  { key: "model", label: "模型", grow: 1.55, help: COLUMN_HELP.model },
+  { key: "provider", label: "服务商", grow: 1.05, help: COLUMN_HELP.provider },
+  { key: "steps", label: "步数", align: "right", grow: 0.7, help: COLUMN_HELP.steps },
   {
     key: "share",
-    label: "share",
+    label: "占比",
     align: "right",
     grow: 1.2,
     hideBelow: 340,
@@ -2801,7 +2803,7 @@ const PROVIDER_ROW_FIELDS: readonly NativeTableColumn[] = [
   },
   {
     key: "prompt",
-    label: "prompt",
+    label: "提示",
     align: "right",
     grow: 0.95,
     hideBelow: 360,
@@ -2809,13 +2811,13 @@ const PROVIDER_ROW_FIELDS: readonly NativeTableColumn[] = [
   },
   {
     key: "cached",
-    label: "cached",
+    label: "缓存",
     align: "right",
     grow: 0.95,
     hideBelow: 420,
     help: COLUMN_HELP.cached,
   },
-  { key: "hit", label: "hit", align: "right", grow: 1.25, help: COLUMN_HELP.hit },
+  { key: "hit", label: "命中", align: "right", grow: 1.25, help: COLUMN_HELP.hit },
   {
     key: "tps",
     label: "tps p50",
@@ -2832,8 +2834,8 @@ const PROVIDER_ROW_FIELDS: readonly NativeTableColumn[] = [
     hideBelow: 520,
     help: COLUMN_HELP.ttft,
   },
-  { key: "wall", label: "wall", align: "right", grow: 0.8, hideBelow: 560, help: COLUMN_HELP.wall },
-  { key: "cost", label: "cost", align: "right", grow: 0.95, help: COLUMN_HELP.cost },
+  { key: "wall", label: "耗时", align: "right", grow: 0.8, hideBelow: 560, help: COLUMN_HELP.wall },
+  { key: "cost", label: "成本", align: "right", grow: 0.95, help: COLUMN_HELP.cost },
 ];
 
 function providerRowItems(
@@ -2846,7 +2848,7 @@ function providerRowItems(
       key: `${modelKey(row.modelID, row.variant)}#${row.provider ?? "unknown"}#${index}`,
       cells: [
         textCell(modelLabel(row.modelID, row.variant)),
-        textCell(row.provider ?? "– (unknown)"),
+        textCell(row.provider ?? "–（未知）"),
         textCell(formatCount(row.usage.steps)),
         shareTableCell(row.share),
         textCell(formatTokens(row.cache.prompt)),
@@ -2864,7 +2866,7 @@ function providerRowItems(
         ...(row.variant !== undefined ? { variant: row.variant } : {}),
       },
     })),
-    ...(rows.length > limit ? { more: `… ${count(rows.length - limit, "more row")}` } : {}),
+    ...(rows.length > limit ? { more: `… 还有 ${count(rows.length - limit, "行")}` } : {}),
   };
 }
 
@@ -2880,39 +2882,39 @@ export function providerRowsBlock(
     title,
     fields: PROVIDER_ROW_FIELDS,
     rows: tableRows,
-    ...(rows.length === 0 ? { empty: "no usage recorded for this range" } : {}),
+    ...(rows.length === 0 ? { empty: "该时间范围内没有用量记录" } : {}),
     ...(more !== undefined ? { more } : {}),
   };
 }
 
 export function cacheStatsMetrics(stats: CacheStats): NativeMetric[] {
   const metrics: NativeMetric[] = [
-    { label: "steps", text: formatCount(stats.steps), value: stats.steps, help: COLUMN_HELP.steps },
+    { label: "步数", text: formatCount(stats.steps), value: stats.steps, help: COLUMN_HELP.steps },
     {
-      label: "in",
+      label: "输入",
       text: formatTokens(stats.prompt - stats.cached),
       value: stats.prompt - stats.cached,
-      help: "uncached part: fresh input + cache writes",
+      help: "未缓存部分：全新输入 + 缓存写入",
     },
     {
-      label: "prompt",
+      label: "提示",
       text: formatTokens(stats.prompt),
       value: stats.prompt,
       help: COLUMN_HELP.prompt,
     },
     {
-      label: "cached",
+      label: "缓存",
       text: formatTokens(stats.cached),
       value: stats.cached,
       help: COLUMN_HELP.cached,
     },
     {
-      label: "write",
+      label: "写入",
       text: formatTokens(stats.cacheWrite),
       value: stats.cacheWrite,
       help: COLUMN_HELP.write,
     },
-    { label: "hit", text: formatPercent(stats.hit), help: COLUMN_HELP.hit },
+    { label: "命中", text: formatPercent(stats.hit), help: COLUMN_HELP.hit },
     { label: "p50", text: formatPercent(stats.hitP50), help: COLUMN_HELP.hitP50 },
   ];
   return metrics;
@@ -2925,10 +2927,7 @@ export function modelDetailView(
 ): NativeView {
   return {
     title,
-    blocks: [
-      { kind: "metrics", title: "Cache reuse", metrics: cacheStatsMetrics(stats) },
-      ...blocks,
-    ],
+    blocks: [{ kind: "metrics", title: "缓存复用", metrics: cacheStatsMetrics(stats) }, ...blocks],
   };
 }
 
@@ -2944,12 +2943,12 @@ export function sessionTurnsDetailView(
     blocks: [
       {
         kind: "rows",
-        title: "Turns",
-        caption: `${count(rows.length, "turn")} · newest first${losses > 0 ? ` · ${count(losses, "turn")} with a cache loss` : ""}`,
+        title: "回合",
+        caption: `${count(rows.length, "个回合")} · 最新在前${losses > 0 ? ` · ${count(losses, "个回合")}存在缓存丢失` : ""}`,
         items: turnRows(rows, options),
         cards: true,
         ...(more !== undefined ? { more } : {}),
-        ...(rows.length === 0 ? { empty: "no finished turns for this range" } : {}),
+        ...(rows.length === 0 ? { empty: "该时间范围内没有已完成的回合" } : {}),
       },
     ],
   };
@@ -2971,7 +2970,7 @@ export function periodDetailView(
       kind: "metrics",
       metrics: [
         {
-          label: "steps",
+          label: "步数",
           text: formatCount(data.steps),
           value: data.steps,
           help: COLUMN_HELP.steps,
@@ -2981,11 +2980,11 @@ export function periodDetailView(
     ...cacheChartBlocks(data.series),
     {
       kind: "table",
-      title: "Providers",
+      title: "服务商",
       fields: PROVIDER_FIELDS,
       rows: providerRows.rows,
       ...(providerRows.more !== undefined ? { more: providerRows.more } : {}),
-      ...(data.providers.length === 0 ? { empty: "no usage recorded for this range" } : {}),
+      ...(data.providers.length === 0 ? { empty: "该时间范围内没有用量记录" } : {}),
     },
   ];
   return { title, blocks };

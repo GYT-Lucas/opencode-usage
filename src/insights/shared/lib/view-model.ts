@@ -224,7 +224,7 @@ export type NativeView = {
   blocks: readonly NativeBlock[];
 };
 
-export const LOSS_BADGE = "⚠ cache loss";
+export const LOSS_BADGE = "⚠ 缓存丢失";
 
 export function nativeTone(tone: string | undefined): NativeTone {
   switch (tone) {
@@ -239,20 +239,20 @@ export function nativeTone(tone: string | undefined): NativeTone {
   }
 }
 
-export function lossLegend(label = "cache loss"): NativeLegend {
+export function lossLegend(label = "缓存丢失"): NativeLegend {
   return {
     label,
     tone: "warning",
     loss: true,
-    help: "cache loss: cached prompt tokens the provider no longer read from the prompt cache",
+    help: "缓存丢失：本应命中提示词缓存的缓存 Token，服务商未再从缓存读取",
   };
 }
 
 /** Shared hover explanations for the three prompt-token segments. */
 export const PROMPT_LEGEND_HELP = {
-  cached: "prompt tokens read from the provider prompt cache",
-  fresh: "prompt tokens sent fresh (not cached)",
-  write: "prompt tokens written into the provider prompt cache",
+  cached: "从服务商提示词缓存读取的提示 Token",
+  fresh: "全新发送的提示 Token（未走缓存）",
+  write: "写入服务商提示词缓存的提示 Token",
 } as const;
 
 export function lossBadge(reason: string): string {

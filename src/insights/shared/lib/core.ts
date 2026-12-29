@@ -538,18 +538,18 @@ export const DEFAULT_LABELS: LineLabels = {
   // The turn segment is unlabelled by default to keep the line short; set it
   // back to "turn" (or anything else) through `labels.turn`.
   turn: "",
-  session: "sess",
-  step: "step",
-  steps: "steps",
-  input: "in",
-  cached: "cached",
-  output: "out",
-  reasoning: "reason",
-  cost: "cost",
+  session: "会话",
+  step: "步",
+  steps: "步",
+  input: "输入",
+  cached: "缓存",
+  output: "输出",
+  reasoning: "推理",
+  cost: "成本",
   estimate: "≈",
-  cacheExpired: "cache expired",
-  providerChanged: "changed",
-  modelChanged: "model changed",
+  cacheExpired: "缓存过期",
+  providerChanged: "已切换",
+  modelChanged: "模型已切换",
 };
 
 export const DEFAULT_FIELDS: LineFields = {

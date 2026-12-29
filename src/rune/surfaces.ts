@@ -213,14 +213,14 @@ export function addSurfaces(desktop: Desktop, side: ReturnType<typeof createSide
     }),
     ctx.AddCommand({
       id: "settings",
-      title: "Quota Settings",
+      title: "配额设置",
       run: settings,
     }),
-    ctx.AddCommand({ id: "usage", title: "Quota Usage", run: () => current()?.open("cost") }),
+    ctx.AddCommand({ id: "usage", title: "配额用量", run: () => current()?.open("cost") }),
     ctx.AddCommand({ id: "quota", title: en["command.quota"], run: open }),
     ctx.AddCommand({
       id: "refresh",
-      title: "Quota · " + en["window.refresh"],
+      title: "配额 · " + en["window.refresh"],
       run: () => current()?.refresh(),
     }),
     dialog,
@@ -301,7 +301,7 @@ export function createWindowToasts(ctx: RuneContext) {
       description,
       actions: [
         {
-          label: "Open quota",
+          label: "打开配额",
           run() {
             if (pending.has(dismiss) && route?.active()) ctx.GetService("Dialog").Open("quota");
           },

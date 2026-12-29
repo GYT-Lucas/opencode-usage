@@ -554,8 +554,8 @@ export function recommend(input: {
       out.push({
         rule: "long-context",
         percent: (100 * context.stepsOver300k) / context.steps,
-        figure: `context reaches ${formatTokens(context.maxContext)} tokens (${context.stepsOver300k} of ${context.steps} steps over 300k)`,
-        advice: `Compact earlier: set compaction.buffer lower (mean context is about ${q}× 150k)`,
+        figure: `上下文达到 ${formatTokens(context.maxContext)} Token（${context.stepsOver300k} / ${context.steps} 步超过 300k）`,
+        advice: `更早压缩：把 compaction.buffer 调低（上下文均值约为 ${q}× 150k）`,
         setting: "compaction.buffer",
       });
     }
@@ -570,8 +570,8 @@ export function recommend(input: {
         out.push({
           rule: "shell-output",
           percent: shell * 100,
-          figure: `${(shell * 100).toFixed(1)}% of the re-read cost of new content comes from shell output`,
-          advice: "Trim shell output with tool_output.max_bytes or tool_output.max_lines",
+          figure: `新增内容的重读成本有 ${(shell * 100).toFixed(1)}% 来自 Shell 输出`,
+          advice: "用 tool_output.max_bytes 或 tool_output.max_lines 裁剪 Shell 输出",
           setting: "tool_output.max_bytes or tool_output.max_lines",
         });
       }
@@ -580,8 +580,8 @@ export function recommend(input: {
         out.push({
           rule: "subagent-reports",
           percent: subagent * 100,
-          figure: `${(subagent * 100).toFixed(1)}% of the re-read cost of new content comes from sub-agent results`,
-          advice: "Ask sub-agents for shorter final reports",
+          figure: `新增内容的重读成本有 ${(subagent * 100).toFixed(1)}% 来自子代理结果`,
+          advice: "要求子代理给出更简短的最终报告",
         });
       }
       const skillRows = sources.rows.filter(
@@ -597,17 +597,15 @@ export function recommend(input: {
         const share = chosen.downstream / downstreamTotal;
         const name = chosen.key.startsWith("skill:") ? chosen.key.slice("skill:".length) : "";
         const label =
-          name !== "" && name !== "unknown"
-            ? `skill "${name}"`
-            : "a skill (name unavailable in host history)";
+          name !== "" && name !== "unknown" ? `技能 "${name}"` : "某个技能（主机历史中没有名称）";
         out.push({
           rule: "unused-skill",
           percent: share * 100,
-          figure: `${label} loaded ${chosen.count} times for ${(share * 100).toFixed(1)}% of the re-read cost`,
+          figure: `${label}加载了 ${chosen.count} 次，却只占重读成本的 ${(share * 100).toFixed(1)}%`,
           advice:
             name !== "" && name !== "unknown"
-              ? `Remove "${name}" from the skills catalog if it is not needed`
-              : "Remove unused skills from the catalog or disable their auto-invocation",
+              ? `如不再需要，请从技能目录中移除 "${name}"`
+              : "从目录中移除未使用的技能，或停用其自动调用",
         });
       }
     }
@@ -620,8 +618,8 @@ export function recommend(input: {
     out.push({
       rule: "heavy-start",
       percent: (100 * heavySamples) / samples,
-      figure: `${first.agent}: median first request is ${formatTokens(first.median)} tokens across ${first.samples} new sessions`,
-      advice: `Review the tools and instructions that ${first.agent} inherits`,
+      figure: `${first.agent}：${first.samples} 个新会话的首个请求中位数为 ${formatTokens(first.median)} Token`,
+      advice: `检查 ${first.agent} 继承的工具与指令`,
     });
   }
   const long = conversations.filter((row) => row.spanMs > 86_400_000);
@@ -630,9 +628,8 @@ export function recommend(input: {
     out.push({
       rule: "long-conversation",
       percent: (100 * longTokens) / input.totalTokens,
-      figure: `${long.length} conversations ran longer than 24 h (${((100 * longTokens) / input.totalTokens).toFixed(0)}% of tokens)`,
-      advice:
-        "Start a new conversation for each task: long sessions re-send context and lose cache",
+      figure: `${long.length} 个会话运行超过 24 小时（占 Token 的 ${((100 * longTokens) / input.totalTokens).toFixed(0)}%）`,
+      advice: "为每个任务开一个新会话：过长的会话会重发上下文并丢失缓存",
     });
   }
   return out.sort((a, b) => b.percent - a.percent).slice(0, 5);

@@ -67,41 +67,41 @@ export const SETTINGS_TABS: ReadonlyArray<{
 }> = [
   {
     tab: "layout",
-    title: "All places",
+    title: "所有位置",
     watchesSidebar: true,
   },
   {
     tab: "sidebar",
-    title: "Sidebar",
-    switchTitle: "Show the Quota panel in the session sidebar",
+    title: "侧栏",
+    switchTitle: "在会话侧栏显示配额面板",
     watchesSidebar: true,
   },
   {
     tab: "collapsed",
-    title: "Collapsed",
-    switchTitle: "When the panel is collapsed, show one line per provider",
+    title: "折叠栏",
+    switchTitle: "面板折叠时每个服务商显示一行",
     watchesSidebar: true,
   },
   {
     tab: "statusLine",
-    title: "Status line",
-    switchTitle: "Show the quota status line",
+    title: "状态行",
+    switchTitle: "显示配额状态行",
     watchesSidebar: false,
   },
   {
     tab: "toast",
-    title: "Toast",
-    switchTitle: "Show quota toasts",
+    title: "通知",
+    switchTitle: "显示配额通知",
     watchesSidebar: false,
   },
   {
     tab: "colors",
-    title: "Colors",
+    title: "颜色",
     watchesSidebar: true,
   },
   {
     tab: "providers",
-    title: "Providers",
+    title: "服务商",
     watchesSidebar: true,
   },
 ];
@@ -111,10 +111,10 @@ export const SETTINGS_TABS: ReadonlyArray<{
  * per place; the others are one page each.
  */
 export const SETTINGS_GROUPS: ReadonlyArray<{ title: string; pages: readonly SettingsTab[] }> = [
-  { title: "Customize", pages: ["studio"] },
-  { title: "Layout", pages: ["layout", "sidebar", "collapsed", "statusLine", "toast"] },
-  { title: "Colors", pages: ["colors"] },
-  { title: "Providers", pages: ["providers"] },
+  { title: "自定义", pages: ["studio"] },
+  { title: "布局", pages: ["layout", "sidebar", "collapsed", "statusLine", "toast"] },
+  { title: "颜色", pages: ["colors"] },
+  { title: "服务商", pages: ["providers"] },
 ];
 
 export function isSettingsTab(tab: string | undefined): tab is SettingsTab {
@@ -139,12 +139,12 @@ export function pagesRoom(tab: string | undefined): number {
 
 /** "Reset page" on Layout's pages, which reset only their own lines; "Reset tab" elsewhere. */
 function resetLabel(tab: SettingsTab): string {
-  return pagesOf(tab) ? "Reset page" : "Reset tab";
+  return pagesOf(tab) ? "重置本页" : "重置本页签";
 }
 
 type Click = (run: () => void) => () => void;
 
-const KEYS = "Quota window";
+const KEYS = "配额窗口";
 const TRANSPARENT = RGBA.fromInts(0, 0, 0, 0);
 /** The selection id of Layout's page list: the list has the keyboard. */
 const PAGES_ID = "pages";
@@ -459,7 +459,7 @@ export function createSettingsEditor(
     } catch (error) {
       api.ui.toast.show({
         variant: "error",
-        title: "Quota settings not loaded",
+        title: "配额设置未加载",
         message: rpcErrorMessage(error),
       });
       return false;
@@ -542,7 +542,7 @@ export function createSettingsEditor(
         <box flexDirection="column" flexShrink={0} marginBottom={1}>
           <Show when={surface()}>
             <Cell fg={theme().text.action.primary.selected} bold>
-              {" Enable/disable"}
+              {" 启用/停用"}
             </Cell>
           </Show>
           <Show when={surface()}>
@@ -568,10 +568,10 @@ export function createSettingsEditor(
                 selectable={false}
                 flexShrink={1}
               >
-                Sidebar hidden.
+                侧栏已隐藏。{" "}
               </text>
               <Button
-                label="Show sidebar"
+                label="显示侧栏"
                 run={() => {
                   toggleSidebar();
                   setTimeout(props.refocus, 50);
@@ -776,28 +776,28 @@ export function createSettingsEditor(
       priority: KEY_LAYERS.tab,
       enabled: () => typing() === undefined && !confirming(),
       commands: [
-        { bind: "up", title: "Previous line", group: KEYS, run: () => select(-1) },
-        { bind: "down", title: "Next line", group: KEYS, run: () => select(1) },
+        { bind: "up", title: "上一行", group: KEYS, run: () => select(-1) },
+        { bind: "down", title: "下一行", group: KEYS, run: () => select(1) },
         ...["x", "delete"].map((bind) => ({
           bind,
-          title: "Hide selection",
+          title: "隐藏所选项",
           group: KEYS,
           run: () => (customizing() ? designer()?.remove() : false),
         })),
-        { bind: "shift+left", title: "Move left", group: KEYS, run: () => move(-1) },
-        { bind: "shift+right", title: "Move right", group: KEYS, run: () => move(1) },
-        { bind: "shift+up", title: "Move up", group: KEYS, run: () => move(-1) },
-        { bind: "shift+down", title: "Move down", group: KEYS, run: () => move(1) },
-        { bind: "alt+up", title: "Move up", group: KEYS, run: () => move(-1) },
-        { bind: "alt+down", title: "Move down", group: KEYS, run: () => move(1) },
-        { bind: "space", title: "Use the line", group: KEYS, run: activate },
-        { bind: "return", title: "Use the line", group: KEYS, run: activate },
-        { bind: "e", title: "Type a value or rename a row", group: KEYS, run: startTyping },
-        { bind: "left", title: "Previous value", group: KEYS, run: () => sideways(-1) },
-        { bind: "right", title: "Next value", group: KEYS, run: () => sideways(1) },
+        { bind: "shift+left", title: "左移", group: KEYS, run: () => move(-1) },
+        { bind: "shift+right", title: "右移", group: KEYS, run: () => move(1) },
+        { bind: "shift+up", title: "上移", group: KEYS, run: () => move(-1) },
+        { bind: "shift+down", title: "下移", group: KEYS, run: () => move(1) },
+        { bind: "alt+up", title: "上移", group: KEYS, run: () => move(-1) },
+        { bind: "alt+down", title: "下移", group: KEYS, run: () => move(1) },
+        { bind: "space", title: "使用此行", group: KEYS, run: activate },
+        { bind: "return", title: "使用此行", group: KEYS, run: activate },
+        { bind: "e", title: "输入数值或重命名行", group: KEYS, run: startTyping },
+        { bind: "left", title: "上一个值", group: KEYS, run: () => sideways(-1) },
+        { bind: "right", title: "下一个值", group: KEYS, run: () => sideways(1) },
         {
           bind: "ctrl+r",
-          title: "Reset this tab or page",
+          title: "重置此页签或页面",
           group: KEYS,
           run: () => (customizing() ? resetPage(server, studio().surface) : page().reset()),
         },
@@ -809,8 +809,8 @@ export function createSettingsEditor(
       priority: KEY_LAYERS.typing,
       enabled: () => typing() !== undefined,
       commands: [
-        { bind: "escape", title: "Stop typing", group: KEYS, run: stopTyping },
-        { bind: "return", title: "Keep it", group: KEYS, run: commitTyping },
+        { bind: "escape", title: "停止输入", group: KEYS, run: stopTyping },
+        { bind: "return", title: "保留", group: KEYS, run: commitTyping },
       ],
     }));
 
@@ -858,7 +858,7 @@ export function createSettingsEditor(
         >
           <Cell fg={text.muted}>{row ? "     " : " "}</Cell>
           <Cell fg={fg()} onUp={click(() => editSurface((current) => current.toggleHidden(id)))}>
-            {line().hidden ? "Show  " : "Hide  "}
+            {line().hidden ? "显示  " : "隐藏  "}
           </Cell>
           <Show
             when={typing()?.id === key}
@@ -923,10 +923,10 @@ export function createSettingsEditor(
           )}
         </For>
         <Show when={surface() && !snapshot()}>
-          <Cell fg={theme().text.muted}>{"   Loading quota…"}</Cell>
+          <Cell fg={theme().text.muted}>{"   配额加载中…"}</Cell>
         </Show>
         <Show when={!server.saved()}>
-          <Cell fg={theme().text.muted}>{"   Loading settings…"}</Cell>
+          <Cell fg={theme().text.muted}>{"   设置加载中…"}</Cell>
         </Show>
         <Show when={options().length > 0 && lines().length > 0}>
           <box height={1} />
@@ -1027,12 +1027,12 @@ export function createSettingsEditor(
       priority: KEY_LAYERS.typing,
       enabled: () => search() !== undefined,
       commands: [
-        { bind: "up", title: "Previous match", group: KEYS, run: () => move(-1) },
-        { bind: "down", title: "Next match", group: KEYS, run: () => move(1) },
-        { bind: "return", title: "Go to setting", group: KEYS, run: () => jump() },
+        { bind: "up", title: "上一个匹配", group: KEYS, run: () => move(-1) },
+        { bind: "down", title: "下一个匹配", group: KEYS, run: () => move(1) },
+        { bind: "return", title: "前往设置", group: KEYS, run: () => jump() },
         {
           bind: "escape",
-          title: "Close search",
+          title: "关闭搜索",
           group: KEYS,
           run: () => {
             stopSearch();
@@ -1061,12 +1061,12 @@ export function createSettingsEditor(
             flexGrow={1}
             focused
             value={query()}
-            placeholder="Search settings…"
+            placeholder="搜索设置…"
             onInput={(value: string) => setSearch({ query: value, cursor: 0 })}
             onSubmit={() => jump()}
           />
           <Cell fg={text.muted}>
-            {hits().length ? `${cursor() + 1}/${hits().length} ` : "No matches "}
+            {hits().length ? `${cursor() + 1}/${hits().length} ` : "无匹配 "}
           </Cell>
         </box>
         <scrollbox
@@ -1124,7 +1124,7 @@ export function createSettingsEditor(
         await server.save();
       } catch (error) {
         const message = rpcErrorMessage(error);
-        api.ui.toast.show({ variant: "error", title: "Quota settings not saved", message });
+        api.ui.toast.show({ variant: "error", title: "配额设置未保存", message });
         return;
       }
       setConfirming(false);
@@ -1132,8 +1132,8 @@ export function createSettingsEditor(
       if (!dirty()) props.close();
       api.ui.toast.show({
         variant: "success",
-        title: "Quota settings saved",
-        message: "Saved in settings.jsonc.",
+        title: "配额设置已保存",
+        message: "已保存到 settings.jsonc。",
         duration: 4_000,
       });
     }
@@ -1149,7 +1149,7 @@ export function createSettingsEditor(
       target: props.box,
       priority: KEY_LAYERS.save,
       enabled: () => typing() === undefined && (settingsTab() !== undefined || dirty()),
-      commands: [{ bind: "ctrl+s", title: "Save", group: KEYS, run: () => void save() }],
+      commands: [{ bind: "ctrl+s", title: "保存", group: KEYS, run: () => void save() }],
     }));
     // While the bottom bar asks about unsaved changes: d drops them, Esc goes back to editing.
     api.keymap.layer(() => ({
@@ -1157,8 +1157,8 @@ export function createSettingsEditor(
       priority: KEY_LAYERS.confirmClose,
       enabled: () => confirming() && typing() === undefined,
       commands: [
-        { bind: "d", title: "Discard the changes", group: KEYS, run: discardChanges },
-        { bind: "escape", title: "Keep editing", group: KEYS, run: () => setConfirming(false) },
+        { bind: "d", title: "放弃更改", group: KEYS, run: discardChanges },
+        { bind: "escape", title: "继续编辑", group: KEYS, run: () => setConfirming(false) },
       ],
     }));
 
@@ -1169,17 +1169,17 @@ export function createSettingsEditor(
           fallback={
             <>
               <Cell fg={warning()} bold>
-                Keep your changes?
+                保留更改？
               </Cell>
-              <Button label="Save" primary run={() => void save()} />
-              <Button label="Discard" run={discardChanges} />
-              <Button label="Keep editing" run={() => setConfirming(false)} />
+              <Button label="保存" primary run={() => void save()} />
+              <Button label="放弃" run={discardChanges} />
+              <Button label="继续编辑" run={() => setConfirming(false)} />
             </>
           }
         >
-          <Show when={dirty()} fallback={<Button label="Close" primary run={props.close} />}>
-            <Button label="Save" primary run={() => void save()} />
-            <Button label="Discard" run={discardChanges} />
+          <Show when={dirty()} fallback={<Button label="关闭" primary run={props.close} />}>
+            <Button label="保存" primary run={() => void save()} />
+            <Button label="放弃" run={discardChanges} />
           </Show>
           <Show when={settingsTab() === "studio" ? undefined : settingsTab()}>
             {(current: () => SettingsTab) => (
@@ -1187,9 +1187,9 @@ export function createSettingsEditor(
             )}
           </Show>
           <Show when={settingsTab() === "toast" && shown().toast.show}>
-            <Button label="Show toast" run={() => toasts.preview(props.sessionID)} />
+            <Button label="显示通知" run={() => toasts.preview(props.sessionID)} />
           </Show>
-          <Cell fg={warning()}>{dirty() ? " unsaved" : ""}</Cell>
+          <Cell fg={warning()}>{dirty() ? " 未保存" : ""}</Cell>
         </Show>
       </Show>
     );
@@ -1234,8 +1234,8 @@ export function createSettingsEditor(
     /** A Plugin switch's label; undefined until the server answers. */
     savedSwitch(key: string): string | undefined {
       if (!server.saved()) return undefined;
-      if (key === "system.settingsMenu") return settingsMenu() === "classic" ? "Classic" : "New";
-      return server.value(key) === true ? "on" : "off";
+      if (key === "system.settingsMenu") return settingsMenu() === "classic" ? "旧" : "新";
+      return server.value(key) === true ? "开" : "关";
     },
     /** Each Plugin control has two values. Save only its next value, leaving the draft alone. */
     saveSwitch(key: string): Promise<void> {
@@ -1298,26 +1298,26 @@ export function createSettingsEditor(
       const current = typing();
       if (current) return current.hint;
       if (!hasKeyboard) return undefined;
-      if (confirming()) return "ctrl+s save · d discard the changes · esc keep editing";
+      if (confirming()) return "ctrl+s 保存 · d 放弃更改 · esc 继续编辑";
       if (!isSettingsTab(windowTab)) return undefined;
-      const reset = `ctrl+r ${resetLabel(windowTab).toLowerCase()}`;
-      const end = `↑↓ select · tab next tab · ctrl+s save · ${reset} · esc close`;
+      const reset = `ctrl+r 重置`;
+      const end = `↑↓ 选择 · tab 下一页签 · ctrl+s 保存 · ${reset} · esc 关闭`;
       if (windowTab === "studio")
-        return "↑↓ select · ←→ change · drag / shift+arrows move · x/del hide · e edit · ctrl+s save · esc close";
+        return "↑↓ 选择 · ←→ 更改 · 拖动 / shift+方向键移动 · x/del 隐藏 · e 编辑 · ctrl+s 保存 · esc 关闭";
       if ((tab() === windowTab ? selected() : firstLine(windowTab)) === PAGES_ID) {
-        return `↑↓ page · → or enter the page's lines · tab next tab · ctrl+s save · ${reset} · esc close`;
+        return `↑↓ 切换页面 · → 或回车进入页面各行 · tab 下一页签 · ctrl+s 保存 · ${reset} · esc 关闭`;
       }
-      if (windowTab === "layout") return `‹ › or ←/→ change · ${end}`;
+      if (windowTab === "layout") return `‹ › 或 ←/→ 更改 · ${end}`;
       if (windowTab === "providers") {
-        return `‹ › or ←/→ change · space ticks a provider or flips a switch · double-click a number (or e) to type it · ${end}`;
+        return `‹ › 或 ←/→ 更改 · 空格勾选服务商或切换开关 · 双击数字（或 e）输入 · ${end}`;
       }
       if (!isSurfaceTab(windowTab)) {
-        return `‹ › or ←/→ change · double-click a color (or e) to type your own · ${end}`;
+        return `‹ › 或 ←/→ 更改 · 双击颜色（或 e）输入自定义 · ${end}`;
       }
       const rowsTab = showsRows(windowTab);
-      const moving = "shift+↑↓ move";
-      const naming = rowsTab ? "double-click a row (or e) to rename it" : "‹ › pick a window";
-      return `${moving} · space show/hide · ${naming} · ${end}`;
+      const moving = "shift+↑↓ 移动";
+      const naming = rowsTab ? "双击行（或 e）重命名" : "‹ › 选择时间窗口";
+      return `${moving} · 空格 显示/隐藏 · ${naming} · ${end}`;
     },
     Pages,
     Header,

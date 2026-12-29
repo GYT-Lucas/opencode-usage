@@ -46,9 +46,9 @@ function formatBillingPeriod(period: { year: number; month: number }): string {
 
 function getCopilotGroup(mode: CopilotSuccessResult["mode"], plan?: string): string {
   if (mode === "organization_usage" || mode === "enterprise_usage") {
-    return "Copilot (business)";
+    return "Copilot（商务）";
   }
-  return plan ? `Copilot (${plan})` : "Copilot (personal)";
+  return plan ? `Copilot (${plan})` : "Copilot（个人）";
 }
 
 function formatNumber(value: number): string {
@@ -88,17 +88,17 @@ function usedAndLimit(
 function formatAiCreditUsageValue(
   result: CopilotOrganizationUsageResult | CopilotEnterpriseUsageResult | CopilotQuotaResult,
 ): string {
-  const parts = [`Used ${formatNumber(result.used)}`];
+  const parts = [`已用 ${formatNumber(result.used)}`];
 
   if (result.includedUsed !== undefined) {
-    parts.push(`Included ${formatNumber(result.includedUsed)}`);
+    parts.push(`包含 ${formatNumber(result.includedUsed)}`);
   }
   if (result.billedUsed !== undefined) {
     const billedAmount =
-      result.billedAmountUsd === undefined ? "" : ` (${fmtUsdAmount(result.billedAmountUsd)})`;
-    parts.push(`Billed ${formatNumber(result.billedUsed)}${billedAmount}`);
+      result.billedAmountUsd === undefined ? "" : `（${fmtUsdAmount(result.billedAmountUsd)}）`;
+    parts.push(`已计费 ${formatNumber(result.billedUsed)}${billedAmount}`);
   } else if (result.billedAmountUsd !== undefined) {
-    parts.push(`Billed ${fmtUsdAmount(result.billedAmountUsd)}`);
+    parts.push(`已计费 ${fmtUsdAmount(result.billedAmountUsd)}`);
   }
 
   if (result.mode !== "user_quota") {
@@ -137,7 +137,7 @@ function copilotRow(
 function budgetRow(budget: CopilotBudgetResult, resetTimeIso?: string): ProviderRow {
   const row = copilotRow({
     key: "additional_budget",
-    label: "Budget",
+    label: "预算",
     type: "budget",
     authority: budget.authority,
     window: "month",
@@ -156,8 +156,8 @@ function budgetRow(budget: CopilotBudgetResult, resetTimeIso?: string): Provider
   }
   const text =
     spent === undefined
-      ? `${fmtUsdAmount(budget.amountUsd)} limit | scope=${budget.scope}`
-      : `${fmtUsdAmount(spent)} spent | ${fmtUsdAmount(budget.amountUsd)} budget | scope=${budget.scope}`;
+      ? `${fmtUsdAmount(budget.amountUsd)} 上限 | scope=${budget.scope}`
+      : `已用 ${fmtUsdAmount(spent)} | 预算 ${fmtUsdAmount(budget.amountUsd)} | scope=${budget.scope}`;
   return { ...row, text };
 }
 
@@ -171,9 +171,9 @@ function copilotMonthStart(resetTimeIso?: string): string | undefined {
 }
 
 const ALLOWANCE_UNITS = {
-  ai_credits: { label: "Credits", unit: "credit" },
-  premium_interactions: { label: "Premium interactions", unit: "interaction" },
-  premium_requests: { label: "Premium requests", unit: "request" },
+  ai_credits: { label: "AI 积分", unit: "credit" },
+  premium_interactions: { label: "高级交互", unit: "interaction" },
+  premium_requests: { label: "高级请求数", unit: "request" },
 } as const;
 
 function personalRow(result: CopilotQuotaResult): ProviderRow {
@@ -185,7 +185,7 @@ function personalRow(result: CopilotQuotaResult): ProviderRow {
     window: "month" as const,
     resetTimeIso: result.resetTimeIso,
   };
-  if (result.unlimited) return { ...copilotRow({ ...base, type: "quota" }), text: "Unlimited" };
+  if (result.unlimited) return { ...copilotRow({ ...base, type: "quota" }), text: "无限" };
   if (result.total !== undefined && result.total > 0 && result.percentRemaining !== undefined) {
     const windowStartedAt = copilotMonthStart(result.resetTimeIso);
     return {
@@ -203,7 +203,7 @@ function personalRow(result: CopilotQuotaResult): ProviderRow {
     text:
       result.unit === "ai_credits"
         ? formatAiCreditUsageValue(result)
-        : `Used ${formatNumber(result.used)}`,
+        : `已用 ${formatNumber(result.used)}`,
   };
 }
 
@@ -215,14 +215,14 @@ function resultRows(result: CopilotSuccessResult): ProviderRow[] {
       {
         ...copilotRow({
           key: "allowance",
-          label: "Plan",
+          label: "套餐",
           type: "quota",
           authority: result.authority,
           resetTimeIso: result.resetTimeIso,
         }),
         text: result.plan
-          ? `${result.plan} | usage needs billing token`
-          : "Usage needs billing token",
+          ? `${result.plan} | 需要计费 Token 才能读取用量`
+          : "需要计费 Token 才能读取用量",
       },
     ];
   }
@@ -231,7 +231,7 @@ function resultRows(result: CopilotSuccessResult): ProviderRow[] {
     {
       ...copilotRow({
         key: "allowance",
-        label: "Credits",
+        label: "积分",
         type: "usage",
         authority: result.authority,
         window: "month",

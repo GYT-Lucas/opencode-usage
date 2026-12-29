@@ -36,7 +36,7 @@ async function queryCommandCode(
     const authError = failure.status === 401 || failure.status === 403;
     throw new RequestFailedError(
       failure.kind === "http"
-        ? `${LABEL} API error ${failure.status}${errorWords(sanitizeDisplaySnippet(failure.detail, 120))}`
+        ? `${LABEL} API 错误 ${failure.status}${errorWords(sanitizeDisplaySnippet(failure.detail, 120))}`
         : failure.detail,
       failureFacts(failure, authError ? "login_expired" : failure.code),
     );
@@ -45,16 +45,16 @@ async function queryCommandCode(
   try {
     const identity = await get("whoami?limits=1");
     if (!isRecord(identity) || identity.success !== true) {
-      throw new Error("Command Code whoami returned an unexpected response shape");
+      throw new Error("Command Code whoami 响应结构异常");
     }
     const orgId = isRecord(identity.org) ? nonEmptyString(identity.org.id) : undefined;
     if (identity.org !== undefined && identity.org !== null && !orgId) {
-      throw new Error("Command Code whoami returned an invalid org");
+      throw new Error("Command Code whoami 返回的组织无效");
     }
     const query = orgId ? `?${new URLSearchParams({ orgId })}` : "";
     const credits = await get(`billing/credits${query}`);
     if (!isRecord(credits) || !isRecord(credits.windowLimits)) {
-      throw new Error("Command Code credits returned an unexpected response shape");
+      throw new Error("Command Code credits 响应结构异常");
     }
     const rows = [];
     for (const [field, slot] of [
@@ -63,7 +63,7 @@ async function queryCommandCode(
     ] as const) {
       const value = credits.windowLimits[field];
       if (value === undefined || value === null) continue;
-      if (!isRecord(value)) throw new Error(`Command Code ${field} returned an invalid window`);
+      if (!isRecord(value)) throw new Error(`Command Code ${field} 返回的窗口无效`);
       if (value.cap === undefined || value.cap === null || value.cap === 0) continue;
       const cap = finiteNumber(value.cap);
       const used = finiteNumber(value.used);
@@ -76,7 +76,7 @@ async function queryCommandCode(
         used < 0 ||
         (hasReset && (resetAt === undefined || !Number.isFinite(new Date(resetAt).getTime())))
       ) {
-        throw new Error(`Command Code ${field} returned an invalid window`);
+        throw new Error(`Command Code ${field} 返回的窗口无效`);
       }
       rows.push(
         quotaRow({
@@ -92,7 +92,7 @@ async function queryCommandCode(
       rows: [],
       errors: [
         fetchError(
-          error instanceof Error ? error.message : "Command Code returned an unexpected response",
+          error instanceof Error ? error.message : "Command Code 返回了意外响应",
           thrownFacts(error) ?? { code: "bad_response" },
         ),
       ],

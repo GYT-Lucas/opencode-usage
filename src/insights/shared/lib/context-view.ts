@@ -43,96 +43,96 @@ function meterToneOf(key: FixedContextRowKey): NativeTone {
 }
 
 const CONTEXT_FIELDS: readonly NativeTableColumn[] = [
-  { key: "part", label: "part", grow: 1.75, help: "Fixed context category." },
+  { key: "part", label: "部分", grow: 1.75, help: "固定上下文类别。" },
   {
     key: "perRequest",
-    label: "per req",
+    label: "每请求",
     align: "right",
     grow: 1.2,
-    help: "Tokens carried on every request before your message.",
+    help: "你的消息发出前每次请求都携带的 Token。",
   },
   {
     key: "inPeriod",
-    label: "in period",
+    label: "期间内",
     align: "right",
     grow: 1.35,
-    help: "Tokens sent across the period: per request × covered steps.",
+    help: "期间内发送的 Token：每请求量 × 覆盖步数。",
   },
   {
     key: "reread",
-    label: "re-read",
+    label: "重读",
     align: "right",
     grow: 1.2,
-    help: "Growth carried into later steps of the same chain (≈).",
+    help: "被同一链路后续步骤重读的新增（≈）。",
   },
   {
     key: "share",
-    label: "share",
+    label: "占比",
     align: "right",
     grow: 1.55,
-    help: "Share of the total fixed context.",
+    help: "占固定上下文总量的比例。",
   },
 ];
 
 const LIVE_ITEM_FIELDS: readonly NativeTableColumn[] = [
-  { key: "item", label: "item", grow: 2, help: "Item reported by the host for this category." },
+  { key: "item", label: "条目", grow: 2, help: "主机为该类别报告的条目。" },
   {
     key: "primary",
-    label: "tokens",
+    label: "Token",
     align: "right",
     grow: 1.05,
-    help: "Tokens the host attributes to this item.",
+    help: "主机归因到该条目的 Token。",
   },
   {
     key: "share",
-    label: "share",
+    label: "占比",
     align: "right",
     grow: 1.4,
-    help: "Share of this category's tokens.",
+    help: "占该类别 Token 的比例。",
   },
   {
     key: "ref",
-    label: "ref",
+    label: "引用",
     grow: 1.15,
     hideBelow: 430,
-    help: "Source reference reported by the host.",
+    help: "主机报告的来源引用。",
   },
 ];
 
 const SETUP_ITEM_FIELDS: readonly NativeTableColumn[] = [
   {
     key: "item",
-    label: "item",
+    label: "条目",
     grow: 2,
-    help: "Item in the fixed prefix sent with every request.",
+    help: "每次请求都携带的固定前缀中的条目。",
   },
   {
     key: "primary",
-    label: "per request",
+    label: "每请求",
     align: "right",
     grow: 1.25,
-    help: "Tokens this item adds to every request.",
+    help: "该条目给每次请求增加的 Token。",
   },
   {
     key: "inPeriod",
-    label: "in period",
+    label: "期间内",
     align: "right",
     grow: 1.15,
-    help: "Tokens this item sent across the period.",
+    help: "该条目在期间内发送的 Token。",
   },
   {
     key: "share",
-    label: "share",
+    label: "占比",
     align: "right",
     grow: 1.4,
-    help: "Share of the total fixed context.",
+    help: "占固定上下文总量的比例。",
   },
   {
     key: "ref",
-    label: "ref",
+    label: "引用",
     grow: 1.1,
     hideBelow: 520,
-    help: "Source reference reported by the host.",
+    help: "主机报告的来源引用。",
   },
 ];
 
@@ -304,17 +304,17 @@ export function contextBlocks(state: FixedContextState): NativeBlock[] {
   if (session === undefined && measurements.length === 0) {
     if (state.loading) {
       return [
-        { kind: "table", title: "Context", fields: CONTEXT_FIELDS, rows: [], empty: "measuring…" },
+        { kind: "table", title: "上下文", fields: CONTEXT_FIELDS, rows: [], empty: "测量中…" },
       ];
     }
     if (state.totalSteps === 0) {
       return [
         {
           kind: "table",
-          title: "Context",
+          title: "上下文",
           fields: CONTEXT_FIELDS,
           rows: [],
-          empty: "no steps in this period",
+          empty: "本期间没有步骤",
         },
       ];
     }
@@ -322,10 +322,10 @@ export function contextBlocks(state: FixedContextState): NativeBlock[] {
       return [
         {
           kind: "table",
-          title: "Context",
+          title: "上下文",
           fields: CONTEXT_FIELDS,
           rows: [],
-          empty: `fixed context unavailable: ${state.error}`,
+          empty: `固定上下文不可用：${state.error}`,
         },
       ];
     }
@@ -333,20 +333,20 @@ export function contextBlocks(state: FixedContextState): NativeBlock[] {
       return [
         {
           kind: "table",
-          title: "Context",
+          title: "上下文",
           fields: CONTEXT_FIELDS,
           rows: [],
-          empty: "not available on this version of OpenCode",
+          empty: "当前版本的 OpenCode 不支持此功能",
         },
       ];
     }
     return [
       {
         kind: "table",
-        title: "Context",
+        title: "上下文",
         fields: CONTEXT_FIELDS,
         rows: [],
-        empty: "fixed context could not be measured",
+        empty: "无法测量固定上下文",
       },
     ];
   }
@@ -373,7 +373,7 @@ export function contextBlocks(state: FixedContextState): NativeBlock[] {
       return {
         value,
         tone: categoryTone(key),
-        help: `${FIXED_CONTEXT_ROW_NAMES[key]} · ${formatTokens(value)} · ${formatPercent(share, 0)} of live context`,
+        help: `${FIXED_CONTEXT_ROW_NAMES[key]} · ${formatTokens(value)} · 占实时上下文 ${formatPercent(share, 0)}`,
       };
     }).filter((segment) => segment.value > 0);
     const unused = Math.max(0, capacity - (measured ?? 0));
@@ -381,27 +381,27 @@ export function contextBlocks(state: FixedContextState): NativeBlock[] {
       segments.push({
         value: unused,
         tone: "muted",
-        help: `unused window capacity · ${formatTokens(unused)}`,
+        help: `窗口剩余容量 · ${formatTokens(unused)}`,
       });
     }
     blocks.push({
       kind: "composition",
-      title: "Live context",
+      title: "实时上下文",
       ratio: percent,
       ratioText:
         percent !== undefined
-          ? `${percentOf(percent)} of window · ${formatTokens(measured ?? 0)} / ${formatTokens(limit ?? 0)}`
-          : `${formatTokens(measured ?? 0)} tokens`,
+          ? `占窗口 ${percentOf(percent)} · ${formatTokens(measured ?? 0)} / ${formatTokens(limit ?? 0)}`
+          : `${formatTokens(measured ?? 0)} Token`,
       ratioTone,
-      help: "The live context snapshot: fixed context categories plus unused window capacity.",
+      help: "实时上下文快照：固定上下文类别加上窗口剩余容量。",
       segments,
       ...(cacheHit !== undefined
         ? {
             legend: [
               {
-                label: `cache hit ${formatPercent(cacheHit, 2)}`,
+                label: `缓存命中 ${formatPercent(cacheHit, 2)}`,
                 tone: cacheHit >= 0.85 ? "success" : "warning",
-                help: "cached prompt tokens / whole prompt of the live snapshot",
+                help: "缓存读取的提示 Token / 实时快照的整个提示",
               },
             ],
           }
@@ -410,23 +410,23 @@ export function contextBlocks(state: FixedContextState): NativeBlock[] {
     const meta: NativePair[] = [];
     if (session.window?.compactionTrigger !== undefined) {
       meta.push({
-        label: "trigger",
+        label: "压缩阈值",
         value: formatTokens(session.window.compactionTrigger),
-        help: "context-window threshold that triggers compaction",
+        help: "触发上下文压缩的上下文窗口阈值",
       });
     }
     if (session.window?.reserve !== undefined) {
       meta.push({
-        label: "reserve",
+        label: "预留",
         value: formatTokens(session.window.reserve),
-        help: "window tokens kept in reserve before compaction",
+        help: "压缩前在窗口中预留的 Token",
       });
     }
     if (session.compactionCount !== undefined || session.compacted !== undefined) {
       meta.push({
-        label: "compacted",
-        value: `${formatCount(session.compactionCount ?? 0)}×`,
-        help: "times the host compacted this session's context",
+        label: "已压缩",
+        value: `${formatCount(session.compactionCount ?? 0)} 次`,
+        help: "主机压缩本会话上下文的次数",
       });
     }
     if (
@@ -434,73 +434,73 @@ export function contextBlocks(state: FixedContextState): NativeBlock[] {
       Math.abs(session.estimatedTotal - (measured ?? 0)) > 1
     ) {
       meta.push({
-        label: "total",
+        label: "合计",
         value: `≈ ${formatTokens(session.estimatedTotal)}`,
-        help: "host-estimated total prompt tokens (may differ from the measured breakdown)",
+        help: "主机估算的提示 Token 总量（可能与实测明细不一致）",
       });
     }
     if (session.window?.lastOutput !== undefined) {
       meta.push({
-        label: "last out",
+        label: "上次输出",
         value: formatTokens(session.window.lastOutput),
-        help: "visible output tokens of the last step",
+        help: "最后一步的可见输出 Token",
       });
     }
     if (session.window?.lastReasoning !== undefined) {
       meta.push({
-        label: "last thinking",
+        label: "上次思考",
         value: formatTokens(session.window.lastReasoning),
-        help: "reasoning tokens of the last step",
+        help: "最后一步的推理 Token",
       });
     }
     if (session.throughSeq !== undefined) {
       meta.push({
-        label: "through",
+        label: "覆盖至",
         value: `#${session.throughSeq}`,
-        help: "last step sequence included in this measurement",
+        help: "本次测量包含的最后一个步骤序号",
       });
     }
     if (session.cache?.misses !== undefined) {
       meta.push({
-        label: "cache misses",
+        label: "缓存未命中",
         value: formatCount(session.cache.misses),
-        help: "cache misses reported by the host for this session",
+        help: "主机为该会话报告的缓存未命中次数",
       });
     }
     if (session.media !== undefined) {
       meta.push({
-        label: "media",
-        value: `${formatCount(session.media.count)} · ${(session.media.bytes / 1024).toFixed(1)} KB`,
-        help: "images and attachments included in the live context",
+        label: "媒体",
+        value: `${formatCount(session.media.count)} 个 · ${(session.media.bytes / 1024).toFixed(1)} KB`,
+        help: "包含在实时上下文中的图片与附件",
       });
     }
     if (session.window?.model !== undefined) {
       meta.push({
-        label: "model",
+        label: "模型",
         value: session.window.model,
-        help: "model that produced the measured context",
+        help: "产生所测上下文的模型",
       });
     }
     if (meta.length > 0) {
-      blocks.push({ kind: "kv", pairs: meta, help: "Live context metadata reported by the host." });
+      blocks.push({ kind: "kv", pairs: meta, help: "主机报告的实时上下文元数据。" });
     }
   }
 
-  if (state.loading) blocks.push({ kind: "text", text: "refreshing…" });
+  if (state.loading) blocks.push({ kind: "text", text: "刷新中…" });
   if (state.error !== undefined && state.error !== "") {
-    blocks.push({ kind: "callout", tone: "warning", text: `some samples failed: ${state.error}` });
+    blocks.push({ kind: "callout", tone: "warning", text: `部分样本失败：${state.error}` });
   }
   if (state.unavailable && measurements.length === 0 && session === undefined) {
     blocks.push({
       kind: "text",
-      text: "not available on this version of OpenCode",
+      text: "当前版本的 OpenCode 不支持此功能",
       tone: "warning",
     });
   }
   if (state.growthTruncated === true) {
     blocks.push({
       kind: "text",
-      text: "growth/re-read attribution was truncated for this range",
+      text: "本时间范围的注入/重读归因已被截断",
       tone: "warning",
     });
   }
@@ -513,11 +513,11 @@ export function contextBlocks(state: FixedContextState): NativeBlock[] {
       table,
     );
     if (sessionItems.length > 0)
-      blocks.push({ kind: "table", title: "Context", fields: CONTEXT_FIELDS, rows: sessionItems });
+      blocks.push({ kind: "table", title: "上下文", fields: CONTEXT_FIELDS, rows: sessionItems });
     if (setupItems.length > 0) {
       blocks.push({
         kind: "table",
-        title: "Setup & rules",
+        title: "启动前缀与规则",
         fields: CONTEXT_FIELDS,
         rows: setupItems,
       });
@@ -525,7 +525,7 @@ export function contextBlocks(state: FixedContextState): NativeBlock[] {
   } else if (table !== undefined && table.rows.length > 0) {
     blocks.push({
       kind: "table",
-      title: "Setup & rules",
+      title: "启动前缀与规则",
       fields: CONTEXT_FIELDS,
       rows: aggregateSetupRows(table, growthMap),
     });
@@ -556,9 +556,9 @@ export function contextBlocks(state: FixedContextState): NativeBlock[] {
       const span = group.length > 1 ? `#${firstSeq}–#${lastSeq}` : `#${firstSeq}`;
       const parts = [
         span,
-        ...(group.length > 1 ? [count(group.length, "step")] : []),
-        useDelta ? `+${formatTokens(total)} added` : `${formatTokens(total)} context`,
-        ...(primaryLabel !== undefined ? [`primary ${primaryLabel}`] : []),
+        ...(group.length > 1 ? [count(group.length, "步")] : []),
+        useDelta ? `新增 +${formatTokens(total)}` : `上下文 ${formatTokens(total)}`,
+        ...(primaryLabel !== undefined ? [`主要来源 ${primaryLabel}`] : []),
       ];
       const detail = parts.join(" · ");
       columns.push({
@@ -577,11 +577,11 @@ export function contextBlocks(state: FixedContextState): NativeBlock[] {
     const middleStep = steps[Math.floor(steps.length / 2)]!;
     blocks.push({
       kind: "chart",
-      title: "Added over time",
-      caption: `${count(steps.length, "step")}${useDelta && maxDelta > 0 ? ` · peak +${formatTokens(maxDelta)}` : ""}`,
+      title: "逐时新增",
+      caption: `${count(steps.length, "步")}${useDelta && maxDelta > 0 ? ` · 峰值 +${formatTokens(maxDelta)}` : ""}`,
       help: useDelta
-        ? "Context growth added between steps, coloured by the primary item that grew."
-        : "Context prompt size over the session's steps.",
+        ? "步骤之间新增的上下文，按主要增长条目着色。"
+        : "会话各步骤的上下文提示大小。",
       columns,
       axis: [
         { index: 0, text: first !== undefined ? `#${first}` : "#1" },
@@ -602,61 +602,61 @@ export function contextBlocks(state: FixedContextState): NativeBlock[] {
     const coverage = table.totalSteps > 0 ? table.coveredSteps / table.totalSteps : 0;
     const metrics: NativeMetric[] = [
       {
-        label: "agents",
-        text: count(table.agents, "agent"),
+        label: "代理数",
+        text: count(table.agents, "个代理"),
         value: table.agents,
-        help: "Agents sampled in this range.",
+        help: "该时间范围内采样的代理。",
       },
       {
-        label: "coverage",
+        label: "覆盖率",
         text: formatPercent(coverage, 0),
         value: coverage,
-        help: "Share of steps in the range covered by the measured samples.",
+        help: "测量样本覆盖的范围内步骤占比。",
       },
       {
-        label: "per request",
-        text: `≈ ${formatTokens(table.perRequest)}${table.estimated ? " (estimated)" : ""}`,
+        label: "每请求",
+        text: `≈ ${formatTokens(table.perRequest)}${table.estimated ? "（估算）" : ""}`,
         value: table.perRequest,
-        help: "tokens per request before your message",
+        help: "你的消息发出前每次请求携带的 Token",
       },
     ];
-    blocks.push({ kind: "metrics", title: "Setup samples", metrics });
+    blocks.push({ kind: "metrics", title: "启动前缀样本", metrics });
     if (session === undefined && table.window !== undefined && table.window.limit > 0) {
       const trigger =
         table.window.compactionTrigger !== undefined
-          ? ` · compaction trigger ${formatTokens(table.window.compactionTrigger)}`
+          ? ` · 压缩阈值 ${formatTokens(table.window.compactionTrigger)}`
           : "";
       blocks.push({
         kind: "kv",
         pairs: [
           {
-            label: "context window",
+            label: "上下文窗口",
             value: `${formatTokens(table.window.measured)} / ${formatTokens(table.window.limit)}${trigger}`,
-            help: "Measured fixed prefix / model context window, with the compaction trigger when the host reports it.",
+            help: "实测固定前缀 / 模型上下文窗口，主机报告时附压缩阈值。",
           },
         ],
-        help: "Context window reported by the host.",
+        help: "主机报告的上下文窗口。",
       });
     }
   }
   if (state.growth !== undefined && state.growth.length > 0) {
     blocks.push({
       kind: "text",
-      text: "in period ≈ = growth between steps attributed by item size; re-read ≈ = later steps that re-sent it; setup = fixed prefix × steps",
+      text: "期间内 ≈ = 步骤间新增（按条目大小分摊）；重读 ≈ = 后续步骤重发的部分；启动前缀 = 固定前缀 × 步数",
     });
   }
   if (table?.estimated === true || session?.promptSource === "estimated") {
     blocks.push({
       kind: "text",
-      text: "≈ host reported an estimated prompt composition or range setup is weighted",
+      text: "≈ 主机报告的是估算的提示构成，或启动前缀按权重分摊",
     });
   }
-  if (state.loading) blocks.push({ kind: "text", text: "measuring…" });
+  if (state.loading) blocks.push({ kind: "text", text: "测量中…" });
   if (state.error !== undefined && state.error !== "" && measurements.length > 0) {
-    blocks.push({ kind: "callout", tone: "warning", text: `some samples failed: ${state.error}` });
+    blocks.push({ kind: "callout", tone: "warning", text: `部分样本失败：${state.error}` });
   }
   if ((table?.rows.length ?? 0) === 0 && session === undefined) {
-    blocks.push({ kind: "text", text: "no fixed context reported for the samples" });
+    blocks.push({ kind: "text", text: "样本中没有主机报告的固定上下文" });
   }
   return blocks;
 }
@@ -665,7 +665,7 @@ export function contextRowDetailView(
   state: FixedContextState,
   rowKey: FixedContextRowKey,
 ): NativeView {
-  const title = `context · ${FIXED_CONTEXT_ROW_NAMES[rowKey]}`;
+  const title = `上下文 · ${FIXED_CONTEXT_ROW_NAMES[rowKey]}`;
   const blocks: NativeBlock[] = [];
   const explanation = fixedContextRowExplanation(rowKey);
   if (explanation !== "") blocks.push({ kind: "text", text: explanation });
@@ -675,9 +675,7 @@ export function contextRowDetailView(
     if (session === undefined) {
       blocks.push({
         kind: "text",
-        text: state.loading
-          ? "measuring the live context snapshot…"
-          : "no live context snapshot for this session",
+        text: state.loading ? "正在测量实时上下文快照…" : "本会话暂无实时上下文快照",
       });
       return { title, blocks };
     }
@@ -688,58 +686,58 @@ export function contextRowDetailView(
     const ratio = measured > 0 ? tokens / measured : undefined;
     const metrics: NativeMetric[] = [
       {
-        label: "tokens",
+        label: "Token",
         text: formatTokens(tokens),
         value: tokens,
-        help: "Tokens in this category in the live context snapshot.",
+        help: "实时上下文快照中该类别的 Token。",
       },
       {
-        label: "of live context",
+        label: "占实时上下文",
         text: formatPercent(ratio, 1),
         value: ratio,
-        help: "Share of the measured live context.",
+        help: "占实测实时上下文的比例。",
       },
     ];
     if (bucketCount > 0) {
       metrics.push({
-        label: "items",
-        text: count(bucketCount, "item"),
+        label: "条目数",
+        text: count(bucketCount, "个条目"),
         value: bucketCount,
-        help: "Items reported by the host for this category.",
+        help: "主机为该类别报告的条目数。",
       });
     }
     blocks.push({ kind: "metrics", metrics });
     if (session.promptSource !== "live") {
-      blocks.push({ kind: "text", text: "host reported an estimated prompt composition (≈)" });
+      blocks.push({ kind: "text", text: "主机报告的是估算的提示构成（≈）" });
     }
     if (session.throughSeq !== undefined) {
-      blocks.push({ kind: "text", text: `measured through step sequence #${session.throughSeq}` });
+      blocks.push({ kind: "text", text: `测量覆盖至步骤序号 #${session.throughSeq}` });
     }
     if (rowKey === "media" && session.media !== undefined) {
       blocks.push({
         kind: "text",
-        text: `${formatCount(session.media.count)} media ${session.media.count === 1 ? "part" : "parts"} · ${(session.media.bytes / 1024).toFixed(1)} KB reported by the host`,
+        text: `${formatCount(session.media.count)} 个媒体部分 · ${(session.media.bytes / 1024).toFixed(1)} KB（主机报告）`,
       });
     }
     if (names.length === 0) {
       blocks.push({
         kind: "text",
-        text: "the host reported tokens for this category without item labels",
+        text: "主机报告了该类别的 Token 数，但没有条目标签",
       });
       return { title, blocks };
     }
     blocks.push({
       kind: "text",
-      text: "items are the host's per-category top items; tokens are as reported in the live context",
+      text: "条目为主机按类别给出的前列项；Token 按实时上下文中的报告值计",
     });
     const mark = session.promptSource === "live" ? "" : "≈";
     blocks.push({
       kind: "table",
-      title: "Items",
+      title: "条目",
       fields: LIVE_ITEM_FIELDS,
       rows: itemTableRows(names, "live", 1, tokens, mark),
       ...(names.length > ITEM_LIMIT
-        ? { more: `… ${count(names.length - ITEM_LIMIT, "more item")}` }
+        ? { more: `… 还有 ${count(names.length - ITEM_LIMIT, "个条目")}` }
         : {}),
     });
     return { title, blocks };
@@ -747,19 +745,19 @@ export function contextRowDetailView(
 
   if (state.measurements.length === 0) {
     if (state.loading) {
-      blocks.push({ kind: "text", text: "measuring fixed context for this period…" });
+      blocks.push({ kind: "text", text: "正在测量本期间的固定上下文…" });
       return { title, blocks };
     }
     if (state.error !== undefined && state.error !== "") {
       blocks.push({
         kind: "callout",
         tone: "warning",
-        text: `fixed context unavailable: ${state.error}`,
+        text: `固定上下文不可用：${state.error}`,
       });
       return { title, blocks };
     }
     if (state.unavailable) {
-      blocks.push({ kind: "text", text: "not available on this version of OpenCode" });
+      blocks.push({ kind: "text", text: "当前版本的 OpenCode 不支持此功能" });
       return { title, blocks };
     }
     const session = state.sessionMeasurement;
@@ -772,32 +770,32 @@ export function contextRowDetailView(
         kind: "metrics",
         metrics: [
           {
-            label: "tokens per request",
+            label: "每请求 Token",
             text: formatTokens(tokens),
             value: tokens,
-            help: "Tokens in this category carried on every request.",
+            help: "该类别每次请求携带的 Token。",
           },
           {
-            label: "of live context",
+            label: "占实时上下文",
             text: formatPercent(ratio, 1),
             value: ratio,
-            help: "Share of the measured live context.",
+            help: "占实测实时上下文的比例。",
           },
         ],
       });
       const mark = session.promptSource === "live" ? "" : "≈";
       blocks.push({
         kind: "table",
-        title: "Items",
+        title: "条目",
         fields: LIVE_ITEM_FIELDS,
         rows: itemTableRows(names, "live", 1, tokens, mark),
         ...(names.length > ITEM_LIMIT
-          ? { more: `… ${count(names.length - ITEM_LIMIT, "more item")}` }
+          ? { more: `… 还有 ${count(names.length - ITEM_LIMIT, "个条目")}` }
           : {}),
       });
       return { title, blocks };
     }
-    blocks.push({ kind: "text", text: "no fixed context samples for this period" });
+    blocks.push({ kind: "text", text: "本期间暂无固定上下文样本" });
     return { title, blocks };
   }
 
@@ -807,73 +805,71 @@ export function contextRowDetailView(
   if (row === undefined && growth === undefined) {
     blocks.push({
       kind: "text",
-      text: state.loading
-        ? "measuring fixed context for this period…"
-        : "no data for this row in the measured samples",
+      text: state.loading ? "正在测量本期间的固定上下文…" : "测得的样本中没有这一行的数据",
     });
     return { title, blocks };
   }
   const mark = table.estimated ? "≈" : "";
   const metrics: NativeMetric[] = [
     {
-      label: "per request",
+      label: "每请求",
       text: `${formatTokens(row?.perRequest ?? 0)}${mark}`,
       value: row?.perRequest ?? 0,
-      help: "Tokens in this category carried on every request before your message.",
+      help: "该类别在每次请求（你的消息发出前）携带的 Token。",
     },
     {
-      label: "in period",
+      label: "期间内",
       text: `${formatTokens((row?.inPeriod ?? 0) + (growth?.entered ?? 0))}${mark}`,
       value: (row?.inPeriod ?? 0) + (growth?.entered ?? 0),
-      help: "Tokens sent across the period: fixed per request × covered steps, plus growth.",
+      help: "期间内发送的 Token：固定每请求量 × 覆盖步数，加上新增。",
     },
     {
-      label: "of setup",
+      label: "占启动前缀",
       text: formatPercent(row?.share, 0),
       value: row?.share,
-      help: "Share of the total fixed context across the measured samples.",
+      help: "占全部测量样本固定上下文总量的比例。",
     },
   ];
   if (row?.count !== undefined) {
     metrics.push({
-      label: "items",
-      text: count(row.count, "item"),
+      label: "条目数",
+      text: count(row.count, "个条目"),
       value: row.count,
-      help: "Distinct items attributed to this category.",
+      help: "归因到该类别的不同条目数。",
     });
   }
   blocks.push({ kind: "metrics", metrics });
   const covered = table.totalSteps > 0 ? table.coveredSteps / table.totalSteps : 0;
   blocks.push({
     kind: "text",
-    text: `measured on ${count(table.agents, "agent")} covering ${formatPercent(covered, 0)} of steps in this range`,
+    text: `基于 ${count(table.agents, "个代理")} 测量，覆盖本时间范围 ${formatPercent(covered, 0)} 的步骤`,
   });
-  if (state.loading) blocks.push({ kind: "text", text: "refreshing…" });
+  if (state.loading) blocks.push({ kind: "text", text: "刷新中…" });
   if (state.error !== undefined && state.error !== "") {
-    blocks.push({ kind: "callout", tone: "warning", text: `some samples failed: ${state.error}` });
+    blocks.push({ kind: "callout", tone: "warning", text: `部分样本失败：${state.error}` });
   }
   if (growth !== undefined && (growth.entered > 0 || growth.reread > 0)) {
     blocks.push({
       kind: "text",
-      text: `≈${formatTokens(growth.entered)} grew in the range · ≈${formatTokens(growth.reread)} re-read later (${count(growth.count, "item")})`,
+      text: `期间内新增 ≈${formatTokens(growth.entered)} · 后续重读 ≈${formatTokens(growth.reread)}（${count(growth.count, "个条目")}）`,
     });
   }
   blocks.push({
     kind: "text",
-    text: "in period = fixed per request × covered steps; fixed items go on every request (mostly cache reads)",
+    text: "期间内 = 固定每请求量 × 覆盖步数；固定项随每次请求发送（多为缓存读取）",
   });
   if ((row?.allNames.length ?? 0) === 0) {
-    blocks.push({ kind: "text", text: "no item names reported for this row" });
+    blocks.push({ kind: "text", text: "该行暂无主机报告的条目名称" });
     return { title, blocks };
   }
   const names = row!.allNames;
   blocks.push({
     kind: "table",
-    title: "Items",
+    title: "条目",
     fields: SETUP_ITEM_FIELDS,
     rows: itemTableRows(names, "setup", table.coveredSteps, row!.inPeriod, mark),
     ...(names.length > ITEM_LIMIT
-      ? { more: `… ${count(names.length - ITEM_LIMIT, "more item")}` }
+      ? { more: `… 还有 ${count(names.length - ITEM_LIMIT, "个条目")}` }
       : {}),
   });
   return { title, blocks };

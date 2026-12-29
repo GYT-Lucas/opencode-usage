@@ -70,7 +70,7 @@ export type LimitsInput = {
 const widest = (texts: string[]) => Math.max(0, ...texts.map(columnsOf));
 function resetWords(row: RowFacts, long: boolean): string {
   if (!row.reset) return "";
-  return long ? `resets in ${row.reset}` : row.shortReset;
+  return long ? `重置于 ${row.reset}` : row.shortReset;
 }
 
 /** The widest grid that fits `width`, giving way in the order the file comment describes. */
@@ -182,7 +182,7 @@ function providerLine(group: Group, checked: string | undefined, current: boolea
   const indent: Segment = { text: HEADING_INDENT, role: "label" };
   const name: Segment = { text: group.name, role: "provider", bold: true };
   const account: Segment[] = group.account ? [{ text: `  ${group.account}`, role: "account" }] : [];
-  const badge: Segment[] = current ? [{ text: "  current", role: "provider", bold: true }] : [];
+  const badge: Segment[] = current ? [{ text: "  当前", role: "provider", bold: true }] : [];
   const age: Segment[] = checked ? [{ text: `${WIDE_GAP}${checked}`, role: "value" }] : [];
   return { id: group.id, segments: [indent, name, ...account, ...badge, ...age] };
 }
@@ -203,9 +203,7 @@ export function limitsLines(input: LimitsInput): Line[] {
     return [
       {
         id: "",
-        segments: [
-          { text: `${INDENT}No quota providers found. The Plugin tab says why.`, role: "value" },
-        ],
+        segments: [{ text: `${INDENT}未找到配额服务商。原因见「插件」页签。`, role: "value" }],
       },
     ];
   }
@@ -252,7 +250,7 @@ export function limitsLines(input: LimitsInput): Line[] {
           ...rowLines({ ...row, value: source.amount.decimal }, grid, width, shape, words),
         );
         for (const iso of source.resetCreditExpiries) {
-          const text = `${INDENT}${GAP}Expires ${localExpiry(iso)}`;
+          const text = `${INDENT}${GAP}到期 ${localExpiry(iso)}`;
           lines.push({ id: row.id, segments: [{ text, role: "value" }] });
         }
         continue;

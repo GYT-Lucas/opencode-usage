@@ -42,7 +42,7 @@ export type SurfaceHost = {
   previewOpen?: () => boolean;
 };
 
-export const EDITING_NOTE = "Quota · editing in Customize";
+export const EDITING_NOTE = "配额 · 正在自定义中编辑";
 
 /** Columns the panel uses until it knows its real width. */
 const DEFAULT_SIDEBAR_WIDTH = 36;
@@ -140,10 +140,7 @@ export function SidebarPanel(props: {
           >
             <b>{panel().title}</b>
           </text>
-          <Show
-            when={snapshot()}
-            fallback={<text fg={host.theme().text.muted}>Loading quota…</text>}
-          >
+          <Show when={snapshot()} fallback={<text fg={host.theme().text.muted}>配额加载中…</text>}>
             {panel().lines.map((line) => (
               <LineText line={line} host={host} marked={line.id !== "" && line.id === marked()} />
             ))}

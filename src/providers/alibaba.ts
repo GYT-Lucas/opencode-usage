@@ -98,7 +98,7 @@ function failureResult(
 const TOKEN_PLAN_LABEL = "Alibaba Token Plan";
 
 function withSuffix(label: string, suffix: string): string {
-  return `${label} (${suffix})`;
+  return `${label}（${suffix}）`;
 }
 
 const CREDIT_UNIT = { kind: "count", unit: "credit" } as const;
@@ -274,7 +274,7 @@ function seatRow(seat: AlibabaTokenPlanSeat, key: string): ProviderRow {
   const hasValue = seat.percentRemaining !== undefined || seat.surplus !== undefined;
   return {
     key: `team.${key}`,
-    label: "Credits",
+    label: "积分",
     type: "quota",
     method: "local_cli",
     authority: "provider_reported",
@@ -287,7 +287,7 @@ function seatRow(seat: AlibabaTokenPlanSeat, key: string): ProviderRow {
     ...(seat.resetsAt !== undefined ? { resetsAt: seat.resetsAt } : {}),
     // A seat's cycle is 30 days, not a calendar month, so the span needs the cycle's own start.
     ...(seat.startedAt !== undefined ? { windowStartedAt: seat.startedAt } : {}),
-    ...(hasValue ? {} : { text: "no usage reported" }),
+    ...(hasValue ? {} : { text: "暂无用量" }),
   };
 }
 
@@ -484,7 +484,7 @@ const TOKEN_PLAN_COMMANDS: readonly AlibabaCommand[] = [
   {
     half: "console",
     args: ALIBABA_TOKEN_PLAN_ARGS,
-    failureAccount: withSuffix(TOKEN_PLAN_LABEL, "personal"),
+    failureAccount: withSuffix(TOKEN_PLAN_LABEL, "个人"),
     kinds: USAGE_SPAWN_KINDS,
     parse(text: string): AlibabaCommandResult {
       const result: AlibabaTokenPlanClosedResult = parseAlibabaTokenPlanUsageJson(text);
@@ -496,7 +496,7 @@ const TOKEN_PLAN_COMMANDS: readonly AlibabaCommand[] = [
           rows.length > 0
             ? [
                 {
-                  name: withSuffix(TOKEN_PLAN_LABEL, "personal"),
+                  name: withSuffix(TOKEN_PLAN_LABEL, "个人"),
                   rows,
                   errors: [],
                 },
@@ -511,7 +511,7 @@ const TOKEN_PLAN_COMMANDS: readonly AlibabaCommand[] = [
   },
   {
     half: "openapi",
-    failureAccount: `${TOKEN_PLAN_LABEL} (team)`,
+    failureAccount: `${TOKEN_PLAN_LABEL}（团队）`,
     async read(options: AlibabaRunOptions): Promise<AlibabaCommandResult> {
       // The lib owns the seat argv, so the command and the pages it reads cannot drift apart.
       const result: AlibabaTokenPlanSeatResult = await queryAlibabaTokenPlanSeats(options);

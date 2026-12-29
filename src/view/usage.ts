@@ -115,7 +115,7 @@ const ROW_BAR_MIN_WIDTH = 8;
 const ROW_NAME_MAX_WIDTH = 40;
 /** At the end of each model row in the TUI: enter or a click opens the model's details. */
 const OPEN_MARK = " ▸";
-const CACHE_HEADER = "Cache";
+const CACHE_HEADER = "缓存";
 /** A model's Cache cell without input tokens or cache numbers. */
 const NO_CACHE_HIT = "—";
 
@@ -141,14 +141,27 @@ const PART_MARKS: Record<UsagePart, string> = {
 };
 
 const PART_LABELS: Record<UsagePart, string> = {
-  input: "Input",
-  cacheRead: "Cache read",
-  cacheWrite: "Cache write",
-  output: "Output",
+  input: "输入",
+  cacheRead: "缓存读取",
+  cacheWrite: "缓存写入",
+  output: "输出",
 };
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS = [
+  "1月",
+  "2月",
+  "3月",
+  "4月",
+  "5月",
+  "6月",
+  "7月",
+  "8月",
+  "9月",
+  "10月",
+  "11月",
+  "12月",
+];
+const WEEKDAYS = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
 
 type View = {
   report: UsageReport;
@@ -185,19 +198,15 @@ function clip(line: UsageLine, width: number): UsageLine {
   return clipped;
 }
 
-function plural(count: number, word: string): string {
-  return `${count} ${count === 1 ? word : `${word}s`}`;
-}
-
-/** A row's cost, or "no price" when all its tokens come from models without a price. */
+/** A row's cost, or "无定价" when all its tokens come from models without a price. */
 export function costText(row: UsageRow): string {
-  return row.tokens > 0 && row.unpricedTokens >= row.tokens ? "no price" : formatUsd(row.costUsd);
+  return row.tokens > 0 && row.unpricedTokens >= row.tokens ? "无定价" : formatUsd(row.costUsd);
 }
 
-/** "Sep 11", or "Sep 11, 2025" outside `thisYear`. */
+/** "9月11日", or "2025年9月11日" outside `thisYear`. */
 function shortDate(date: Date, thisYear: number): string {
-  const text = `${MONTHS[date.getMonth()]} ${date.getDate()}`;
-  return date.getFullYear() === thisYear ? text : `${text}, ${date.getFullYear()}`;
+  const text = `${MONTHS[date.getMonth()]}${date.getDate()}日`;
+  return date.getFullYear() === thisYear ? text : `${date.getFullYear()}年${text}`;
 }
 
 /** The local midnight of a report day like "2026-09-11". */
@@ -223,7 +232,7 @@ function rangeTitle(report: UsageReport): string {
     return usageRangeLabel(report.range);
   }
   const thisYear = new Date(report.generatedAtMs).getFullYear();
-  return `${shortDate(new Date(report.sinceMs), thisYear)} to ${shortDate(new Date(report.untilMs), thisYear)}`;
+  return `${shortDate(new Date(report.sinceMs), thisYear)} 至 ${shortDate(new Date(report.untilMs), thisYear)}`;
 }
 
 /** The report's rows in the mode's order: the report's own (most cost first), or most tokens. */
@@ -239,29 +248,29 @@ function providerRole(report: UsageReport, providerID: string): UsageRole {
 /** The total on one line, or two when it does not fit. */
 function totalLines(view: View, width: number): UsageLine[] {
   const { totals } = view.report;
-  const sessions = plural(totals.sessions, "session");
+  const sessions = `${totals.sessions} 会话`;
   const title =
     view.mode === "cost"
       ? span(formatUsd(totals.costUsd), "title")
-      : span(`${formatTokens(totals.tokens.processed)} tokens`, "title");
+      : span(`${formatTokens(totals.tokens.processed)} Token`, "title");
   const detail =
     view.mode === "cost"
-      ? `${sessions} · API estimate`
-      : `${sessions} · ${formatUsd(totals.costUsd)} API estimate`;
+      ? `${sessions} · API 估算`
+      : `${sessions} · ${formatUsd(totals.costUsd)} API 估算`;
   const fits = columnsOf(title.text) + 2 + columnsOf(detail) <= width;
   return fits ? [[title, span(`  ${detail}`, "muted")]] : [[title], [span(detail, "muted")]];
 }
 
-/** "Unpriced tokens excluded: 4.0% (exo-free)", when any tokens have no price. */
+/** "未定价 Token 已排除: 4.0% (exo-free)", when any tokens have no price. */
 function unpricedLines(view: View, width: number): UsageLine[] {
   const { totals, models } = view.report;
   if (totals.unpricedShare <= 0) return [];
-  const label = "Unpriced tokens excluded: ";
+  const label = "未定价 Token 已排除：";
   const share = formatShare(totals.unpricedShare);
   const names = models.filter((row) => row.unpricedTokens > 0).map((row) => row.modelID);
   const shown =
     names.length > 3
-      ? `${names.slice(0, 3).join(", ")} +${names.length - 3} more`
+      ? `${names.slice(0, 3).join(", ")} 等 ${names.length - 3} 个`
       : names.join(", ");
   const room = width - columnsOf(label) - columnsOf(share) - " ()".length;
   const line = [span(label, "muted"), span(share, "warning")];
@@ -271,7 +280,7 @@ function unpricedLines(view: View, width: number): UsageLine[] {
 
 type Metric = "cost" | "share" | "tokens";
 
-const METRIC_HEADERS: Record<Metric, string> = { cost: "Cost", share: "Share", tokens: "Tokens" };
+const METRIC_HEADERS: Record<Metric, string> = { cost: "成本", share: "占比", tokens: "Token" };
 
 /** A table's number columns: the mode's amount, its share, then the other amount. */
 function metricsOf(mode: UsageMode): Metric[] {
@@ -285,7 +294,7 @@ function metricText(view: View, metric: Metric, row: UsageRow): string {
 }
 
 function metricRole(view: View, metric: Metric, text: string): UsageRole {
-  if (metric === "share" || text === "no price") return "muted";
+  if (metric === "share" || text === "无定价") return "muted";
   return metric === view.mode ? "value" : "text";
 }
 
@@ -319,7 +328,7 @@ function metricSpans(
 function providerLines(view: View, width: number): UsageLine[] {
   const rows = inModeOrder(view.report.providers, view.mode);
   const names = rows.map((row) => usageProviderName(row.providerID, view.report.providerNames));
-  const nameWidest = Math.max(columnsOf("Provider") - columnsOf(DOT), ...names.map(columnsOf));
+  const nameWidest = Math.max(columnsOf("服务商") - columnsOf(DOT), ...names.map(columnsOf));
   let metrics = metricsOf(view.mode);
   let widths = metricWidths(view, metrics, rows);
   const room = () => width - columnsOf(DOT) - widths.reduce((sum, item) => sum + item + 2, 0);
@@ -330,7 +339,7 @@ function providerLines(view: View, width: number): UsageLine[] {
   const nameWidth = Math.max(1, Math.min(nameWidest, room()));
   return [
     [
-      span(padEndColumns("Provider", columnsOf(DOT) + nameWidth), "muted"),
+      span(padEndColumns("服务商", columnsOf(DOT) + nameWidth), "muted"),
       ...metricSpans(view, metrics, widths, undefined),
     ],
     ...rows.map((row, index) => [
@@ -506,8 +515,8 @@ function chartLines(
     ),
   );
 
-  const [daily, amount] = mode === "cost" ? ["Daily cost", "Cost"] : ["Daily tokens", "Tokens"];
-  const title = daysPerColumn === 1 ? daily : `${amount} per ${daysPerColumn} days`;
+  const [daily, amount] = mode === "cost" ? ["每日成本", "成本"] : ["每日 Token", "Token"];
+  const title = daysPerColumn === 1 ? daily : `每 ${daysPerColumn} 天 · ${amount}`;
   const lines: UsageLine[] = [[span(title, "heading")]];
   for (let row = 0; row < rows; row += 1) {
     const below = (rows - 1 - row) * 8;
@@ -549,15 +558,15 @@ function grid(items: [label: string, value: string][], width: number): UsageLine
 function totalsLines(view: View, width: number): UsageLine[] {
   const { tokens, cacheSavingsUsd } = view.report.totals;
   return [
-    [span("Totals", "heading")],
+    [span("总计", "heading")],
     ...grid(
       [
-        ["Processed tokens", formatTokens(tokens.processed)],
-        ["Requests", formatCount(view.report.totals.requests)],
-        ["Cached input", formatTokens(tokens.cachedInput)],
-        ["Uncached input", formatTokens(tokens.uncachedInput)],
-        ["Output", formatTokens(tokens.output)],
-        ["Cache savings", formatUsd(cacheSavingsUsd)],
+        ["处理 Token", formatTokens(tokens.processed)],
+        ["请求数", formatCount(view.report.totals.requests)],
+        ["缓存输入", formatTokens(tokens.cachedInput)],
+        ["非缓存输入", formatTokens(tokens.uncachedInput)],
+        ["输出", formatTokens(tokens.output)],
+        ["缓存节省", formatUsd(cacheSavingsUsd)],
       ],
       width,
     ),
@@ -637,7 +646,7 @@ function byTypeLines(
       legend.push(item);
     }
   }
-  const title = kind === "cost" ? "Cost by type" : "Tokens by type";
+  const title = kind === "cost" ? "按类型成本" : "按类型 Token";
   return [[span(title, "heading")], bar, ...legend];
 }
 
@@ -658,7 +667,7 @@ function breakdownEntries(view: View): BreakdownEntry[] {
       .map((row) => {
         const date = dayDate(row.date);
         return {
-          name: `${WEEKDAYS[date.getDay()]}, ${shortDate(date, view.thisYear)}`,
+          name: `${shortDate(date, view.thisYear)} ${WEEKDAYS[date.getDay()]}`,
           dot: undefined,
           row,
         };
@@ -782,9 +791,9 @@ function breakdownLines(
     ].filter((part) => part.text.length > 0);
   };
 
-  const nameHeader = view.breakdown === "model" ? "Model" : "Day";
+  const nameHeader = view.breakdown === "model" ? "模型" : "日期";
   const lines: UsageLine[] = [
-    [span("Breakdown", "heading")],
+    [span("明细", "heading")],
     [
       span(
         `${padStartColumns("#", numberWidth)}  ${padEndColumns(nameHeader, dotWidth + nameWidth)}${barWidth > 0 ? " ".repeat(barWidth + 2) : ""}`,
@@ -809,7 +818,7 @@ function breakdownLines(
     ]);
   });
   if (entries.length > shown.length) {
-    lines.push([span(`and ${entries.length - shown.length} more`, "muted")]);
+    lines.push([span(`另有 ${entries.length - shown.length} 项`, "muted")]);
   }
   return { lines, modelLines };
 }
@@ -831,7 +840,7 @@ function buildView(
 ): UsageViewLines {
   const width = Math.max(0, Math.floor(options.width));
   if (report.totals.tokens.processed <= 0 && report.totals.requests <= 0) {
-    return { lines: [clip([span("No usage in this range.", "muted")], width)], modelLines: [] };
+    return { lines: [clip([span("该时间范围内暂无用量。", "muted")], width)], modelLines: [] };
   }
   const view: View = {
     report,
@@ -943,10 +952,10 @@ export function modelDetailView(
   const thisYear = new Date(report.generatedAtMs).getFullYear();
   const share =
     mode === "cost"
-      ? `${formatShare(model.costShare)} of cost`
-      : `${formatShare(model.tokenShare)} of tokens`;
+      ? `成本占比 ${formatShare(model.costShare)}`
+      : `Token 占比 ${formatShare(model.tokenShare)}`;
   let perMillion = "—";
-  if (!model.priced) perMillion = "no price";
+  if (!model.priced) perMillion = "无定价";
   else if (model.tokens > 0) perMillion = formatUsd((model.costUsd / model.tokens) * 1_000_000);
 
   const lines: UsageLine[] = [
@@ -955,10 +964,10 @@ export function modelDetailView(
     [],
     ...grid(
       [
-        ["Cost", costText(model)],
-        ["Tokens", formatTokens(model.tokens)],
-        ["Per 1M tokens", perMillion],
-        ["Cache hit", cacheHitText(cacheHit(model.tokensByType))],
+        ["成本", costText(model)],
+        ["Token", formatTokens(model.tokens)],
+        ["每 1M Token 成本", perMillion],
+        ["缓存命中", cacheHitText(cacheHit(model.tokensByType))],
       ],
       layoutWidth,
     ),
@@ -998,7 +1007,7 @@ export function usageText(report: UsageReport, options: UsageTextOptions): strin
     { mode: options.mode, breakdown: options.breakdown, width },
     { chart: false, breakdownRows: TEXT_BREAKDOWN_ROWS, colored: false, sectionGap: 1 },
   );
-  const title = truncateColumns(`Usage · ${rangeTitle(report)}`, width);
+  const title = truncateColumns(`用量 · ${rangeTitle(report)}`, width);
   const texts = lines.map((line) =>
     line
       .map((part) => part.text)

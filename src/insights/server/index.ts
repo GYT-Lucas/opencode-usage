@@ -141,7 +141,7 @@ type ErrorContext = {
 function rpcFailure(context: ErrorContext, error: unknown): unknown {
   if (error instanceof StatsError || error instanceof ServiceError)
     return context.error(error.code, error.message, {});
-  return context.error("unavailable", "the usage database is unavailable", {});
+  return context.error("unavailable", "用量数据库不可用", {});
 }
 
 function serviceOptionsFor(
@@ -169,21 +169,19 @@ function serviceOptionsFor(
 export async function mountInsightsServer(ctx: InsightsServerContext): Promise<InsightsCleanup> {
   function warnLog(message: string): void {
     writeDebug("warn", message);
-    console.warn(`[usage-insights] ${message}`);
+    console.warn(`[用量统计] ${message}`);
   }
 
   // The old entry accepted an options object in `opencode.json(c)`. It is no
   // longer read; keep the warning so a stale configuration is not silent.
   if (Object.keys(ctx.options ?? {}).length > 0) {
-    warnLog(
-      "plugin options in opencode.json(c) are no longer read; edit the settings in the TUI or Desktop instead",
-    );
+    warnLog("opencode.json(c) 中的插件选项已不再读取；请在 TUI 或 Desktop 的设置中修改");
   }
 
   const policy = serverPolicy(process.env);
   const path = resolveDbPath();
   const stored = await ctx.storage.get(SETTINGS_STORAGE_KEY).catch(() => {
-    warnLog("could not read the shared settings; using the defaults");
+    warnLog("无法读取共享设置；使用默认值");
     return undefined;
   });
   let settings = sanitizeUsageSettings(stored);
@@ -334,8 +332,7 @@ export async function mountInsightsServer(ctx: InsightsServerContext): Promise<I
     context: ErrorContext,
   ): Promise<T | unknown> {
     const current = ensureRuntime();
-    if (current === undefined)
-      return context.error("unavailable", "the usage database is unavailable", {});
+    if (current === undefined) return context.error("unavailable", "用量数据库不可用", {});
     try {
       return await current.stats.request<T>(method, input);
     } catch (error) {

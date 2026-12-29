@@ -24,7 +24,7 @@ function money(usage: { cost: number; listCost: number }, estimates: boolean): s
 }
 
 function titleOf(title: string): string {
-  return title.trim() || "Untitled";
+  return title.trim() || "未命名";
 }
 
 function textCell(
@@ -37,38 +37,38 @@ function textCell(
 const SOURCE_FIELDS: readonly NativeTableColumn[] = [
   {
     key: "source",
-    label: "source",
+    label: "来源",
     grow: 1.8,
-    help: "Context source attributed to the recommendation.",
+    help: "归因到这条建议的上下文来源。",
   },
   {
     key: "items",
-    label: "items",
+    label: "条数",
     align: "right",
     grow: 0.75,
     hideBelow: 320,
-    help: "Items or events attributed to this source.",
+    help: "归因到该来源的条目或事件数。",
   },
   {
     key: "entered",
-    label: "entered",
+    label: "新增",
     align: "right",
     grow: 1.05,
-    help: "Context growth entered by this source (≈ attributed by size).",
+    help: "由该来源带来的上下文新增（≈ 按大小分摊）。",
   },
   {
     key: "reread",
-    label: "re-read",
+    label: "重读",
     align: "right",
     grow: 1.05,
-    help: "Growth carried into later steps of the same chain (≈).",
+    help: "被同一链路后续步骤重读的部分（≈）。",
   },
   {
     key: "share",
-    label: "share",
+    label: "占比",
     align: "right",
     grow: 1.2,
-    help: "Share of the re-read cost attributed to this source.",
+    help: "该来源占重读成本的比例。",
   },
 ];
 
@@ -81,45 +81,45 @@ export function recommendationDetailView(
   const info = RULE_DETAIL[rule];
   const blocks: NativeBlock[] = [];
   if (info === undefined) {
-    blocks.push({ kind: "text", text: "no detail is available for this rule" });
+    blocks.push({ kind: "text", text: "该规则暂无详细信息" });
     return { title, blocks };
   }
   blocks.push({ kind: "text", text: info.why, tone: "muted" });
   blocks.push({ kind: "text", text: info.action, tone: "base" });
   if (info.setting !== undefined)
-    blocks.push({ kind: "text", text: `setting: ${info.setting}`, tone: "muted" });
+    blocks.push({ kind: "text", text: `设置项：${info.setting}`, tone: "muted" });
 
   if (rule === "long-context") {
     const stats = data !== undefined && data.rule === "long-context" ? data.stats : undefined;
     if (stats !== undefined) {
       blocks.push({
         kind: "metrics",
-        title: "Measured context",
-        help: "Context size measured across the steps in the selected range.",
+        title: "实测上下文",
+        help: "在所选时间范围的各步骤上测得的上下文大小。",
         metrics: [
           {
-            label: "mean context",
+            label: "上下文均值",
             text: formatTokens(stats.meanContext),
             value: stats.meanContext,
-            help: "Mean prompt size per step in the range.",
+            help: "范围内每步提示大小的均值。",
           },
           {
-            label: "max context",
+            label: "上下文峰值",
             text: formatTokens(stats.maxContext),
             value: stats.maxContext,
-            help: "Largest prompt recorded in a step in the range.",
+            help: "范围内单步记录到的最大提示。",
           },
           {
-            label: "over 300k",
-            text: `${formatCount(stats.stepsOver300k)} of ${formatCount(stats.steps)} steps`,
+            label: "超过 300k",
+            text: `${formatCount(stats.stepsOver300k)} / ${formatCount(stats.steps)} 步`,
             value: stats.stepsOver300k,
-            help: "Steps whose prompt exceeded 300k tokens.",
+            help: "提示超过 300k Token 的步骤数。",
           },
         ],
       });
       blocks.push({
         kind: "text",
-        text: "threshold: max context > 300k and mean context at least ~300k (2 × 150k)",
+        text: "阈值：上下文峰值 > 300k 且上下文均值不低于约 300k（2 × 150k）",
       });
     }
   } else if (rule === "shell-output" || rule === "subagent-reports" || rule === "unused-skill") {
@@ -129,7 +129,7 @@ export function recommendationDetailView(
       blocks.push({
         kind: "callout",
         tone: "warning",
-        text: "the period is too large to attribute sources without truncation",
+        text: "期间过大，无法在不截断的情况下归因来源",
       });
       return { title, blocks };
     }
@@ -147,11 +147,11 @@ export function recommendationDetailView(
     };
     if (rule === "shell-output" || rule === "subagent-reports") {
       const key = rule === "shell-output" ? "shell" : "subagent result";
-      const label = rule === "shell-output" ? "shell" : "sub-agent results";
+      const label = rule === "shell-output" ? "Shell" : "子代理结果";
       const row = attribution.rows.find((entry) => entry.key === key);
       blocks.push({
         kind: "table",
-        title: "Affected source",
+        title: "受影响的来源",
         fields: SOURCE_FIELDS,
         rows:
           row === undefined
@@ -170,15 +170,15 @@ export function recommendationDetailView(
               ],
         empty:
           rule === "shell-output"
-            ? "no shell output attributed in this range"
-            : "no sub-agent results attributed in this range",
+            ? "该时间范围内没有归因到 Shell 输出"
+            : "该时间范围内没有归因到子代理结果",
       });
       blocks.push({
         kind: "text",
         text:
           rule === "shell-output"
-            ? "threshold: shell accounts for more than 25% of re-read cost"
-            : "threshold: sub-agent results account for more than 20% of re-read cost",
+            ? "阈值：Shell 占重读成本 25% 以上"
+            : "阈值：子代理结果占重读成本 20% 以上",
       });
     } else {
       const skills = attribution.rows
@@ -187,7 +187,7 @@ export function recommendationDetailView(
       const rows: NativeTableRow[] = skills.slice(0, 20).map((entry) => ({
         key: entry.key,
         cells: [
-          textCell(entry.key.startsWith("skill:") ? entry.key.slice(6) : "unnamed skill"),
+          textCell(entry.key.startsWith("skill:") ? entry.key.slice(6) : "未命名技能"),
           textCell(formatCount(entry.count)),
           textCell(`≈${formatTokens(entry.growth)}`),
           textCell(`≈${formatTokens(entry.downstream)}`),
@@ -196,41 +196,41 @@ export function recommendationDetailView(
       }));
       blocks.push({
         kind: "table",
-        title: "Skills",
+        title: "技能",
         fields: SOURCE_FIELDS,
         rows,
-        ...(skills.length === 0 ? { empty: "no skill loads were attributed in this range" } : {}),
-        ...(skills.length > 20 ? { more: `… ${count(skills.length - 20, "more skill")}` } : {}),
+        ...(skills.length === 0 ? { empty: "该时间范围内没有归因到技能加载" } : {}),
+        ...(skills.length > 20 ? { more: `… 还有 ${count(skills.length - 20, "个技能")}` } : {}),
       });
       blocks.push({
         kind: "text",
-        text: "threshold: loaded at least 3 times and under 1% of re-read cost",
+        text: "阈值：至少加载 3 次，且占重读成本不足 1%",
       });
       if (skills.some((entry) => entry.key === "skill")) {
         blocks.push({
           kind: "text",
-          text: "Historical host data exposes only the generic skill tool, so those loads cannot be attributed to a specific skill; live skill activations record the skill name.",
+          text: "历史主机数据只记录通用的技能工具，无法把这些加载归因到具体技能；实时技能激活会记录技能名称。",
         });
       }
     }
   } else if (rule === "heavy-start") {
     const start = data !== undefined && data.rule === "heavy-start" ? data.start : [];
     const fields: readonly NativeTableColumn[] = [
-      { key: "agent", label: "agent", grow: 1.8, help: "Agent that started the session." },
+      { key: "agent", label: "代理", grow: 1.8, help: "启动了该会话的代理。" },
       {
         key: "median",
-        label: "median tokens",
+        label: "Token 中位数",
         align: "right",
         grow: 1.4,
-        help: "Median prompt tokens of the first step of a new session, before your message.",
+        help: "新会话第一步（在你的消息之前）提示 Token 的中位数。",
       },
       {
         key: "samples",
-        label: "new sessions",
+        label: "新会话数",
         align: "right",
         grow: 1,
         hideBelow: 320,
-        help: "New sessions sampled for this agent.",
+        help: "为该代理采样的新会话数。",
       },
     ];
     const rows: NativeTableRow[] = start.slice(0, 20).map((entry) => {
@@ -242,18 +242,18 @@ export function recommendationDetailView(
           textCell(formatTokens(entry.median), heavy ? "accent" : "muted"),
           textCell(formatCount(entry.samples)),
         ],
-        ...(heavy ? { note: "above 40k", noteTone: "warning" } : {}),
+        ...(heavy ? { note: "超过 40k", noteTone: "warning" } : {}),
         ...(heavy ? {} : { tone: "muted" }),
       };
     });
     blocks.push({
       kind: "table",
-      title: "Cost to start a session",
+      title: "会话启动成本",
       fields,
       rows,
-      ...(start.length === 0 ? { empty: "no new sessions started in this range" } : {}),
+      ...(start.length === 0 ? { empty: "该时间范围内没有新启动的会话" } : {}),
     });
-    blocks.push({ kind: "text", text: "threshold: median first request above 40k tokens" });
+    blocks.push({ kind: "text", text: "阈值：首个请求的中位数超过 40k Token" });
   } else if (rule === "long-conversation") {
     const convs = data !== undefined && data.rule === "long-conversation" ? data.conversations : [];
     const total = convs.reduce((sum, entry) => sum + billedTokens(entry.usage), 0);
@@ -261,36 +261,36 @@ export function recommendationDetailView(
       .filter((entry) => entry.spanMs > 86_400_000)
       .sort((a, b) => billedTokens(b.usage) - billedTokens(a.usage));
     const fields: readonly NativeTableColumn[] = [
-      { key: "title", label: "title", grow: 1.8, help: "Conversation title (root prompt)." },
+      { key: "title", label: "标题", grow: 1.8, help: "会话标题（根提示）。" },
       {
         key: "span",
-        label: "span",
+        label: "跨度",
         align: "right",
         grow: 0.9,
         hideBelow: 380,
-        help: "Time between the first and last step.",
+        help: "第一步到最后一步之间的时间。",
       },
       {
         key: "tokens",
-        label: "tokens",
+        label: "Token",
         align: "right",
         grow: 0.95,
-        help: "Billed tokens: prompt + output (with reasoning).",
+        help: "计费 Token：提示 + 输出（含推理）。",
       },
       {
         key: "share",
-        label: "share",
+        label: "占比",
         align: "right",
         grow: 1.2,
         hideBelow: 340,
-        help: "Share of billed tokens in the range.",
+        help: "占该时间范围计费 Token 的比例。",
       },
       {
         key: "cost",
-        label: "cost",
+        label: "成本",
         align: "right",
         grow: 0.95,
-        help: "Money, not tokens: $0 is left out.",
+        help: "是钱不是 Token：$0 不显示。",
       },
     ];
     const rows: NativeTableRow[] = long.slice(0, 15).map((entry) => {
@@ -316,15 +316,15 @@ export function recommendationDetailView(
     });
     blocks.push({
       kind: "table",
-      title: "Conversations over 24 hours",
+      title: "超过 24 小时的会话",
       fields,
       rows,
-      ...(long.length === 0 ? { empty: "no conversation over 24 hours in this range" } : {}),
-      ...(long.length > 15 ? { more: `… ${count(long.length - 15, "more conversation")}` } : {}),
+      ...(long.length === 0 ? { empty: "该时间范围内没有超过 24 小时的会话" } : {}),
+      ...(long.length > 15 ? { more: `… 还有 ${count(long.length - 15, "个会话")}` } : {}),
     });
     blocks.push({
       kind: "text",
-      text: "threshold: span between the first and last step above 24 h",
+      text: "阈值：第一步到最后一步的跨度超过 24 小时",
     });
   }
   return { title, blocks };

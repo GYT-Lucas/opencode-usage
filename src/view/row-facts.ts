@@ -119,12 +119,12 @@ function timeShare(pace: Pace, words: Words): string {
   return `${SHARE_MARK}${Math.round(share)}%`;
 }
 
-/** "plenty to spare", "on track", "faster than it refills", or "runs out in 2h 10m". */
+/** "余量充足", "符合预期", "消耗快于补充", or "2h 10m 后耗尽". */
 function paceWords(pace: Pace, times: DurationStyle, words: Words): string {
-  if (pace.kind === "spare") return "plenty to spare";
-  if (pace.kind === "on_track") return "on track";
-  if (pace.runsOutInMs === undefined) return "faster than it refills";
-  return `runs out in ${formatDuration(pace.runsOutInMs, times, words.resetDecimals)}`;
+  if (pace.kind === "spare") return "余量充足";
+  if (pace.kind === "on_track") return "符合预期";
+  if (pace.runsOutInMs === undefined) return "消耗快于补充";
+  return `${formatDuration(pace.runsOutInMs, times, words.resetDecimals)} 后耗尽`;
 }
 
 function showsPace(pace: Pace, shown: Place["pace"]): boolean {
@@ -142,7 +142,7 @@ export function rowFacts(item: VisibleRow, group: Pick<Group, "rows">, place: Pl
     row.id === "opencode.monthly" && row.type === "budget" && row.used && row.limit
       ? `${amountText(row.used)} / ${amountText(row.limit).replace(/\.00$/u, "")}`
       : undefined;
-  const name = budget && !item.named ? "Budget" : nameOf(item, group, place);
+  const name = budget && !item.named ? "预算" : nameOf(item, group, place);
   // Compact surfaces reserve only a few cells for a percent and may append "left".
   const percent = budget && place.names === "words" ? undefined : row.percentRemaining;
   if (percent === undefined) {
@@ -193,7 +193,7 @@ export function errorWords(
   nowMs: number,
 ): string | undefined {
   if (group.name === "Claude API" && group.error?.code === "not_configured") {
-    return "Set ANTHROPIC_CONSOLE_ORGANIZATION";
+    return "请设置 ANTHROPIC_CONSOLE_ORGANIZATION";
   }
   return group.error ? describeError(group.error, group.name, nowMs) : undefined;
 }

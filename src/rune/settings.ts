@@ -51,7 +51,7 @@ function actions(state: SettingsState, draft: SettingsDraft) {
     action.state === "confirm"
       ? [
           note(t("settings.discard.title")),
-          button("Cancel", state.cancel),
+          button("取消", state.cancel),
           button(t("settings.discard"), state.discard),
         ]
       : [
@@ -86,13 +86,13 @@ function setting(
   const control = controlFor(key, rule, value);
   const label =
     compact && key.endsWith(".show")
-      ? "Show"
+      ? "显示"
       : key === "statusLine.detail"
-        ? "Detail"
+        ? "详细"
         : key === "toast.seconds"
-          ? "Seconds"
+          ? "秒数"
           : key === "statusLine.autoScrollSeconds"
-            ? "Auto-scroll (seconds)"
+            ? "自动滚动(秒)"
             : title(key);
   const description = "setting." + key + ".description";
   const parts = [
@@ -284,7 +284,7 @@ function renderPage(
       if (state.page().state === "idle") void state.load();
     });
   if (page.state === "error")
-    return ui.col({ gap: 8 }, [note(page.message, true), button("Retry", () => void state.load())]);
+    return ui.col({ gap: 8 }, [note(page.message, true), button("重试", () => void state.load())]);
   if (page.state !== "ready") return note(t("settings.loading"));
   const {
     schema: { rules, path },
@@ -338,7 +338,7 @@ function renderPage(
           "prices",
           "models.dev",
           "message" in prices ? prices.message : undefined,
-          button("Refresh prices", () => void state.download(), prices.state === "saving"),
+          button("刷新价格", () => void state.download(), prices.state === "saving"),
         ),
       );
     }
@@ -363,9 +363,9 @@ function renderPage(
       rows.push(
         row(
           "reload",
-          "Reload settings and setup report",
+          "重新加载设置与安装报告",
           undefined,
-          button("Reload", () => void state.load(), action.state === "saving"),
+          button("重新加载", () => void state.load(), action.state === "saving"),
         ),
       );
     }
@@ -394,7 +394,7 @@ function renderPage(
         row(
           "opencode.panel",
           t("opencode.panel"),
-          "Show or hide Quota in this session.",
+          "显示或隐藏本会话中的配额。",
           toggle(
             "opencode.panel",
             t("opencode.panel"),
@@ -406,7 +406,7 @@ function renderPage(
         row(
           "opencode.theme",
           t("opencode.theme"),
-          t("opencode.theme.description") + " Settings → Appearance",
+          t("opencode.theme.description") + "(设置 → 外观)",
         ),
       );
     }
@@ -487,7 +487,7 @@ export function registerSettings(desktop: Desktop, editors: Editors): RuneContri
     );
     entries.unshift({
       id: "studio",
-      title: "Customize",
+      title: "自定义",
       keywords: "sidebar collapsed toast status line preview drag reorder divider hidden",
     });
     contribution?.Withdraw();

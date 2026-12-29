@@ -35,7 +35,7 @@ export const UNSET_IS_NOT_DEFAULT: ReadonlySet<string> = new Set([
 ]);
 
 /** Why a custom provider is not switched on: its definition is not the one the user saw. */
-export const CHANGED_SINCE_REVIEW = "changed since you reviewed it; look again";
+export const CHANGED_SINCE_REVIEW = "与你确认过的定义不一致，请重新检查";
 
 /** Sets a dotted key in a nested object, making the groups on the way. */
 export function setPath(target: object, key: string, value: unknown): void {

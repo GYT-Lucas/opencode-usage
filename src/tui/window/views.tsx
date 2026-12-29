@@ -24,7 +24,7 @@ export type NoticeReport =
 /** The notices, or the one line that says there is none. */
 export function noticeItems(board: NoticeBoard): { items: Notice[]; empty?: string } {
   return board.notices.length === 0
-    ? { items: [], empty: "No notices right now." }
+    ? { items: [], empty: "暂时没有公告。" }
     : { items: board.notices };
 }
 
@@ -88,7 +88,7 @@ export function LimitsView(props: {
   return (
     <Show
       when={snapshot()}
-      fallback={<text fg={props.host.theme().text.muted}>{"   Loading quota…"}</text>}
+      fallback={<text fg={props.host.theme().text.muted}>{"   配额加载中…"}</text>}
     >
       {lines().map((line) => (
         <LineText line={line} host={props.host} />
@@ -102,9 +102,9 @@ export function NoticesView(props: { theme: WindowTheme; report: NoticeReport })
   const theme = () => props.theme;
   const body = () => {
     const report = props.report;
-    if (report.state === "loading") return { items: [], empty: "Loading…" };
+    if (report.state === "loading") return { items: [], empty: "加载中…" };
     if (report.state === "failed") {
-      return { items: [], empty: `Couldn't load the notices: ${report.message}` };
+      return { items: [], empty: `无法加载公告：${report.message}` };
     }
     return noticeItems(report.board);
   };
@@ -116,7 +116,7 @@ export function NoticesView(props: { theme: WindowTheme; report: NoticeReport })
         wrapMode="none"
         selectable={false}
       >
-        {" Notices"}
+        {" 公告"}
       </text>
       <Show when={body().empty}>
         <text fg={theme().text.muted} wrapMode="word" selectable={false}>
@@ -156,9 +156,9 @@ export function StatusView(props: {
   const theme = () => props.theme;
   const lines = () => {
     const report = props.report;
-    if (report.state === "loading") return [{ text: "Loading the report…", heading: false }];
+    if (report.state === "loading") return [{ text: "报告加载中…", heading: false }];
     if (report.state === "failed") {
-      return [{ text: `Couldn't load the report: ${report.message}`, heading: false }];
+      return [{ text: `无法加载报告：${report.message}`, heading: false }];
     }
     return statusLines(report.text, props.width - STATUS_LEAD);
   };

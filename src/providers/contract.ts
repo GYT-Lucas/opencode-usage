@@ -47,8 +47,8 @@ export function keySlug(text: string): string {
 }
 
 export const FIVE_HOUR = { key: "five_hour", label: "5h", window: "five_hour" } as const;
-export const WEEKLY = { key: "weekly", label: "Weekly", window: "week" } as const;
-export const MONTHLY = { key: "monthly", label: "Monthly", window: "month" } as const;
+export const WEEKLY = { key: "weekly", label: "每周", window: "week" } as const;
+export const MONTHLY = { key: "monthly", label: "每月", window: "month" } as const;
 
 /** One quota row, the way a provider reports a window: the percent left, the counts when it has
  * them, when it resets and when it started. */

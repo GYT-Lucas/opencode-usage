@@ -5,19 +5,19 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const USAGE = [
-  "Usage:",
+  "用法：",
   "  npx @slkiser/opencode-quota show [--provider <provider-id>] [--json] [--threshold <pct>]",
   "  npx @slkiser/opencode-quota status [--provider <provider-id>] [--json]",
   "  npx @slkiser/opencode-quota --help",
   "",
-  "Commands:",
-  "  show    Print a quick quota glance",
-  "          --json               Machine-readable JSON output (reads from cache)",
-  "          --threshold <pct>    With --json, exit 1 if below <pct>%, 2 if incomplete/not comparable",
-  "          --provider <id>      Filter to one provider",
-  "  status  Print Quota Status diagnostics (same data as /quota_status)",
-  "          --json               Machine-readable JSON output",
-  "          --provider <id>      Filter to one provider",
+  "命令：",
+  "  show    打印配额快速总览",
+  "          --json               输出机器可读的 JSON（从缓存读取）",
+  "          --threshold <pct>    配合 --json 使用：低于 <pct>% 时退出码为 1，数据不全或无法比较时为 2",
+  "          --provider <id>      只显示指定服务商",
+  "  status  打印配额状态诊断信息（数据与 /quota_status 相同）",
+  "          --json               输出机器可读的 JSON",
+  "          --provider <id>      只显示指定服务商",
 ].join("\n");
 
 function printUsage(): void {

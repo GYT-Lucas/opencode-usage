@@ -130,7 +130,7 @@ function writeDb<T>(path: string, run: (db: Database) => T): T {
     return run(db);
   } catch (error) {
     if (error instanceof ServiceError) throw error;
-    throw new ServiceError("busy", "the database is busy; try again in a moment");
+    throw new ServiceError("busy", "数据库正忙；请稍后再试");
   } finally {
     db?.close();
   }
@@ -265,12 +265,11 @@ export function createService(db: () => Database, options: ServiceOptions) {
   }
 
   function requireMaintenance(): void {
-    if (!options.maintenance)
-      throw new ServiceError("disabled", "database maintenance is disabled");
+    if (!options.maintenance) throw new ServiceError("disabled", "数据库维护已禁用");
   }
 
   function requireConfirm(confirm: boolean | undefined): void {
-    if (confirm !== true) throw new ServiceError("invalid", "confirmation is required");
+    if (confirm !== true) throw new ServiceError("invalid", "需要先确认");
   }
 
   function prune(input: PruneInput): PruneResult {
@@ -293,12 +292,11 @@ export function createService(db: () => Database, options: ServiceOptions) {
   }
 
   function backfill(input: BackfillInput, table?: PriceTable | undefined): BackfillResult {
-    if (!options.pricing) throw new ServiceError("disabled", "list-price estimates are turned off");
+    if (!options.pricing) throw new ServiceError("disabled", "官方定价估算已关闭");
     requireMaintenance();
     requireConfirm(input.confirm);
     const prices = table ?? options.priceTable?.();
-    if (prices === undefined)
-      throw new ServiceError("unavailable", "the model catalog is unavailable");
+    if (prices === undefined) throw new ServiceError("unavailable", "模型目录不可用");
     return writeDb(options.path, (handle) =>
       backfillListCost(handle, (ref, tokens) => costOf(prices, ref, tokens)),
     );
@@ -308,8 +306,7 @@ export function createService(db: () => Database, options: ServiceOptions) {
     requireMaintenance();
     requireConfirm(input.confirm);
     const hostPath = options.hostDbPath ?? resolveHostDbPath(options.env ?? process.env);
-    if (hostPath === undefined)
-      throw new ServiceError("unavailable", "OpenCode database not found");
+    if (hostPath === undefined) throw new ServiceError("unavailable", "找不到 OpenCode 数据库");
     let handle: Database | undefined;
     try {
       handle = openStatsDbWrite(options.path);

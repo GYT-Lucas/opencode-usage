@@ -141,7 +141,7 @@ export function mountInsightsTui(ctx: Context): () => void {
     },
     onSaveError: (message) => {
       setSettingsError(message);
-      ctx.ui.toast.show({ message: `Usage insights settings: ${message}`, variant: "error" });
+      ctx.ui.toast.show({ message: `用量统计设置：${message}`, variant: "error" });
     },
   });
   sync.connect();
@@ -214,7 +214,7 @@ export function mountInsightsTui(ctx: Context): () => void {
   let priceCache: { table: PriceTable; at: number } | undefined;
 
   function errorMessage(cause: unknown): string {
-    return formatError(cause) || "the usage limits request failed";
+    return formatError(cause) || "用量限额请求失败";
   }
 
   /**
@@ -533,9 +533,9 @@ export function mountInsightsTui(ctx: Context): () => void {
       commands: [
         {
           id: "usage-insights.stats",
-          title: "Usage insights",
-          description: "Open the usage statistics panel",
-          group: "Usage insights",
+          title: "用量统计",
+          description: "打开用量统计面板",
+          group: "用量统计",
           bind: false,
           palette: true,
           enabled: () => panelEnabled(),
@@ -543,7 +543,7 @@ export function mountInsightsTui(ctx: Context): () => void {
           run: (input?: string) => {
             if (!open(input)) {
               ctx.ui.toast.show({
-                message: "Open a session first, then run /usage-insights",
+                message: "请先打开一个会话，再运行 /usage-insights",
                 variant: "warning",
               });
             }
@@ -551,9 +551,9 @@ export function mountInsightsTui(ctx: Context): () => void {
         },
         {
           id: "usage-insights.settings",
-          title: "Usage insights settings",
-          description: "Line, panel and allowance settings shared with the Desktop",
-          group: "Usage insights",
+          title: "用量统计设置",
+          description: "与 Desktop 共享的实时行、面板与额度设置",
+          group: "用量统计",
           bind: false,
           palette: true,
           slash: { name: "insights-settings", aliases: ["usage-insights-settings"] },

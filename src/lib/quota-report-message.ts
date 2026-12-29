@@ -80,5 +80,5 @@ export function quotaMessageText(params: {
     `- ${notice.message}`,
     ...(notice.url ? [`  ${notice.url}`] : []),
   ]);
-  return [quickLook, ...(notices.length > 0 ? ["", "Notices", ...notices] : [])].join("\n");
+  return [quickLook, ...(notices.length > 0 ? ["", "通知", ...notices] : [])].join("\n");
 }

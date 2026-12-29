@@ -158,29 +158,29 @@ export type PanelRequest = {
 export function detailLabel(row: PanelRow): string {
   switch (row.kind) {
     case "model":
-      return `model ${row.variant !== undefined ? `${row.value} ${row.variant}` : row.value}`;
+      return `模型 ${row.variant !== undefined ? `${row.value} ${row.variant}` : row.value}`;
     case "session":
     case "conversation":
     case "turn":
-      return `session ${row.value}`;
+      return `会话 ${row.value}`;
     case "period":
-      return `period ${row.value}`;
+      return `周期 ${row.value}`;
     case "provider":
-      return `provider ${row.value}`;
+      return `服务商 ${row.value}`;
     case "fixedContextRow":
-      return `fixed context · ${row.value}`;
+      return `固定上下文 · ${row.value}`;
     case "recommendation":
-      return `recommendation · ${row.value}`;
+      return `建议 · ${row.value}`;
     case "backfill":
-      return "backfill list-price estimates";
+      return "回填官方定价估算";
     case "vacuum":
-      return "compact database";
+      return "整理数据库";
     case "backfillHost":
-      return "backfill from the OpenCode database (metadata and sizes only)";
+      return "从 OpenCode 数据库回填（仅元数据与大小）";
     case "prune":
-      return `prune older than ${row.value} days`;
+      return `清理 ${row.value} 天前的记录`;
     case "wipe":
-      return "wipe all recorded usage";
+      return "清空全部已记录用量";
   }
 }
 
@@ -223,7 +223,7 @@ function buildPanelResult(
     return { lines, ...(built.view !== undefined ? { view: built.view } : {}) };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    const text = `stats query failed: ${message}`;
+    const text = `统计查询失败：${message}`;
     return {
       lines: [{ text: truncate(text, width), tone: "warning" }],
       ...(wantView
@@ -503,7 +503,7 @@ function build(
       // builder without them says so instead of inventing a location.
       if (request.database === undefined) {
         return {
-          lines: [{ text: "the database location is unavailable to this panel", tone: "warning" }],
+          lines: [{ text: "此面板无法获取数据库位置", tone: "warning" }],
           ...(wantView
             ? {
                 view: {
@@ -512,7 +512,7 @@ function build(
                     {
                       kind: "callout" as const,
                       tone: "warning" as const,
-                      text: "the database location is unavailable to this panel",
+                      text: "此面板无法获取数据库位置",
                     },
                   ],
                 },
@@ -611,7 +611,7 @@ function buildDetail(
   // TUI-only key hint: the desktop detail header has its own Back button and
   // filters `hint` lines out.
   const back: PanelLine = {
-    text: "backspace returns · the header shows where you came from",
+    text: "退格返回 · 顶栏显示来源",
     tone: "muted",
     hint: true,
   };
@@ -632,12 +632,12 @@ function buildDetail(
       // used to be a single 87-column line that a 68-column panel cut.
       ...kvGrid(
         [
-          ["steps", formatCount(stats.steps)],
-          ["in", formatTokens(stats.prompt - stats.cached)],
-          ["prompt", formatTokens(stats.prompt)],
-          ["cached", formatTokens(stats.cached)],
-          ["write", formatTokens(stats.cacheWrite)],
-          ["hit", percent(stats.hit)],
+          ["步数", formatCount(stats.steps)],
+          ["输入", formatTokens(stats.prompt - stats.cached)],
+          ["提示", formatTokens(stats.prompt)],
+          ["缓存", formatTokens(stats.cached)],
+          ["写入", formatTokens(stats.cacheWrite)],
+          ["命中", percent(stats.hit)],
           ["p50", percent(stats.hitP50)],
         ],
         width,
@@ -656,8 +656,8 @@ function buildDetail(
       ...(wantView
         ? {
             view: modelDetailView(head.text, stats, [
-              providerRowsBlock(providers, "Providers", 40, estimates),
-              ...latencyView(report, groups, 14, estimates, "By provider").blocks,
+              providerRowsBlock(providers, "服务商", 40, estimates),
+              ...latencyView(report, groups, 14, estimates, "按服务商").blocks,
             ]),
           }
         : {}),
@@ -666,7 +666,7 @@ function buildDetail(
   if (row.kind === "session" || row.kind === "conversation" || row.kind === "turn") {
     const fetched = turns(db, { sessionID: row.value, limit: 81 });
     const rows = fetched.slice(0, 80);
-    const more = fetched.length > 80 ? "… more turns · showing the latest 80" : undefined;
+    const more = fetched.length > 80 ? "… 还有更多回合 · 仅显示最新 80 个" : undefined;
     const options = { ...request.format, estimates };
     return {
       lines: [
@@ -693,11 +693,11 @@ function buildDetail(
       head,
       ...kvGrid(
         [
-          ["steps", formatCount(stats.steps)],
-          ["in", formatTokens(stats.prompt - stats.cached)],
-          ["prompt", formatTokens(stats.prompt)],
-          ["cached", formatTokens(stats.cached)],
-          ["hit", percent(stats.hit)],
+          ["步数", formatCount(stats.steps)],
+          ["输入", formatTokens(stats.prompt - stats.cached)],
+          ["提示", formatTokens(stats.prompt)],
+          ["缓存", formatTokens(stats.cached)],
+          ["命中", percent(stats.hit)],
           ["p50", percent(stats.hitP50)],
         ],
         width,
@@ -714,8 +714,8 @@ function buildDetail(
       ...(wantView
         ? {
             view: modelDetailView(head.text, stats, [
-              providerRowsBlock(providers, "Models", 40, estimates),
-              ...latencyView(report, groups, 14, estimates, "By model").blocks,
+              providerRowsBlock(providers, "模型", 40, estimates),
+              ...latencyView(report, groups, 14, estimates, "按模型").blocks,
             ]),
           }
         : {}),
@@ -771,7 +771,7 @@ function buildDetail(
     const providers = providerSummaryOf(steps);
     const lines = [
       head,
-      { text: `${formatCount(period?.steps ?? 0)} steps`, tone: "muted" as const },
+      { text: `${formatCount(period?.steps ?? 0)} 步`, tone: "muted" as const },
       ...(hitChart.length > 0
         ? [{ text: "", tone: "muted" as const } as PanelLine, ...hitChart]
         : []),
@@ -800,7 +800,7 @@ function buildDetail(
       ? {
           view: {
             title: head.text,
-            blocks: [{ kind: "text" as const, text: "detail is not available for this row" }],
+            blocks: [{ kind: "text" as const, text: "该行暂无详细信息" }],
           },
         }
       : {}),
@@ -846,7 +846,7 @@ function recommendationDetail(
     return {
       lines: [
         ...lines,
-        { text: "no detail is available for this rule", tone: "muted" },
+        { text: "该规则暂无详细信息", tone: "muted" },
         { text: "", tone: "muted" },
         back,
       ],
@@ -874,7 +874,7 @@ function recommendationDetail(
     payload = { rule: "long-context", stats };
     lines.push({
       text: truncate(
-        `mean context ${formatTokens(stats.meanContext)} · max ${formatTokens(stats.maxContext)} · ${formatCount(stats.stepsOver300k)} of ${formatCount(stats.steps)} steps over 300k`,
+        `上下文均值 ${formatTokens(stats.meanContext)} · 峰值 ${formatTokens(stats.maxContext)} · ${formatCount(stats.stepsOver300k)} / ${formatCount(stats.steps)} 步超过 300k`,
         width,
       ),
       tone: "base",
@@ -893,7 +893,7 @@ function recommendationDetail(
     else payload = { rule: "unused-skill", attribution: sources };
     if (sources.truncated) {
       lines.push({
-        text: "the period is too large to attribute sources without truncation",
+        text: "期间过大，无法在不截断的情况下归因来源",
         tone: "warning",
       });
     } else {
@@ -911,10 +911,10 @@ function recommendationDetail(
             tone: "base",
           });
         } else {
-          lines.push({ text: "no shell output attributed in this range", tone: "muted" });
+          lines.push({ text: "该时间范围内没有归因到 Shell 输出", tone: "muted" });
         }
         lines.push({
-          text: truncate("threshold: shell accounts for more than 25% of re-read cost", width),
+          text: truncate("阈值：Shell 占重读成本 25% 以上", width),
           tone: "muted",
         });
       } else if (rule === "subagent-reports") {
@@ -928,7 +928,7 @@ function recommendationDetail(
             tone: "base",
           });
         } else {
-          lines.push({ text: "no sub-agent results attributed in this range", tone: "muted" });
+          lines.push({ text: "该时间范围内没有归因到子代理结果", tone: "muted" });
         }
         lines.push({
           text: truncate(
@@ -942,10 +942,10 @@ function recommendationDetail(
           .filter((entry) => entry.key === "skill" || entry.key.startsWith("skill:"))
           .sort((a, b) => b.count - a.count || a.downstream - b.downstream);
         if (skills.length === 0) {
-          lines.push({ text: "no skill loads were attributed in this range", tone: "muted" });
+          lines.push({ text: "该时间范围内没有归因到技能加载", tone: "muted" });
         }
         for (const entry of skills.slice(0, 20)) {
-          const name = entry.key.startsWith("skill:") ? entry.key.slice(6) : "unnamed skill";
+          const name = entry.key.startsWith("skill:") ? entry.key.slice(6) : "未命名技能";
           lines.push({
             text: truncate(
               `  ${name} · loaded ${formatCount(entry.count)}× · entered ≈${formatTokens(entry.growth)} · re-read ≈${formatTokens(entry.downstream)} · ${formatPercent(shareOf(entry), 1)} of re-read cost`,
@@ -955,13 +955,13 @@ function recommendationDetail(
           });
         }
         lines.push({
-          text: truncate("threshold: loaded at least 3 times and under 1% of re-read cost", width),
+          text: truncate("阈值：至少加载 3 次，且占重读成本不足 1%", width),
           tone: "muted",
         });
         if (skills.some((entry) => entry.key === "skill")) {
           lines.push(
             ...wrapTone(
-              "Historical host data exposes only the generic skill tool, so those loads cannot be attributed to a specific skill; live skill activations record the skill name.",
+              "历史主机数据只记录通用的技能工具，无法把这些加载归因到具体技能；实时技能激活会记录技能名称。",
               width,
             ),
           );
@@ -985,10 +985,9 @@ function recommendationDetail(
         tone: entry.median > 40_000 ? "base" : "muted",
       });
     }
-    if (rows.length === 0)
-      lines.push({ text: "no new sessions started in this range", tone: "muted" });
+    if (rows.length === 0) lines.push({ text: "该时间范围内没有新启动的会话", tone: "muted" });
     lines.push({
-      text: truncate("threshold: median first request above 40k tokens", width),
+      text: truncate("阈值：首个请求的中位数超过 40k Token", width),
       tone: "muted",
     });
   } else if (rule === "long-conversation") {
@@ -999,7 +998,7 @@ function recommendationDetail(
       .filter((entry) => entry.spanMs > 86_400_000)
       .sort((a, b) => billedTokens(b.usage) - billedTokens(a.usage));
     if (long.length === 0) {
-      lines.push({ text: "no conversation over 24 hours in this range", tone: "muted" });
+      lines.push({ text: "该时间范围内没有超过 24 小时的会话", tone: "muted" });
     }
     for (const entry of long.slice(0, 15)) {
       const tokens = billedTokens(entry.usage);
@@ -1018,7 +1017,7 @@ function recommendationDetail(
         tone: "muted",
       });
     lines.push({
-      text: truncate("threshold: span between the first and last step above 24 h", width),
+      text: truncate("阈值：第一步到最后一步的跨度超过 24 小时", width),
       tone: "muted",
     });
   }

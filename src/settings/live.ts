@@ -81,7 +81,7 @@ export async function createLiveSettings({
   // The v5 settings move into settings.jsonc once, before anything reads the settings; a failure
   // leaves them converted in memory.
   const conversion = await convertV5().catch((error: unknown) => {
-    console.warn(`[opencode-quota] settings conversion failed: ${safeErrorText(error)}`);
+    console.warn(`[opencode-usage] 设置转换失败: ${safeErrorText(error)}`);
     return undefined;
   });
   let conversionState: ConversionState = conversion?.written
@@ -128,7 +128,7 @@ export async function createLiveSettings({
     edit: (...args) => written(() => editSettings(...args)),
     editFile: (...args) => written(() => editSettingsFile(...args)),
     async follow(listener) {
-      if (onChange) throw new Error("the settings are followed already");
+      if (onChange) throw new Error("设置已在监听中");
       onChange = listener;
       const watch = await watchSettings((next) => void hold(next), { projectDir, debounceMs });
       await hold(await loadSettings({ projectDir }));

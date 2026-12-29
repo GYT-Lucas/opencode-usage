@@ -84,7 +84,7 @@ const ROW_LIST_LIMIT = 8;
 /** Models without a price listed in the pricing section; the rest are counted. */
 const UNPRICED_LIST_LIMIT = 5;
 /** Shown for a path outside the known folders, or with a part this plugin did not name. */
-const CUSTOM_PATH = "(custom path)";
+const CUSTOM_PATH = "(自定义路径)";
 
 const PROVIDER_IDS: ReadonlySet<string> = new Set(Object.keys(QUOTA_PROVIDER_CATALOG));
 /** The provider ids OpenCode uses for them ("github-copilot", "codex", …), and theirs. */
@@ -175,9 +175,9 @@ export type StatusOrigin = "slash_command" | "tool" | "tui" | "cli";
 
 const ORIGINS: Readonly<Record<StatusOrigin, string>> = {
   slash_command: "/quota_status",
-  tool: "quota_status tool",
-  tui: "TUI Plugin tab",
-  cli: "opencode-quota status (CLI)",
+  tool: "quota_status 工具",
+  tui: "终端版插件标签页",
+  cli: "opencode-quota status(CLI)",
 };
 
 /** What the report is made from: the facts gathered once, for the text and the JSON payload. */
@@ -223,38 +223,38 @@ async function pathExists(path: string): Promise<boolean> {
 }
 
 function fmtInt(n: number): string {
-  return Number.isFinite(n) ? Math.trunc(n).toLocaleString("en-US") : "(none)";
+  return Number.isFinite(n) ? Math.trunc(n).toLocaleString("en-US") : "(无)";
 }
 
 /** The times this report prints: from 2000 to 2100. */
 const FIRST_DATE_MS = Date.UTC(2000, 0, 1);
 const LAST_DATE_MS = Date.UTC(2100, 0, 1);
 
-/** An ISO time from 2000 to 2100, "(none)" for no time, and "(invalid date)" for any other. */
+/** An ISO time from 2000 to 2100, "(无)" for no time, and "(无效日期)" for any other. */
 function isoText(ms: number | null | undefined): string {
-  if (typeof ms !== "number" || ms === 0) return "(none)";
-  return ms >= FIRST_DATE_MS && ms < LAST_DATE_MS ? new Date(ms).toISOString() : "(invalid date)";
+  if (typeof ms !== "number" || ms === 0) return "(无)";
+  return ms >= FIRST_DATE_MS && ms < LAST_DATE_MS ? new Date(ms).toISOString() : "(无效日期)";
 }
 
 /** An ISO date text ("2026-10-11T00:00:00Z") as `isoText` shows it; other text is no date. */
 function dateText(text: string): string {
-  return /^\d{4}-\d{2}-\d{2}/u.test(text) ? isoText(Date.parse(text)) : "(invalid date)";
+  return /^\d{4}-\d{2}-\d{2}/u.test(text) ? isoText(Date.parse(text)) : "(无效日期)";
 }
 
-/** A whole number from `min` to `max`, else "(out of range)": a long number is no count. */
+/** A whole number from `min` to `max`, else "(超出范围)": a long number is no count. */
 function inRange(value: number, min: number, max: number): string {
-  return Number.isInteger(value) && value >= min && value <= max ? String(value) : "(out of range)";
+  return Number.isInteger(value) && value >= min && value <= max ? String(value) : "(超出范围)";
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** The most days `providers.pricing.autoRefreshDays` shows: a longer wait is no setting. */
 const MAX_REFRESH_DAYS = 9999;
 
-/** A time span in ms up to `MAX_REFRESH_DAYS` days, else "(out of range)". */
+/** A time span in ms up to `MAX_REFRESH_DAYS` days, else "(超出范围)". */
 function msText(ms: number): string {
   return Number.isFinite(ms) && ms >= 0 && ms <= MAX_REFRESH_DAYS * DAY_MS
     ? fmtInt(ms)
-    : "(out of range)";
+    : "(超出范围)";
 }
 
 /** "2.1.3": the first three numbers of a version, each up to 999; undefined for no version. */
@@ -262,11 +262,11 @@ function versionText(value: string): string | undefined {
   const match = /^(\d+)\.(\d+)\.(\d+)/u.exec(value);
   if (!match) return undefined;
   const parts = match.slice(1, 4).map(Number);
-  return parts.every((part) => part <= 999) ? parts.join(".") : "(out of range)";
+  return parts.every((part) => part <= 999) ? parts.join(".") : "(超出范围)";
 }
 
 function joinOrNone(values: readonly string[]): string {
-  return values.length > 0 ? values.join(" | ") : "(none)";
+  return values.length > 0 ? values.join(" | ") : "(无)";
 }
 
 /** One line of a section: "- key: value", or "  - key: value" under the line before it. */
@@ -346,22 +346,22 @@ function currentModelText(
   priceList: PriceListDescription,
 ): string {
   const { sessionModel } = params;
-  if (!sessionModel) return "(no session)";
+  if (!sessionModel) return "(无会话)";
   const { id: currentModel, providerID: currentProviderID } = sessionModel;
   if (currentModel) {
     const provider =
       currentProviderID === undefined
-        ? "(unknown provider)"
+        ? "(未知服务商)"
         : OPENCODE_PROVIDER_IDS.has(currentProviderID) ||
             priceList.bundledProviderIds.has(currentProviderID)
           ? currentProviderID
-          : "(other provider)";
+          : "(其他服务商)";
     const model = priceList.bundledModelIds.has(currentModel)
       ? currentModel
-      : "(model not in the shipped price list)";
+      : "(模型不在内置价格清单中)";
     return `${provider}/${model}`;
   }
-  return "(the session has no model yet)";
+  return "(会话尚无模型)";
 }
 
 /** Known provider ids joined, and how many others there were. */
@@ -371,7 +371,7 @@ function providerIdsText(ids: readonly string[]): string {
   );
   const others = ids.length - known.length;
   const text = joinOrNone(known);
-  return others > 0 ? `${text} (+${countText(others, "unknown id", "unknown ids")})` : text;
+  return others > 0 ? `${text} (+${countText(others, "未知 ID", "未知 ID")})` : text;
 }
 
 /**
@@ -381,37 +381,37 @@ function providerIdsText(ids: readonly string[]): string {
  */
 function customProviderText(definition: QuotaProviderDefinition, number: number): string {
   if (definition.enabled === false) {
-    return `custom ${number} off (switch on in /quota_settings → Providers)`;
+    return `自定义 ${number} 已关闭(在 /quota_settings → 服务商 中开启)`;
   }
   const mode = definition.mode === "remote-api" ? "remote-api" : "local-estimate";
   const models = definition.modelIds
-    ? countText(definition.modelIds.length, "model", "models")
-    : "all models";
-  return `custom ${number} (${mode}, ${models})`;
+    ? countText(definition.modelIds.length, "个模型", "个模型")
+    : "全部模型";
+  return `自定义 ${number}(${mode},${models})`;
 }
 
 function settingsFileText(params: QuotaStatusReportParams, homeDir: string): string {
   const { exists } = params.settings;
   const path = pathText(params.settings.path, homeDir);
-  if (exists) return `${path} (exists)`;
-  if (params.conversion) return `${path} (missing; the v5 settings are converted in memory)`;
-  return `${path} (missing; using the defaults)`;
+  if (exists) return `${path}(存在)`;
+  if (params.conversion) return `${path}(缺失;v5 设置已在内存中转换)`;
+  return `${path}(缺失;使用默认值)`;
 }
 
 /** Our words for a settings issue, chosen by its message; never the value it names. */
 const ISSUE_CODES: ReadonlyArray<readonly [RegExp, string]> = [
-  [/^expected one JSON object/u, "not one JSON object; using the defaults"],
-  [/^expected /u, "invalid value"],
-  [/^unknown provider id/u, "unknown provider id"],
-  [/^duplicate key/u, "duplicate key"],
-  [/^cannot read it/u, "cannot read the file; using the defaults"],
-  [/^file-only/u, "file-only setting"],
+  [/^expected one JSON object/u, "不是单个 JSON 对象;使用默认值"],
+  [/^expected /u, "无效值"],
+  [/^unknown provider id/u, "未知服务商 ID"],
+  [/^duplicate key/u, "重复键"],
+  [/^cannot read it/u, "无法读取文件;使用默认值"],
+  [/^file-only/u, "仅文件设置"],
 ];
 
 function issueCodeText(message: string): string {
   const line = /^syntax error on line (\d+)/u.exec(message)?.[1];
-  if (line !== undefined) return `syntax error on line ${inRange(Number(line), 1, 9999)}`;
-  return codeOf(ISSUE_CODES, message) ?? "invalid";
+  if (line !== undefined) return `第 ${inRange(Number(line), 1, 9999)} 行语法错误`;
+  return codeOf(ISSUE_CODES, message) ?? "无效";
 }
 
 function codeOf(codes: ReadonlyArray<readonly [RegExp, string]>, text: string): string | undefined {
@@ -452,7 +452,7 @@ function settingsIssueRows(issues: LoadedSettings["issues"]): ReportKvRow[] {
   if (unknownKeys > 0) {
     rows.push({
       key: "settings_issue",
-      value: countText(unknownKeys, "unknown key", "unknown keys"),
+      value: countText(unknownKeys, "个未知键", "个未知键"),
     });
   }
   return rows;
@@ -466,7 +466,7 @@ function v5KeysText(keys: readonly string[]): string {
   const others = bases.filter((key) => !isV5SettingKey(key)).length;
   const text = known.join(", ");
   if (others === 0) return text;
-  const count = countText(others, "unknown key", "unknown keys");
+  const count = countText(others, "个未知键", "个未知键");
   return text ? `${text} (+${count})` : count;
 }
 
@@ -474,14 +474,14 @@ function v5KeysText(keys: readonly string[]): string {
 function conversionRows(conversion: V5Conversion, homeDir: string): ReportKvRow[] {
   const { converted, dropped, invalid } = conversion;
   const sources = conversion.sources.map((source) => sourceFileText(source, homeDir));
-  const counts = `${converted.length} converted, ${dropped.length} dropped, ${invalid.length} invalid`;
+  const counts = `已转换 ${converted.length},已丢弃 ${dropped.length},无效 ${invalid.length}`;
   const outcome = conversion.written
-    ? "written to settings.jsonc"
+    ? "已写入 settings.jsonc"
     : conversion.notWrittenReason !== undefined
-      ? "not written"
-      : "converted in memory";
+      ? "未写入"
+      : "已在内存中转换";
   const rows: ReportKvRow[] = [
-    { key: "conversion", value: `from ${joinOrNone(sources)} (${counts}); ${outcome}` },
+    { key: "conversion", value: `来自 ${joinOrNone(sources)}(${counts});${outcome}` },
   ];
   const lists: Array<[string, readonly { key: string }[]]> = [
     ["conversion_converted", converted],
@@ -492,7 +492,7 @@ function conversionRows(conversion: V5Conversion, homeDir: string): ReportKvRow[
     if (items.length > 0) rows.push({ key, value: v5KeysText(items.map((item) => item.key)) });
   }
   if (conversion.notes.length > 0) {
-    const codes = conversion.notes.map((note) => codeOf(CONVERSION_NOTE_CODES, note) ?? "(other)");
+    const codes = conversion.notes.map((note) => codeOf(CONVERSION_NOTE_CODES, note) ?? "(其他)");
     rows.push({ key: "conversion_notes", value: codes.join(", ") });
   }
   return rows;
@@ -513,13 +513,11 @@ function settingValueText(rule: SettingRule, value: unknown, homeDir: string): s
     case "boolean":
       return value === true ? "true" : "false";
     case "choice":
-      return rule.values.includes(String(value)) ? String(value) : "(other)";
+      return rule.values.includes(String(value)) ? String(value) : "(其他)";
     case "number": {
       if (rule.word !== undefined && value === rule.word) return rule.word;
       const rounded = typeof value === "number" ? Number(value.toFixed(2)) : Number.NaN;
-      return Number.isFinite(rounded) && Math.abs(rounded) < 1e6
-        ? String(rounded)
-        : "(out of range)";
+      return Number.isFinite(rounded) && Math.abs(rounded) < 1e6 ? String(rounded) : "(超出范围)";
     }
     case "path":
       return typeof value === "string" ? pathText(value, homeDir) : CUSTOM_PATH;
@@ -527,19 +525,19 @@ function settingValueText(rule: SettingRule, value: unknown, homeDir: string): s
       if (typeof value === "string" && (THEME_COLOR_NAMES as readonly string[]).includes(value))
         return value;
       return typeof value === "string" && /^#[0-9a-f]{6}$/iu.test(value)
-        ? "(custom color)"
-        : "(color)";
+        ? "(自定义颜色)"
+        : "(颜色)";
     case "separator":
       return typeof value === "string" && SEPARATORS.has(value)
         ? JSON.stringify(value)
-        : "(custom separator)";
+        : "(自定义分隔符)";
     default: {
       const count = Array.isArray(value)
         ? value.length
         : typeof value === "object"
           ? Object.keys(value ?? {}).length
           : 1;
-      return countText(count, "entry", "entries");
+      return countText(count, "项", "项");
     }
   }
 }
@@ -557,7 +555,7 @@ function changedSettingRows(loaded: LoadedSettings, homeDir: string): ReportKvRo
   return [
     {
       key: "changed_from_defaults",
-      value: changes.length > 0 ? countText(changes.length, "setting", "settings") : "(none)",
+      value: changes.length > 0 ? countText(changes.length, "项设置", "项设置") : "(无)",
     },
     ...changes.flatMap((change): ReportKvRow[] => {
       const rule = rules[change.key];
@@ -586,14 +584,14 @@ const OPENCODE_CHANNELS: ReadonlySet<string> = new Set([
  */
 function environmentSection(params: QuotaStatusReportParams, nowMs: number): ReportSection {
   const opencode = params.opencode
-    ? `${versionText(params.opencode.version) ?? "(unknown version)"} (${
-        OPENCODE_CHANNELS.has(params.opencode.channel) ? params.opencode.channel : "other channel"
+    ? `${versionText(params.opencode.version) ?? "(未知版本)"} (${
+        OPENCODE_CHANNELS.has(params.opencode.channel) ? params.opencode.channel : "其他渠道"
       })`
-    : "(unknown)";
+    : "(未知)";
   const bun = process.versions.bun;
   const runtime = bun
-    ? `bun ${versionText(bun) ?? "(unknown version)"}`
-    : `node ${versionText(process.versions.node) ?? "(unknown version)"}`;
+    ? `bun ${versionText(bun) ?? "(未知版本)"}`
+    : `node ${versionText(process.versions.node) ?? "(未知版本)"}`;
   return kvSection("environment", [
     { key: "generated_at", value: isoText(nowMs) },
     { key: "origin", value: ORIGINS[params.origin] },
@@ -632,19 +630,16 @@ function settingsSection(
 }
 
 function providerIdText(id: string): string {
-  return PROVIDER_IDS.has(id) || isExternalProviderId(id) ? id : "(other provider)";
+  return PROVIDER_IDS.has(id) || isExternalProviderId(id) ? id : "(其他服务商)";
 }
 
 function providerListSection(availability: readonly ProviderAvailability[]): ReportSection {
   return kvSection(
     "providers",
     availability.map((provider) => {
-      const bits = [
-        provider.enabled ? "enabled" : "disabled",
-        provider.available ? "available" : "unavailable",
-      ];
+      const bits = [provider.enabled ? "已启用" : "已停用", provider.available ? "可用" : "不可用"];
       if (provider.matchesCurrentModel !== undefined) {
-        bits.push(`matchesCurrentModel=${provider.matchesCurrentModel ? "yes" : "no"}`);
+        bits.push(`matchesCurrentModel=${provider.matchesCurrentModel ? "是" : "否"}`);
       }
       return { key: providerIdText(provider.id), value: bits.join(" ") };
     }),
@@ -656,7 +651,7 @@ function noticesSection(
 ): ReportSection {
   const { summary } = announcements;
   return kvSection("notices", [
-    { key: "source", value: summary.source === "bundled_only" ? "bundled_only" : "(other)" },
+    { key: "source", value: summary.source === "bundled_only" ? "bundled_only" : "(其他)" },
     { key: "network", value: summary.network ? "true" : "false" },
     { key: "active", value: fmtInt(summary.activeCount) },
     { key: "future", value: fmtInt(summary.futureCount) },
@@ -679,7 +674,7 @@ async function pathsSection(homeDir: string): Promise<ReportSection> {
       key: "opencode_dirs",
       value: `data=${dir(dirs.dataDir)} config=${dir(dirs.configDir)} cache=${dir(dirs.cacheDir)} state=${dir(dirs.stateDir)}`,
     },
-    { key: "opencode.db", value: `${db} (session and token history)` },
+    { key: "opencode.db", value: `${db} (会话与 Token 历史)` },
   ]);
 }
 
@@ -691,22 +686,22 @@ function credentialSourceSection(diagnostics: CredentialSourceDiagnostics): Repo
   const failures = diagnostics.failures.map((failure) => {
     const integration = OPENCODE_PROVIDER_IDS.has(failure.integrationId)
       ? failure.integrationId
-      : "(other integration)";
+      : "(其他集成)";
     const category = CREDENTIAL_FAILURE_CATEGORIES.has(failure.category)
       ? failure.category
-      : "(other failure)";
-    return `${integration}: ${category} at ${isoText(failure.at)}`;
+      : "(其他失败)";
+    return `${integration}: ${category} 于 ${isoText(failure.at)}`;
   });
   const listError = diagnostics.lastListError;
   const listErrorText = listError
-    ? `${errorKind(classifyError(listError.detail))} at ${isoText(listError.at)}`
-    : "(none)";
+    ? `${errorKind(classifyError(listError.detail))} 于 ${isoText(listError.at)}`
+    : "(无)";
   const source =
     diagnostics.state === "bound"
       ? Object.hasOwn(CREDENTIAL_SOURCE_KINDS, diagnostics.kind)
         ? diagnostics.kind
-        : "(other source)"
-      : "unbound";
+        : "(其他来源)"
+      : "未绑定";
   return kvSection("credential_source", [
     { key: "source", value: source },
     { key: "list_error", value: listErrorText },
@@ -722,17 +717,17 @@ const COMPACT = new Intl.NumberFormat("en-US", {
 /** A decimal in three significant digits ("4.5", "1.23K", "123T"): no long number shows. */
 function numberText(decimal: string): string {
   const value = Number(decimal);
-  if (!Number.isFinite(value)) return "(not a number)";
-  return Math.abs(value) < 1e15 ? COMPACT.format(value) : "(out of range)";
+  if (!Number.isFinite(value)) return "(不是数字)";
+  return Math.abs(value) < 1e15 ? COMPACT.format(value) : "(超出范围)";
 }
 
 /** "4.5 USD", "12 request"; a unit this plugin does not name shows as a placeholder. */
 function amountText(amount: Amount): string {
   const { unit } = amount;
-  let unitText = "(custom unit)";
-  if (unit.kind === "currency") unitText = CURRENCIES.has(unit.code) ? unit.code : "(currency)";
+  let unitText = "(自定义单位)";
+  if (unit.kind === "currency") unitText = CURRENCIES.has(unit.code) ? unit.code : "(货币)";
   else if (unit.kind === "count") {
-    unitText = Object.hasOwn(COUNT_LABELS, unit.unit) ? unit.unit : "(unit)";
+    unitText = Object.hasOwn(COUNT_LABELS, unit.unit) ? unit.unit : "(单位)";
   }
   return `${numberText(amount.decimal)} ${unitText}`;
 }
@@ -744,17 +739,17 @@ function amountText(amount: Amount): string {
 function rowFacts(row: QuotaRow): string {
   const parts: string[] = [];
   if (row.window !== undefined) {
-    parts.push(isQuotaWindow(row.window) ? `window=${row.window}` : "window=(other)");
+    parts.push(isQuotaWindow(row.window) ? `window=${row.window}` : "window=(其他)");
   }
   if (typeof row.percentRemaining === "number") {
     const percent = inRange(Math.round(row.percentRemaining), 0, 100);
-    parts.push(percent === "(out of range)" ? "percent (out of range)" : `${percent}% left`);
+    parts.push(percent === "(超出范围)" ? "百分比(超出范围)" : `剩余 ${percent}%`);
   }
   if (row.used && row.limit) parts.push(`${numberText(row.used.decimal)}/${amountText(row.limit)}`);
   if (row.amount) parts.push(amountText(row.amount));
-  if (row.flag !== undefined) parts.push(row.flag ? "yes" : "no");
-  if (row.text !== undefined) parts.push("text not shown");
-  if (row.resetsAt !== undefined) parts.push(`resets ${dateText(row.resetsAt)}`);
+  if (row.flag !== undefined) parts.push(row.flag ? "是" : "否");
+  if (row.text !== undefined) parts.push("文本未显示");
+  if (row.resetsAt !== undefined) parts.push(`重置 ${dateText(row.resetsAt)}`);
   return parts.join(", ");
 }
 
@@ -768,8 +763,8 @@ function rowIdText(
   customs: ReadonlyMap<string, number>,
 ): string {
   const [providerId = "", ...keyParts] = row.id.split(".");
-  if (isExternalProviderId(providerId)) return `external row ${parts(row.id)}`;
-  if (!PROVIDER_IDS.has(providerId)) return "(other row)";
+  if (isExternalProviderId(providerId)) return `外部行 ${parts(row.id)}`;
+  if (!PROVIDER_IDS.has(providerId)) return "(其他行)";
   const patterns = PROVIDER_ROW_KEYS[providerId as CanonicalQuotaProviderId].map((key) =>
     key.split("."),
   );
@@ -778,12 +773,12 @@ function rowIdText(
       candidate.length === keyParts.length &&
       candidate.every((part, index) => part === "*" || part === keyParts[index]),
   );
-  if (!pattern) return `${providerId}.(other row)`;
+  if (!pattern) return `${providerId}.(其他行)`;
   const shown = pattern.map((part, index) => {
     if (part !== "*") return part;
     const value = keyParts[index] ?? "";
     const custom = providerId === "quota-providers" && index === 1 ? customs.get(value) : undefined;
-    return custom !== undefined ? `(custom ${custom})` : `(part ${parts(value)})`;
+    return custom !== undefined ? `(自定义 ${custom})` : `(部分 ${parts(value)})`;
   });
   return [providerId, ...shown].join(".");
 }
@@ -793,7 +788,7 @@ function rowIdText(
  * (provider_error, http 503)". A local tool is named only when it is one this plugin knows.
  */
 function errorText(error: QuotaError, providerId: string, nowMs: number): string {
-  if (!isQuotaErrorCode(error.code)) return "(unknown error code)";
+  if (!isQuotaErrorCode(error.code)) return "(未知错误代码)";
   const tool =
     error.tool !== undefined && LOCAL_TOOLS.includes(error.tool) ? error.tool : undefined;
   // A wait shows in minutes or hours: up to a week.
@@ -810,17 +805,17 @@ function errorText(error: QuotaError, providerId: string, nowMs: number): string
   };
   const label = PROVIDER_IDS.has(providerId)
     ? getQuotaProviderDisplayLabel(providerId)
-    : "the provider";
+    : "该服务商";
   return `${describeError(known, label, nowMs)} (${errorKind(known)})`;
 }
 
 /** "ok", or the error in our words; "partial" when rows came with the error. */
 function providerState(provider: ProviderSnapshot, nowMs: number): string {
-  if (provider.checkedAtMs === undefined) return provider.refreshing ? "checking" : "not checked";
+  if (provider.checkedAtMs === undefined) return provider.refreshing ? "检查中" : "未检查";
   const error = provider.error;
-  if (!error) return "ok";
+  if (!error) return "正常";
   const words = errorText(error, provider.providerId, nowMs);
-  return provider.rows.length > 0 ? `partial: ${words}` : `error: ${words}`;
+  return provider.rows.length > 0 ? `部分:${words}` : `错误:${words}`;
 }
 
 /** Where a debug value is shown: the home dir, and the env variables its provider reads. */
@@ -855,7 +850,7 @@ function each(rule: DebugRule, ...keys: readonly string[]): DebugRules {
 const bool: DebugRule = oneOf("true", "false");
 
 /** An error or message key: that it is set, never its words. */
-const present: DebugRule = () => "(text not shown)";
+const present: DebugRule = () => "(文本未显示)";
 
 /** An error's text as our code and HTTP status ("provider_error, http 503"), never its words. */
 const errorKindOf: DebugRule = (value) => errorKind(classifyError(value));
@@ -898,7 +893,7 @@ const droppedRow: DebugRule = (value) => {
 };
 
 /** A name the user chose (an organization, an enterprise): that it is set, never the name. */
-const setOrNot: DebugRule = (value) => (value.trim() ? "set" : "not set");
+const setOrNot: DebugRule = (value) => (value.trim() ? "已设置" : "未设置");
 
 /** A whole number from `min` to `max`, written with or without commas. */
 function whole(min: number, max: number): DebugRule {
@@ -916,7 +911,7 @@ const time: DebugRule = dateText;
 /** A month ("2026-10") from 2000 to 2099. */
 const month: DebugRule = (value) => {
   if (!/^\d{4}-\d{2}$/u.test(value)) return undefined;
-  return dateText(`${value}-01`) === "(invalid date)" ? "(invalid date)" : value;
+  return dateText(`${value}-01`) === "(无效日期)" ? "(无效日期)" : value;
 };
 
 const version: DebugRule = versionText;
@@ -929,7 +924,7 @@ const status: DebugRule = (value) => {
 /** A file path, or `env:NAME` for a variable its provider reads (`env:(other)` for any other). */
 function pathOrEnv(value: string, { homeDir, envNames }: DetailContext): string {
   if (!value.startsWith("env:")) return pathText(value, homeDir);
-  return envNames.includes(value.slice(4)) ? value : "env:(other)";
+  return envNames.includes(value.slice(4)) ? value : "env:(其他)";
 }
 
 /** Paths joined by " | ". */
@@ -946,7 +941,7 @@ const pathList: DebugRule = (value, context) =>
 const integrationIdList: DebugRule = (value) =>
   value
     .split(" | ")
-    .map((id) => (OPENCODE_PROVIDER_IDS.has(id) ? id : "(other integration)"))
+    .map((id) => (OPENCODE_PROVIDER_IDS.has(id) ? id : "(其他集成)"))
     .join(" | ");
 
 /** Where an API key came from: `env:NAME`, a config file name, or a path. */
@@ -971,7 +966,7 @@ const claudeCommands: DebugRule = (value, { homeDir }) =>
         }
       });
       const programText = program === "claude" ? "claude" : pathText(program, homeDir);
-      return [programText, ...args.map((arg) => (CLAUDE_ARGS.has(arg) ? arg : "(arg)"))].join(" ");
+      return [programText, ...args.map((arg) => (CLAUDE_ARGS.has(arg) ? arg : "(参数)"))].join(" ");
     })
     .join(" | ");
 
@@ -1253,7 +1248,7 @@ const CUSTOM_CHECK: DebugRule = fields({
 function customCheckKey(key: string, customs: ReadonlyMap<string, number>): string | undefined {
   const id = /^custom_(.+)_check$/su.exec(key)?.[1];
   const number = id === undefined ? undefined : customs.get(id);
-  return number === undefined ? undefined : `custom ${number} check`;
+  return number === undefined ? undefined : `自定义 ${number} 检查`;
 }
 
 function keyEnvNames(providerId: string): readonly string[] {
@@ -1303,7 +1298,7 @@ function debugRows(
     else rows.push({ key: customKey ?? item.key, value });
   }
   if (hidden > 0) {
-    rows.push({ key: countText(hidden, "other detail not shown", "other details not shown") });
+    rows.push({ key: countText(hidden, "条其他未显示细节", "条其他未显示细节") });
   }
   return rows;
 }
@@ -1319,9 +1314,9 @@ function sectionState(
   off: readonly string[],
   nowMs: number,
 ): string {
-  if (off.length > 0 && !availability.enabled) return "disabled";
-  if (!availability.available) return "unavailable";
-  return provider ? providerState(provider, nowMs) : "not checked";
+  if (off.length > 0 && !availability.enabled) return "已停用";
+  if (!availability.available) return "不可用";
+  return provider ? providerState(provider, nowMs) : "未检查";
 }
 
 /**
@@ -1344,7 +1339,7 @@ function providerSection(
   if (provider.checkedAtMs !== undefined) {
     const lastRows =
       provider.okAtMs !== undefined && provider.okAtMs !== provider.checkedAtMs
-        ? ` (rows from ${isoText(provider.okAtMs)})`
+        ? ` (数据来自 ${isoText(provider.okAtMs)})`
         : "";
     rows.push({ key: "checked_at", value: `${isoText(provider.checkedAtMs)}${lastRows}` });
   }
@@ -1354,12 +1349,12 @@ function providerSection(
   const part = numbering();
   const customs = customNumbers(params);
   for (const row of provider.rows.slice(0, ROW_LIST_LIMIT)) {
-    const accountText = row.account ? ` (account ${account(row.account)})` : "";
+    const accountText = row.account ? ` (账户 ${account(row.account)})` : "";
     const id = rowIdText(row, part, customs);
     rows.push({ key: `${id}${accountText}`, value: rowFacts(row), indent: 1 });
   }
   if (provider.rows.length > ROW_LIST_LIMIT) {
-    rows.push({ key: `… (${provider.rows.length - ROW_LIST_LIMIT} more)`, indent: 1 });
+    rows.push({ key: `…(另有 ${provider.rows.length - ROW_LIST_LIMIT} 行)`, indent: 1 });
   }
   rows.push(...debugRows(provider, customs, homeDir));
   return kvSection(title, rows);
@@ -1386,10 +1381,10 @@ function unpricedRows(
   usage: UsageReport | null | undefined,
   priceList: PriceListDescription,
 ): ReportKvRow[] {
-  if (!usage) return [{ key: "unpriced_30d", value: "(the usage history could not be read)" }];
+  if (!usage) return [{ key: "unpriced_30d", value: "(无法读取用量历史)" }];
   const { totals } = usage;
-  if (totals.tokens.processed === 0) return [{ key: "unpriced_30d", value: "(no usage)" }];
-  const summary = `${formatShare(totals.unpricedShare)} of ${formatTokens(totals.tokens.processed)} tokens`;
+  if (totals.tokens.processed === 0) return [{ key: "unpriced_30d", value: "(无用量)" }];
+  const summary = `${formatTokens(totals.tokens.processed)} Token 中占 ${formatShare(totals.unpricedShare)}`;
   const unpriced = usage.models.filter((model) => model.unpricedTokens > 0);
   const rows: ReportKvRow[] = [{ key: "unpriced_30d", value: summary }];
   const listed = unpriced
@@ -1399,14 +1394,14 @@ function unpricedRows(
   for (const { model, name } of listed) {
     rows.push({
       key: name ?? "",
-      value: `${formatTokens(model.unpricedTokens)} tokens`,
+      value: `${formatTokens(model.unpricedTokens)} Token`,
       indent: 1,
     });
   }
   const others = unpriced.length - listed.length;
   if (others > 0) {
-    const text = countText(others, "more unpriced model", "more unpriced models");
-    rows.push({ key: `… (${text})`, indent: 1 });
+    const text = countText(others, "个未定价模型", "个未定价模型");
+    rows.push({ key: `…(${text})`, indent: 1 });
   }
   return rows;
 }
@@ -1428,7 +1423,7 @@ function publicPricingMeta(priceList: Pick<PriceListDescription, "source" | "met
   return {
     source: PRICING_SOURCE_NAMES[priceList.source] ?? "unknown",
     generatedAt: isoText(meta.generatedAt),
-    units: meta.units === PRICING_UNITS ? PRICING_UNITS : "(other units)",
+    units: meta.units === PRICING_UNITS ? PRICING_UNITS : "(其他单位)",
   };
 }
 
@@ -1440,7 +1435,7 @@ function pricingSection(
   const meta = publicPricingMeta(priceList);
   const { health, paths, refreshState } = priceList;
   const selection = params.settings.settings.providers.pricing.source;
-  const configured = PRICING_SELECTIONS.has(selection) ? selection : "(other)";
+  const configured = PRICING_SELECTIONS.has(selection) ? selection : "(其他)";
 
   const rows: ReportKvRow[] = [
     {
@@ -1452,12 +1447,12 @@ function pricingSection(
   if (configured === "bundled") {
     rows.push({
       key: "selection_note",
-      value: "bundled: the built-in price list is used and downloaded prices are ignored",
+      value: "bundled:使用内置价格清单,忽略已下载的价格",
     });
   } else if (configured === "runtime" && priceList.source !== "runtime") {
     rows.push({
       key: "selection_note",
-      value: "runtime: no valid downloaded price list, so the built-in one is used",
+      value: "runtime:没有有效的已下载价格清单,改用内置清单",
     });
   }
   rows.push(
@@ -1476,7 +1471,7 @@ function pricingSection(
   );
   if (refreshState) {
     // The reader keeps only the results it knows.
-    const result = refreshState.lastResult ?? "(none)";
+    const result = refreshState.lastResult ?? "(无)";
     rows.push({
       key: "refresh",
       value: `last_attempt_at=${isoText(refreshState.lastAttemptAt)} last_success_at=${isoText(refreshState.lastSuccessAt)} last_failure_at=${isoText(refreshState.lastFailureAt)} last_result=${result}`,
@@ -1485,7 +1480,7 @@ function pricingSection(
       rows.push({ key: "refresh_error", value: errorKind(classifyError(refreshState.lastError)) });
     }
   } else {
-    rows.push({ key: "refresh", value: "(no runtime refresh state yet)" });
+    rows.push({ key: "refresh", value: "(尚无运行时刷新状态)" });
   }
   rows.push(
     { key: "price_list_providers", value: fmtInt(priceList.meta.providers.length) },
@@ -1612,7 +1607,7 @@ export async function renderQuotaStatusReport(
     ),
     pricingSection(params, priceList, homeDir),
   ];
-  const heading = `# Quota Status (opencode-quota v${pluginVersion})`;
+  const heading = `# 配额状态(opencode-quota v${pluginVersion})`;
 
   const checkedIds = new Set(
     params.providerAvailability

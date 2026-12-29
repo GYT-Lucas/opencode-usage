@@ -44,7 +44,7 @@ import type { QuotaClient } from "./client.js";
 import type { DrawnToast } from "./toast-colors.js";
 
 /** The title of quota's one-line toasts (a hint, a wrong range); quota toasts have none. */
-export const TOAST_TITLE = "OpenCode Quota";
+export const TOAST_TITLE = "OpenCode 配额";
 
 export type ToastOptions = {
   variant: "info" | "success" | "warning" | "error";
@@ -181,7 +181,7 @@ export function resetMessage(
     );
     title = groups.find((group) => group.rows.some((item) => item.row === row))?.title ?? title;
   }
-  return `${WINDOWS[notice.window].label} quota reset: ${title} ${facts.name} is available again (${facts.value}).`;
+  return `${WINDOWS[notice.window].label} 配额已重置：${title} ${facts.name} 现已可用（${facts.value}）。`;
 }
 
 export function createToasts(host: ToastHost): Toasts {
@@ -211,7 +211,7 @@ export function createToasts(host: ToastHost): Toasts {
     if (messages.length === 0) return;
     host.show({
       variant: "success",
-      title: "Quota available",
+      title: "配额可用",
       message: messages.join("\n"),
       duration: host.display().toast.seconds * 1000,
     });

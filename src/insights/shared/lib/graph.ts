@@ -12,7 +12,7 @@ import type { PanelLine, PanelPart, PanelRow, PanelTone } from "./panel-data.js"
 export const BLOCK_FULL = "█";
 export const BLOCK_TRACK = "░";
 export const LOSS_MARK = "⚠";
-export const LOSS_LEGEND = "⚠ cache loss";
+export const LOSS_LEGEND = "⚠ 缓存丢失";
 const BLOCKS = "▁▂▃▄▅▆▇█";
 
 /** The threshold where a cache hit reads as healthy (success) rather than warning. */
@@ -292,7 +292,7 @@ export function legendItem(label: string, tone: PanelTone, swatch = "■"): Pane
 }
 
 export function lossLegendItem(): PanelPart[] {
-  return [part(`${LOSS_MARK} `, "warning"), part("cache loss", "warning")];
+  return [part(`${LOSS_MARK} `, "warning"), part("缓存丢失", "warning")];
 }
 
 export type ChartColumn = {

@@ -100,7 +100,7 @@ async function googleAiPlanLoginsIdentity(
 /** The pooled monthly allowance row from `getUsagePerUserQuota`. */
 function parseUsageRow(payload: unknown): ProviderRow | null {
   if (!isRecord(payload)) {
-    throw new Error("Google AI Plan quota response returned an unexpected response shape");
+    throw new Error("Google AI Plan 配额响应结构异常");
   }
 
   if (!Object.hasOwn(payload, "remainingPercentage") || payload.remainingPercentage === undefined) {
@@ -109,7 +109,7 @@ function parseUsageRow(payload: unknown): ProviderRow | null {
 
   const remainingPercentage = payload.remainingPercentage;
   if (typeof remainingPercentage !== "number" || !Number.isFinite(remainingPercentage)) {
-    throw new Error("Google AI Plan quota response returned an invalid remaining percentage");
+    throw new Error("Google AI Plan 配额响应的剩余百分比无效");
   }
 
   return quotaRow({
@@ -134,12 +134,12 @@ async function queryGoogleAiPlanLogin(
 ): Promise<GoogleAiPlanLoginFetch> {
   if (auth.state === "failed") {
     return failedLogin(
-      `Google AI Plan sign-in could not be refreshed: ${auth.error}. Run \`opencode auth login google-ai-plan\`.`,
+      `无法刷新 Google AI Plan 登录：${auth.error}。请运行 \`opencode auth login google-ai-plan\`。`,
     );
   }
   if (auth.expiresAt !== undefined && auth.expiresAt <= Date.now()) {
     return failedLogin(
-      "Google AI Plan OAuth token expired; use Google AI Plan in OpenCode to refresh it or reconnect Google AI Plan",
+      "Google AI Plan OAuth Token 已过期；请在 OpenCode 中使用 Google AI Plan 刷新，或重新连接 Google AI Plan",
     );
   }
 
@@ -157,7 +157,7 @@ async function queryGoogleAiPlanLogin(
     const { failure } = reply;
     return failedLogin(
       failure.kind === "http"
-        ? `Google AI Plan API error ${failure.status}${errorWords(safeErrorText(failure.detail))}`
+        ? `Google AI Plan API 错误 ${failure.status}${errorWords(safeErrorText(failure.detail))}`
         : safeErrorText(failure.detail),
       failureFacts(failure),
     );
@@ -169,7 +169,7 @@ async function queryGoogleAiPlanLogin(
   } catch (error) {
     return failedLogin(safeErrorText(error instanceof Error ? error.message : String(error)));
   }
-  if (!row) return failedLogin("No quota data");
+  if (!row) return failedLogin("无配额数据");
   return { rows: [row], errors: [] };
 }
 

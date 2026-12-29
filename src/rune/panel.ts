@@ -196,7 +196,7 @@ export function rail(screen: Screen, toggle: () => void, edit?: PanelEditing) {
         : [
             ui.button({
               text: "›",
-              label: "Expand quota",
+              label: "展开配额",
               size: "small",
               variant: "ghost",
               onPress: toggle,
@@ -277,7 +277,7 @@ export function addPanel(desktop: Desktop, side: ReturnType<typeof createSideWid
           if (compact) return rail(screen, toggle);
           const title = sidebarTitle(settings.words).replace("▼", "▾");
           // A frame button keeps the configured title ink, which ui.button fixes to the theme.
-          const collapse = { key: "collapse", label: "Collapse quota", onPress: toggle };
+          const collapse = { key: "collapse", label: "折叠配额", onPress: toggle };
           const heading = ui.frame
             ? ui.frame(
                 {

@@ -110,7 +110,7 @@ function parseUsage(text: string): ProviderFetchResult {
   try {
     output = JSON.parse(text);
   } catch {
-    return failure("agy /usage did not return valid JSON", "bad_response");
+    return failure("agy /usage 未返回有效 JSON", "bad_response");
   }
   const envelope = asRecord(output);
   const groups = Array.isArray(envelope?.groups)
@@ -121,9 +121,9 @@ function parseUsage(text: string): ProviderFetchResult {
   if (!Array.isArray(groups)) {
     const errorText = nonEmptyString(envelope?.error) ?? "";
     if (SIGN_IN_REQUIRED_PATTERN.test(errorText)) {
-      return failure("agy CLI is not signed in. Run `agy login`.", "login_expired");
+      return failure("agy CLI 未登录。请运行 `agy login`。", "login_expired");
     }
-    return failure("agy CLI probe failed");
+    return failure("agy CLI 探测失败");
   }
   const windows: WindowRow[] = [];
   for (const group of Array.isArray(groups) ? groups : []) {
@@ -149,7 +149,7 @@ function parseUsage(text: string): ProviderFetchResult {
       });
     }
   }
-  if (!windows.length) return failure("agy /usage reported no quota buckets", "no_data");
+  if (!windows.length) return failure("agy /usage 未报告任何配额分组", "no_data");
   return {
     attempted: true,
     accounts: [{ name: "agy", rows: windowRows(windows, "local_cli"), errors: [] }],
@@ -176,7 +176,7 @@ export const googleAgyAcpProvider: QuotaProvider = {
   matchesCurrentModel: (model) => modelProviderMatchesRuntimeId(model, ID),
   async fetch(ctx) {
     const invocation = await resolveAgy(ctx.workspaceRoot ?? process.cwd());
-    if (!invocation) return failure("agy CLI not found on the trusted PATH");
+    if (!invocation) return failure("在可信 PATH 中未找到 agy CLI");
     const configuredTimeoutMs = ctx.config.requestTimeoutMsConfigured
       ? ctx.config.requestTimeoutMs
       : undefined;
@@ -199,20 +199,20 @@ export const googleAgyAcpProvider: QuotaProvider = {
     if (!result.truncated && !result.timedOut && !result.spawnErrorCode && result.code !== 0) {
       const combined = `${result.stdout.toString("utf8")}\n${result.stderr.toString("utf8")}`;
       if (SIGN_IN_REQUIRED_PATTERN.test(combined)) {
-        return failure("agy CLI is not signed in. Run `agy login`.", "login_expired");
+        return failure("agy CLI 未登录。请运行 `agy login`。", "login_expired");
       }
       if (UNKNOWN_SUBCOMMAND_PATTERN.test(combined)) {
         result = await run(LEGACY_USAGE_ARGS);
       }
     }
-    if (result.truncated) return failure("agy CLI output exceeded its limit", "bad_response");
-    if (result.timedOut) return failure("agy /usage timed out", "timeout");
+    if (result.truncated) return failure("agy CLI 输出超过上限", "bad_response");
+    if (result.timedOut) return failure("agy /usage 超时", "timeout");
     if (result.spawnErrorCode || result.code !== 0) {
       const combined = `${result.stdout.toString("utf8")}\n${result.stderr.toString("utf8")}`;
       if (SIGN_IN_REQUIRED_PATTERN.test(combined)) {
-        return failure("agy CLI is not signed in. Run `agy login`.", "login_expired");
+        return failure("agy CLI 未登录。请运行 `agy login`。", "login_expired");
       }
-      return failure("agy CLI probe failed");
+      return failure("agy CLI 探测失败");
     }
     return parseUsage(result.stdout.toString("utf8"));
   },

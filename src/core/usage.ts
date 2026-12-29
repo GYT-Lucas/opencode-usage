@@ -212,7 +212,7 @@ function localDate(ms: number): string {
 function parseLocalDate(text: string | undefined, field: "from" | "to"): number {
   // The RPC checks dates with this same rule, so a date it lets through never fails here.
   const date = parseCalendarDate(text);
-  if (!date) throw new Error(`${field} must be a date like 2026-01-31`);
+  if (!date) throw new Error(`${field} 必须是 2026-01-31 这样的日期`);
   return localDayStart(date.year, date.month - 1, date.day);
 }
 
@@ -225,13 +225,13 @@ function resolveWindow(query: UsageQuery, nowMs: number): TimeWindow {
   if (query.range !== "between") return {};
   const fromMs = parseLocalDate(query.from, "from");
   const toMs = parseLocalDate(query.to, "to");
-  if (toMs < fromMs) throw new Error(`to (${query.to}) is before from (${query.from})`);
+  if (toMs < fromMs) throw new Error(`to（${query.to}）早于 from（${query.from}）`);
   // The storage bounds are inclusive: end 1 ms before the next day starts.
   return { sinceMs: fromMs, untilMs: localMidnight(toMs, 1) - 1 };
 }
 
 function requireSessionID(query: UsageQuery): string {
-  if (!query.sessionID) throw new Error(`sessionID is required for range ${query.range}`);
+  if (!query.sessionID) throw new Error(`时间范围 ${query.range} 需要提供 sessionID`);
   return query.sessionID;
 }
 

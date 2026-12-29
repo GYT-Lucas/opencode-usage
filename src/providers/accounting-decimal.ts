@@ -1,6 +1,6 @@
 export function accountingDecimalFromNumber(value: number): string {
   if (!Number.isFinite(value)) {
-    throw new TypeError("Accounting quantity value must be finite");
+    throw new TypeError("账目数值必须是有限数");
   }
   if (Object.is(value, -0)) return "0";
 
@@ -8,7 +8,7 @@ export function accountingDecimalFromNumber(value: number): string {
   if (!/[eE]/u.test(raw)) return raw;
 
   const match = /^(-?)(\d+)(?:\.(\d+))?[eE]([+-]?\d+)$/u.exec(raw);
-  if (!match) throw new TypeError("Accounting quantity value must be decimal-compatible");
+  if (!match) throw new TypeError("账目数值必须与十进制格式兼容");
   const [, sign, integer, fraction = "", exponentRaw] = match;
   const digits = `${integer}${fraction}`;
   const decimalIndex = integer.length + Number(exponentRaw);

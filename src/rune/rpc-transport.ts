@@ -71,19 +71,19 @@ export function localClient(
       timeout: 60,
       ...(scope.directory ? { directory: scope.directory } : {}),
     });
-    if (options.signal.aborted) throw new Error("Quota request timed out");
+    if (options.signal.aborted) throw new Error("配额请求超时");
     const body = response.json;
     if (!response.ok) {
       if (isRecord(body) && typeof body.type === "string") throw body;
-      throw new Error(response.error || `Quota request failed (${response.status})`);
+      throw new Error(response.error || `配额请求失败(${response.status})`);
     }
-    if (!isRecord(body) || !("output" in body)) throw new Error("Missing quota response");
+    if (!isRecord(body) || !("output" in body)) throw new Error("缺少配额响应");
     const output = body.output;
     if (
       (method === "snapshot" || method === "refresh") &&
       (!isRecord(output) || !snapshotFor(output.snapshot, scope))
     )
-      throw new Error("Invalid quota snapshot");
+      throw new Error("配额快照无效");
     return output as T;
   }
 

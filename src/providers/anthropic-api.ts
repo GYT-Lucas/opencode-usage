@@ -33,7 +33,7 @@ export const anthropicApiProvider: QuotaProvider = {
     if (config.state === "invalid")
       return {
         attempted: true,
-        accounts: [failedAccount("Claude API", `Invalid cookie header (${CONSOLE_COOKIE_ENV})`)],
+        accounts: [failedAccount("Claude API", `Cookie 头无效（${CONSOLE_COOKIE_ENV}）`)],
         debug,
       };
     const result = await queryAnthropicConsoleCredits(
@@ -56,12 +56,12 @@ export const anthropicApiProvider: QuotaProvider = {
           rows: [
             {
               key: "balance",
-              label: "Balance",
+              label: "余额",
               type: "balance",
               method: "dashboard_scrape",
               authority: "provider_reported",
               prominence: "primary",
-              ...(result.data ? { amount: result.data } : { text: "No data" }),
+              ...(result.data ? { amount: result.data } : { text: "暂无数据" }),
             },
           ],
         },

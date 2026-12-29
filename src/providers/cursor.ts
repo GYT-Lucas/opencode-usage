@@ -146,7 +146,7 @@ export const cursorProvider: QuotaProvider = {
         ...(fixedWindow ? { windowStartedAt: new Date(usage.window.sinceMs).toISOString() } : {}),
       });
     } else {
-      const label = hasPartialApiCoverage ? "Known API" : "API";
+      const label = hasPartialApiCoverage ? "已知 API" : "API";
       rows.push(spendRow("api", label, usage.api.costUsd, resetsAt, "primary"));
     }
     if (usage.autoComposer.messageCount > 0 || includedApiUsd !== undefined) {
@@ -166,19 +166,11 @@ export const cursorProvider: QuotaProvider = {
     ];
     if (usage.unknownModels.length > 0) {
       accounts.push(
-        failedAccount(
-          "Cursor",
-          "Unknown Cursor model ids present in local history (see /quota_status)",
-        ),
+        failedAccount("Cursor", "本地历史中存在未知的 Cursor 模型 id（见 /quota_status）"),
       );
     }
     if (usage.unpricedRequestCount > 0) {
-      accounts.push(
-        failedAccount(
-          "Cursor",
-          "Cursor requests above the model's long-context threshold have no price",
-        ),
-      );
+      accounts.push(failedAccount("Cursor", "超过模型长上下文阈值的 Cursor 请求没有定价"));
     }
     return { attempted: true, accounts, debug };
   },

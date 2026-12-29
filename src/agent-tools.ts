@@ -78,17 +78,17 @@ const TOP_LEVEL_SETTINGS: ReadonlySet<string> = new Set(
 );
 
 const DEFINITION_SECRET_MESSAGE =
-  "looks like a key or other secret, so nothing was saved. Put the key in an environment " +
-  "variable and set apiKeyEnv to its name, or leave apiKeyEnv out to use OpenCode's key.";
+  "看起来像密钥或其他机密，因此未保存任何内容。请把密钥放进环境变量，" +
+  "并将 apiKeyEnv 设为变量名；省略 apiKeyEnv 则使用 OpenCode 的密钥。";
 
 function switchOnStep(): string {
   return (
-    `Ask the user to switch it on: "enabled": true in ${settingsPath()}, or ` +
-    "/quota_settings → Providers"
+    `请让用户打开它：在 ${settingsPath()} 中设置 "enabled": true，或前往 ` +
+    "/quota_settings → 服务商"
   );
 }
 
-const SETTING_SECRET_MESSAGE = "looks like a key or other secret, so nothing was saved";
+const SETTING_SECRET_MESSAGE = "看起来像密钥或其他机密，因此未保存任何内容";
 
 /** A top-level definition field that would hold a secret; `apiKeyEnv` holds only a name. */
 const SECRET_FIELD_PATTERN = /key|token|secret|passw|bearer|cookie|credential|authorization/i;
@@ -141,7 +141,7 @@ function definitionSecretIssues(definition: Record<string, unknown>): SettingsIs
       looksSecret(field, { isName: true }) ||
       holdsSecret(value, false);
     return secret
-      ? [{ key: "definition", message: `field ${index + 1} ${DEFINITION_SECRET_MESSAGE}` }]
+      ? [{ key: "definition", message: `第 ${index + 1} 个字段${DEFINITION_SECRET_MESSAGE}` }]
       : [];
   });
 }
@@ -206,7 +206,7 @@ function apiKeySources(definitions: readonly QuotaProviderDefinition[]): ToolRes
         {
           provider: definition.id,
           apiKeyEnv: null,
-          readsFrom: `OpenCode's API key for provider "${definition.providerId}"`,
+          readsFrom: `服务商 "${definition.providerId}" 在 OpenCode 中的 API 密钥`,
         },
       ];
     }
@@ -231,20 +231,20 @@ async function getSettings(host: QuotaAgentToolsHost): Promise<ToolResult> {
         from: fromFile.has(key) ? "file" : "default",
         allowed:
           rule.kind === "customProviders"
-            ? "custom provider definitions; change them with quota_provider_add and quota_provider_remove"
+            ? "自定义服务商定义列表；请用 quota_provider_add 和 quota_provider_remove 修改"
             : describeRule(rule),
       },
     ]),
   );
   const notes = [
-    `quota_settings_set changes only ${AGENT_GROUPS.join(", ")}, as nested objects, e.g. ` +
-      '{ "providers": { "checking": { "minIntervalMs": 600000 } } }; null resets a key. The user changes the ' +
-      "other settings in /quota_settings.",
-    "All quota settings are in this file. The user changes display settings in /quota_settings.",
+    `quota_settings_set 只修改 ${AGENT_GROUPS.join(", ")}，以嵌套对象表示，例如 ` +
+      '{ "providers": { "checking": { "minIntervalMs": 600000 } } }；null 重置一个键。其余设置由用户在 ' +
+      "/quota_settings 中修改。",
+    "所有配额设置都在这个文件里。显示类设置由用户在 /quota_settings 中修改。",
   ];
   if (!loaded.exists && loaded.conversion) {
     notes.push(
-      `The file does not exist yet: the values marked "file" come from ${loaded.conversion.sources.join(", ")}. The first change writes the file.`,
+      `文件尚不存在：标记为 "file" 的值来自 ${loaded.conversion.sources.join(", ")}。第一次修改会写出该文件。`,
     );
   }
   return {
@@ -272,12 +272,12 @@ function touchesCustomProviders(patch: Record<string, unknown>): boolean {
 function patchIssues(patch: Record<string, unknown>): SettingsIssue[] {
   const agentGroups = AGENT_GROUPS.join(", ");
   const issues = Object.entries(patch).flatMap(([group, value], index): SettingsIssue[] => {
-    const position = `key ${index + 1} of the patch`;
+    const position = `补丁的第 ${index + 1} 个键`;
     if (group.includes(".")) {
       return [
         {
           key: "patch",
-          message: `use nested objects, not dotted keys (${position}), e.g. { "providers": { "checking": { "minIntervalMs": 600000 } } }`,
+          message: `请用嵌套对象，不要用带点的键（${position}），例如 { "providers": { "checking": { "minIntervalMs": 600000 } } }`,
         },
       ];
     }
@@ -285,7 +285,7 @@ function patchIssues(patch: Record<string, unknown>): SettingsIssue[] {
       return [
         {
           key: "patch",
-          message: `unknown setting (${position}); agents may change: ${agentGroups}`,
+          message: `未知设置（${position}）；代理可修改：${agentGroups}`,
         },
       ];
     }
@@ -293,7 +293,7 @@ function patchIssues(patch: Record<string, unknown>): SettingsIssue[] {
       return [
         {
           key: group,
-          message: `the user changes ${group} in /quota_settings; agents may change: ${agentGroups}`,
+          message: `${group} 由用户在 /quota_settings 中修改；代理可修改：${agentGroups}`,
         },
       ];
     }
@@ -303,8 +303,8 @@ function patchIssues(patch: Record<string, unknown>): SettingsIssue[] {
     issues.push({
       key: "providers.custom",
       message:
-        "change custom providers with quota_provider_add and quota_provider_remove; " +
-        "to reset other provider settings, set each one to null",
+        "自定义服务商请用 quota_provider_add 和 quota_provider_remove 修改；" +
+        "重置其他服务商设置请把每一项设为 null",
     });
   }
   return issues;
@@ -312,18 +312,16 @@ function patchIssues(patch: Record<string, unknown>): SettingsIssue[] {
 
 async function setSettings(input: unknown, host: QuotaAgentToolsHost): Promise<ToolResult> {
   const patch = isRecord(input) ? input.patch : undefined;
-  const issues = isRecord(patch)
-    ? patchIssues(patch)
-    : [{ key: "patch", message: "expected an object of settings" }];
-  if (issues.length > 0) return { ok: false, issues, message: "Nothing was saved." };
+  const issues = isRecord(patch) ? patchIssues(patch) : [{ key: "patch", message: "应为设置对象" }];
+  if (issues.length > 0) return { ok: false, issues, message: "未保存任何内容。" };
   // Agents may also write settings /quota_settings does not show, such as the Claude CLI path.
   const saved = await host.settings.edit(() => patch as SettingsPatch, { allowFileOnly: true });
-  if (!saved.ok) return { ok: false, issues: saved.issues, message: "Nothing was saved." };
+  if (!saved.ok) return { ok: false, issues: saved.issues, message: "未保存任何内容。" };
   return {
     ok: true,
     file: settingsPath(),
     diff: saved.diff,
-    message: saved.diff.length > 0 ? "Saved." : "Nothing changed.",
+    message: saved.diff.length > 0 ? "已保存。" : "没有更改。",
   };
 }
 
@@ -336,13 +334,13 @@ function fixFileFirst(problems: SettingsIssue[]): ToolResult {
   return {
     ok: false,
     issues: problems,
-    message: `Nothing was changed: fix the custom providers in ${settingsPath()} first.`,
+    message: `未做任何更改：请先修复 ${settingsPath()} 中的自定义服务商。`,
   };
 }
 
 /** The id the caller sent is not repeated; the ids in the file are listed instead. */
 function notFound(ids: readonly string[]): ToolResult {
-  return { ok: false, message: "No custom provider has that id.", ids };
+  return { ok: false, message: "没有该 id 的自定义服务商。", ids };
 }
 
 /**
@@ -354,11 +352,11 @@ function testedRows(account: AccountResult, redact: Redact): ToolResult {
   const result: ProviderFetchResult = { attempted: true, accounts: [account], debug: [] };
   const fetched = rowsFromProviderResult(
     QUOTA_PROVIDERS_AGGREGATE_ID,
-    redactJson(result, (text) => redact(text).replaceAll(REDACTED, "redacted")) as typeof result,
+    redactJson(result, (text) => redact(text).replaceAll(REDACTED, "已脱敏")) as typeof result,
   );
   const problems = fetched.debug.map((detail) => detail.value);
   if (fetched.rows.length === 0) {
-    return { ok: false, error: "The answer had no rows that could be read.", problems };
+    return { ok: false, error: "响应中没有可读取的行。", problems };
   }
   return { ok: true, rows: fetched.rows, ...(problems.length > 0 ? { problems } : {}) };
 }
@@ -374,15 +372,15 @@ async function testFetch(
   redact: Redact,
 ): Promise<ToolResult> {
   if (definition.enabled === false) {
-    return { ok: false, error: `Not tested: it is switched off. ${switchOnStep()}; then test it.` };
+    return { ok: false, error: `未测试：它处于停用状态。${switchOnStep()}；然后再测试。` };
   }
   const checked = await checkDefinition(definition, directory, requestTimeoutMs);
   if (checked.missingKey) {
     return {
       ok: false,
       error:
-        `No API key found. It is read from ${describeQuotaProviderRequest(definition)?.key}. ` +
-        "The user saves it there and restarts OpenCode; then run quota_provider_test.",
+        `未找到 API 密钥。它从 ${describeQuotaProviderRequest(definition)?.key} 读取。` +
+        "用户把它保存到那里并重启 OpenCode；然后运行 quota_provider_test。",
     };
   }
   if (checked.failure) return { ok: false, error: checked.failure };
@@ -399,7 +397,7 @@ async function visibilityNotes(
   const off = settings.providers.off;
   if (off.includes("custom")) {
     notes.push(
-      'providers.off lists "custom", so custom providers are not shown; remove it with quota_settings_set.',
+      'providers.off 列出了 "custom"，因此不显示自定义服务商；请用 quota_settings_set 移除它。',
     );
   }
   let openCodeIds: readonly string[] | undefined;
@@ -410,8 +408,8 @@ async function visibilityNotes(
   }
   if (openCodeIds && !openCodeIds.includes(definition.providerId)) {
     notes.push(
-      `OpenCode has no provider "${definition.providerId}", so this one is not shown. Set ` +
-        `providerId to the OpenCode provider it tracks; OpenCode has: ${openCodeIds.join(", ")}.`,
+      `OpenCode 没有服务商 "${definition.providerId}"，因此不会显示。请把 ` +
+        `providerId 设为它对应的 OpenCode 服务商；OpenCode 现有：${openCodeIds.join(", ")}。`,
     );
   }
   return notes;
@@ -422,12 +420,12 @@ async function addProvider(input: unknown, host: QuotaAgentToolsHost): Promise<T
   if (!isRecord(definition)) {
     return {
       ok: false,
-      issues: [{ key: "definition", message: "expected an object" }],
-      message: "Nothing was saved.",
+      issues: [{ key: "definition", message: "应为对象" }],
+      message: "未保存任何内容。",
     };
   }
   const secrets = definitionSecretIssues(definition);
-  if (secrets.length > 0) return { ok: false, issues: secrets, message: "Nothing was saved." };
+  if (secrets.length > 0) return { ok: false, issues: secrets, message: "未保存任何内容。" };
 
   // Written as the agent sent it, so the file gets no filled-in defaults; a label that only
   // repeats the id is left out. Always switched off, also when it replaces one that was on.
@@ -442,7 +440,7 @@ async function addProvider(input: unknown, host: QuotaAgentToolsHost): Promise<T
         ...issue,
         key: issue.key.replace(/^providers\.custom\[0\]/, "definition"),
       })),
-      message: "Nothing was saved. Fix the definition and add it again.",
+      message: "未保存任何内容。请修复定义后重新添加。",
     };
   }
   const added = (alone.value as QuotaProviderDefinition[])[0];
@@ -457,11 +455,11 @@ async function addProvider(input: unknown, host: QuotaAgentToolsHost): Promise<T
     return [{ path: ["providers", "custom", at], value: entry }];
   });
   if (problems.length > 0) return fixFileFirst(problems);
-  if (!saved.ok) return { ok: false, issues: saved.issues, message: "Nothing was saved." };
+  if (!saved.ok) return { ok: false, issues: saved.issues, message: "未保存任何内容。" };
 
   // What the user checks before switching it on: where the key would go, and from where.
   const request = describeQuotaProviderRequest(added);
-  const check = request ? `, after checking that ${request.url} may get ${request.key}` : "";
+  const check = request ? `，先确认 ${request.url} 可以获取 ${request.key}` : "";
   const notes = await visibilityNotes(added, host.settings.current().settings, host);
   return {
     ok: true,
@@ -471,8 +469,8 @@ async function addProvider(input: unknown, host: QuotaAgentToolsHost): Promise<T
     ...(request ? { request } : {}),
     ...(notes.length > 0 ? { notes } : {}),
     message:
-      `Saved, switched off: it is not fetched and its key is not sent yet. ${switchOnStep()}` +
-      `${check}; then test it with quota_provider_test.`,
+      `已保存，处于停用状态：暂不抓取，也不会发送其密钥。${switchOnStep()}` +
+      `${check}；然后用 quota_provider_test 测试。`,
   };
 }
 
@@ -517,13 +515,13 @@ async function removeProvider(input: unknown, host: QuotaAgentToolsHost): Promis
     return found ? [{ path: ["providers", "custom", at], value: undefined }] : undefined;
   });
   if (problems.length > 0) return fixFileFirst(problems);
-  if (!saved.ok) return { ok: false, issues: saved.issues, message: "Nothing was removed." };
+  if (!saved.ok) return { ok: false, issues: saved.issues, message: "未删除任何内容。" };
   if (!found) return notFound(ids);
   return {
     ok: true,
     removed: id,
     remaining: ids.filter((item) => item !== id),
-    message: "Removed.",
+    message: "已删除。",
   };
 }
 
@@ -549,8 +547,7 @@ function tool(
       try {
         redact = secretValuesRedactor(await credentialValues(host));
       } catch {
-        const message =
-          "Nothing was done: the saved keys to hide from the answer could not be read.";
+        const message = "未执行任何操作：无法读取需要从响应中隐藏的已存密钥。";
         return { content: JSON.stringify({ ok: false, message }, null, 2) };
       }
       let result: ToolResult;
@@ -567,7 +564,7 @@ function tool(
   };
 }
 
-const ID_INPUT = { type: "string", description: "The custom provider's id." };
+const ID_INPUT = { type: "string", description: "自定义服务商的 id。" };
 
 const DEFINITION_EXAMPLE = JSON.stringify({
   id: "my-gateway-quota",
@@ -583,23 +580,22 @@ export function quotaAgentTools(host: QuotaAgentToolsHost): QuotaAgentTool[] {
     tool(
       host,
       "quota_settings_get",
-      "Read OpenCode Quota's server settings. Returns each value with its source (file or " +
-        "default) and allowed values, the file path, and the variable each custom provider " +
-        "reads its key from.",
+      "读取 OpenCode 用量统计的服务端设置。返回每个值及其来源（文件或默认值）与可选值、" +
+        "文件路径，以及每个自定义服务商从哪个变量读取密钥。",
       {},
       () => getSettings(host),
     ),
     tool(
       host,
       "quota_settings_set",
-      "Change OpenCode Quota's providers, checking or pricing settings with a merge patch of " +
-        "nested objects; null resets a key. Returns what changed, or the problems (nothing " +
-        "saved). Custom providers: quota_provider_add and quota_provider_remove.",
+      "用嵌套对象的合并补丁修改 OpenCode 用量统计的服务商（providers）、检查（checking）或定价（pricing）设置；" +
+        "null 重置一个键。返回变更内容或问题列表（不会保存任何内容）。自定义服务商请用 " +
+        "quota_provider_add 和 quota_provider_remove。",
       {
         patch: {
           type: "object",
           description:
-            'Nested settings to change, e.g. { "providers": { "checking": { "minIntervalMs": 600000 } } }.',
+            '要修改的嵌套设置，例如 { "providers": { "checking": { "minIntervalMs": 600000 } } }。',
         },
       },
       (input) => setSettings(input, host),
@@ -607,16 +603,15 @@ export function quotaAgentTools(host: QuotaAgentToolsHost): QuotaAgentTool[] {
     tool(
       host,
       "quota_provider_add",
-      "Add a custom OpenCode Quota provider, or replace the one with its id. It is saved " +
-        "switched off; once the user switches it on (settings file or /quota_settings → " +
-        "Providers), quota_provider_test fetches it. No key in the definition: apiKeyEnv " +
-        "names the variable holding it; without it, OpenCode's key for providerId is used. " +
-        "Rules: " +
+      "添加一个自定义 OpenCode 用量统计服务商，或替换同 id 的已有项。保存时默认停用；" +
+        "用户打开它之后（设置文件或 /quota_settings → 服务商），quota_provider_test 才会抓取。" +
+        "定义中不写密钥：apiKeyEnv 指定保存密钥的变量名；省略时使用 OpenCode 为 providerId 保存的密钥。" +
+        "规则：" +
         "https://github.com/slkiser/opencode-quota/blob/main/docs/readme/providers.md#custom-providers",
       {
         definition: {
           type: "object",
-          description: `One custom provider definition, e.g. ${DEFINITION_EXAMPLE}.`,
+          description: `一个自定义服务商定义，例如 ${DEFINITION_EXAMPLE}。`,
         },
       },
       (input) => addProvider(input, host),
@@ -624,15 +619,14 @@ export function quotaAgentTools(host: QuotaAgentToolsHost): QuotaAgentTool[] {
     tool(
       host,
       "quota_provider_test",
-      "Fetch one switched-on custom OpenCode Quota provider by id now. Returns the rows or " +
-        "the error.",
+      "按 id 立即抓取一个已启用的自定义 OpenCode 用量统计服务商。返回数据行或错误。",
       { id: ID_INPUT },
       (input, redact) => testProvider(input, host, redact),
     ),
     tool(
       host,
       "quota_provider_remove",
-      "Remove one custom OpenCode Quota provider by id. Returns the ids that remain.",
+      "按 id 删除一个自定义 OpenCode 用量统计服务商。返回剩余的 id。",
       { id: ID_INPUT },
       (input) => removeProvider(input, host),
     ),

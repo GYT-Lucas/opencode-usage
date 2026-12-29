@@ -116,9 +116,9 @@ async function executeRemote(
   const auth = await resolveQuotaProviderApiKey(definition, directory);
   if (!auth.key) {
     return {
-      account: customAccount(definition, [], [fetchError("API key not configured")]),
+      account: customAccount(definition, [], [fetchError("未配置 API 密钥")]),
       check: checkDetail(definition, ["outcome=missing_credential", ...credentialParts(auth)]),
-      failure: "API key not configured",
+      failure: "未配置 API 密钥",
       missingKey: true,
     };
   }
@@ -148,7 +148,7 @@ async function executeLocal(
   try {
     rows = (await collectLocalQuotaProviderEstimate(definition)).rows;
   } catch {
-    const failure = "Failed to read OpenCode's messages";
+    const failure = "无法读取 OpenCode 的消息记录";
     return {
       account: customAccount(definition, [], [fetchError(failure)]),
       check: checkDetail(definition, ["outcome=local_read_error"]),
@@ -164,12 +164,12 @@ async function executeLocal(
 /** A definition whose check threw: its error, and a check that knows nothing more. */
 function failedDefinition(definition: QuotaProviderDefinition): DefinitionResult {
   return {
-    account: customAccount(definition, [], [fetchError("Provider execution failed")]),
+    account: customAccount(definition, [], [fetchError("服务商执行失败")]),
     check: checkDetail(definition, [
       "outcome=network_error",
       ...(definition.mode === "remote-api" ? credentialParts(undefined) : []),
     ]),
-    failure: "Provider execution failed",
+    failure: "服务商执行失败",
   };
 }
 
@@ -270,9 +270,7 @@ export const quotaProvidersProvider: QuotaProvider = {
       } catch {
         return {
           attempted: true,
-          accounts: [
-            failedAccount("Custom providers", "Failed to read exact runtime provider identities"),
-          ],
+          accounts: [failedAccount("自定义服务商", "无法读取运行时服务商 id")],
           debug: [],
         };
       }

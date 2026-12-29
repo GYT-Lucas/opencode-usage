@@ -25,7 +25,7 @@ export async function buildCliShowText(host: ProviderSourceHost): Promise<CliRep
   const { words } = host.settings().settings;
   const lines = quotaReportLines({ ...snapshot, words }, Date.now());
   if (lines.length === 0) {
-    return { exitCode: 1, stdout: "", stderr: line("No provider data available.") };
+    return { exitCode: 1, stdout: "", stderr: line("没有可用的服务商数据。") };
   }
   const anyRow = snapshot.providers.some((provider) => provider.rows.length > 0);
   return { exitCode: anyRow ? 0 : 1, stdout: line(lines.join("\n")), stderr: "" };

@@ -211,7 +211,7 @@ async function queryMiniMaxQuota(
     return {
       error:
         failure.kind === "http"
-          ? `MiniMax API error ${failure.status}: ${sanitizeMiniMaxMessage(failure.detail)}`
+          ? `MiniMax API 错误 ${failure.status}: ${sanitizeMiniMaxMessage(failure.detail)}`
           : sanitizeMiniMaxMessage(failure.detail),
       facts: failureFacts(failure),
     };
@@ -221,7 +221,7 @@ async function queryMiniMaxQuota(
     const payload = reply.json as MiniMaxApiResponse;
     if (payload.base_resp?.status_code !== 0) {
       return {
-        error: `MiniMax API error: ${sanitizeMiniMaxMessage(payload.base_resp?.status_msg ?? "unknown")}`,
+        error: `MiniMax API 错误：${sanitizeMiniMaxMessage(payload.base_resp?.status_msg ?? "未知")}`,
       };
     }
 

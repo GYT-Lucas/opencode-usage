@@ -111,6 +111,25 @@ export function presetChoice(
   )?.[0];
 }
 
+/** The name a preset choice shows; the keys above are internal, so they map to labels here. */
+const PRESET_LABELS: Record<string, string> = {
+  compact: "紧凑",
+  normal: "标准",
+  large: "宽松",
+  "only failures": "仅失败时",
+  quiet: "安静",
+  "every reply": "每次回复",
+  "theme colors": "主题颜色",
+  grey: "灰色",
+  short: "简短",
+  "spelled out": "完整拼写",
+};
+
+/** A preset choice's displayed name, for the settings value and the studio's preset choices. */
+export function presetLabel(choice: string | undefined): string {
+  return choice === undefined ? "自定义" : (PRESET_LABELS[choice] ?? choice);
+}
+
 /** ‹ or ›: the values of the previous or next choice after `current`; from "your own", the first. */
 export function presetValues(
   name: PresetName,
