@@ -1,6 +1,5 @@
-import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { copyFile, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { copyFile, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -114,72 +113,6 @@ try {
   for (const scenario of ["happy", "disabled", "no-global-provider", "failing-infrastructure"]) {
     run(process.execPath, [realOtelFixture, scenario], workdir, { env: isolatedRuntimeEnv });
   }
-
-  const openRouterSecret = "packed-openrouter-secret-canary";
-  const openRouterEnv = { ...isolatedRuntimeEnv, OPENROUTER_API_KEY: openRouterSecret };
-  run(process.execPath, [realOtelFixture, "seed-production-openrouter"], workdir, {
-    env: openRouterEnv,
-  });
-
-  const cliPath = path.join(
-    workdir,
-    "node_modules",
-    "@slkiser",
-    "opencode-quota",
-    "dist",
-    "bin",
-    "opencode-quota.js",
-  );
-  const cliOutput = run(process.execPath, [cliPath, "--help"], workdir);
-  for (const expected of ["Usage:", "opencode-quota show", "opencode-quota status"]) {
-    if (!cliOutput.includes(expected)) {
-      throw new Error(`Packed CLI help is missing: ${expected}`);
-    }
-  }
-
-  const cachedOpenRouterOutput = run(
-    process.execPath,
-    [cliPath, "show", "--json", "--provider", "openrouter"],
-    workdir,
-    { env: openRouterEnv },
-  );
-  // `show --json` prints the saved OpenRouter row (the key's budget) as export JSON version 3.
-  const cachedOpenRouter = JSON.parse(cachedOpenRouterOutput);
-  assert.equal(cachedOpenRouter.version, 3);
-  assert.equal(cachedOpenRouter.fromCache, true);
-  assert.deepEqual(Object.keys(cachedOpenRouter.providers), ["openrouter"]);
-  assert.equal(cachedOpenRouter.providers.openrouter.status, "ok");
-  assert.equal(cachedOpenRouter.providers.openrouter.entries.length, 1);
-  const [openRouterEntry] = cachedOpenRouter.providers.openrouter.entries;
-  assert.equal(openRouterEntry.id, "openrouter.key");
-  assert.equal(openRouterEntry.name, "OpenRouter Budget");
-  assert.equal(openRouterEntry.resultType, "budget");
-  assert.equal(openRouterEntry.renderType, "percent");
-  assert.equal(openRouterEntry.percentRemaining, 67);
-
-  const readTree = async (directory) => {
-    const chunks = [];
-    for (const entry of await readdir(directory, { withFileTypes: true })) {
-      const target = path.join(directory, entry.name);
-      if (entry.isDirectory()) chunks.push(...(await readTree(target)));
-      else if (entry.isFile()) chunks.push(await readFile(target, "utf8"));
-    }
-    return chunks;
-  };
-  const privateArtifacts = [
-    cachedOpenRouterOutput,
-    ...(await readTree(path.join(workdir, "runtime"))),
-  ].join("\n");
-  assert.ok(!privateArtifacts.includes(openRouterSecret));
-  assert.ok(!privateArtifacts.includes("resolvedAuthIdentity"));
-  assert.ok(!privateArtifacts.includes("rai1_"));
-
-  const alibabaTokenPlanFixture = path.join(workdir, "smoke-packed-alibaba-token-plan.mjs");
-  await copyFile(
-    new URL("./fixtures/smoke-packed-alibaba-token-plan.mjs", import.meta.url),
-    alibabaTokenPlanFixture,
-  );
-  run(process.execPath, [alibabaTokenPlanFixture], workdir, { env: isolatedRuntimeEnv });
 
   console.log(
     `Packed package smoke passed for ${artifact.filename} on Node ${process.versions.node} with packaged @opentelemetry/api and host-owned @opentelemetry/sdk-metrics ${sdkMetricsVersion} (sha256 ${artifact.sha256}).`,

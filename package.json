@@ -2,13 +2,10 @@
   "name": "@gyt-lucas/opencode-usage",
   "version": "1.0.0",
   "packageManager": "pnpm@11.29.1",
-  "description": "OpenCode 用量统计插件（中文版）：多服务商配额、逐回合成本/token/缓存/延迟记录、TUI 侧栏与状态行。由 @slkiser/opencode-quota 与 opencode-usage-insights 合并汉化而来。",
+  "description": "OpenCode 用量统计插件（中文精简版）：多服务商配额（zhipu/zai/minimax/deepseek/opencode-go/opencode）、桌面端限额面板与消息框胶囊。基于 @slkiser/opencode-quota 汉化精简的自用分支。",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
-  "bin": {
-    "opencode-usage": "./dist/bin/opencode-usage.js"
-  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",

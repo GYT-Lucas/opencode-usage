@@ -1,6 +1,6 @@
 // Writes dist/package.json so a local-directory plugin entry
 // (`"plugins": [".../dist"]`) discovers every part the published package
-// exposes through `exports`: server (`.`), TUI (`./tui`), RPC (`./rpc`) and
+// exposes through `exports`: server (`.`), RPC (`./rpc`) and
 // the Desktop GUI manifest (`./gui-experimental`). Without it OpenCode falls
 // back to file names at the directory root and never finds `plugin.toml`,
 // which lives in `gui-experimental/`, so the Desktop GUI part never loads.
@@ -17,7 +17,6 @@ const distManifest = {
   type: "module",
   exports: {
     ".": "./index.js",
-    "./tui": "./tui.js",
     "./rpc": "./rpc.js",
     "./gui-experimental": "./gui-experimental/plugin.toml",
   },

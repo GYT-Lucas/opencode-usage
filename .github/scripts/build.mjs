@@ -14,10 +14,7 @@ export const BUILD_STAGES = [
     { executable: "tsc", args: [] },
     { executable: "tsc", args: ["-p", "src/rune"] },
   ],
-  [
-    [{ script: "prepare-tui-dist.mjs" }],
-    [{ script: "copy-data.mjs" }, { script: "build-jsonc.mjs" }, { script: "build-gui.mjs" }],
-  ],
+  [[{ script: "copy-data.mjs" }, { script: "build-jsonc.mjs" }, { script: "build-gui.mjs" }]],
   [{ script: "write-dist-manifest.mjs" }],
 ];
 
