@@ -44,7 +44,7 @@ type ParsedArgs =
 const USAGE: Record<CliCommand, string> = {
   show: [
     "用法:",
-    "  npx @slkiser/opencode-quota show [--provider <服务商 ID>] [--json] [--threshold <百分比>]",
+    "  npx opencode-usage show [--provider <服务商 ID>] [--json] [--threshold <百分比>]",
     "",
     "选项:",
     "  --provider <服务商 ID>  显示单个服务商的配额",
@@ -55,7 +55,7 @@ const USAGE: Record<CliCommand, string> = {
   ].join("\n"),
   status: [
     "用法:",
-    "  npx @slkiser/opencode-quota status [--provider <服务商 ID>] [--json]",
+    "  npx opencode-usage status [--provider <服务商 ID>] [--json]",
     "",
     "打印与 /quota_status 斜杠命令相同的配额状态诊断信息,",
     "无需启动 OpenCode。",
@@ -74,7 +74,7 @@ const USAGE: Record<CliCommand, string> = {
 };
 
 const THRESHOLD_REDIRECT =
-  "status 不支持 --threshold。如需阈值退出码,请使用:opencode-quota show --json --threshold <pct>";
+  "status 不支持 --threshold。如需阈值退出码,请使用:opencode-usage show --json --threshold <pct>";
 
 function parseArgs(command: CliCommand, argv: string[]): ParsedArgs {
   let providerId: string | undefined;

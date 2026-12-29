@@ -1607,7 +1607,7 @@ export async function renderQuotaStatusReport(
     ),
     pricingSection(params, priceList, homeDir),
   ];
-  const heading = `# 配额状态(opencode-quota v${pluginVersion})`;
+  const heading = `# 配额状态(opencode-usage v${pluginVersion})`;
 
   const checkedIds = new Set(
     params.providerAvailability

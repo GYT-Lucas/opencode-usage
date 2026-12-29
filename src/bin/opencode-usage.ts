@@ -6,9 +6,9 @@ import { fileURLToPath } from "node:url";
 
 const USAGE = [
   "用法：",
-  "  npx @slkiser/opencode-quota show [--provider <provider-id>] [--json] [--threshold <pct>]",
-  "  npx @slkiser/opencode-quota status [--provider <provider-id>] [--json]",
-  "  npx @slkiser/opencode-quota --help",
+  "  npx opencode-usage show [--provider <provider-id>] [--json] [--threshold <pct>]",
+  "  npx opencode-usage status [--provider <provider-id>] [--json]",
+  "  npx opencode-usage --help",
   "",
   "命令：",
   "  show    打印配额快速总览",
