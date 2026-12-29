@@ -1,13 +1,13 @@
 {
-  "name": "@slkiser/opencode-quota",
-  "version": "6.7.1",
+  "name": "@gyt-lucas/opencode-usage",
+  "version": "1.0.0",
   "packageManager": "pnpm@11.29.1",
-  "description": "OpenCode quota & tokens usage with zero context window pollution. Supports GitHub Copilot, OpenAI (Plus/Pro), Google AGY, Z.ai coding plan and more.",
+  "description": "OpenCode 用量统计插件（中文版）：多服务商配额、逐回合成本/token/缓存/延迟记录、TUI 侧栏与状态行。由 @slkiser/opencode-quota 与 opencode-usage-insights 合并汉化而来。",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "bin": {
-    "opencode-quota": "./dist/bin/opencode-quota.js"
+    "opencode-usage": "./dist/bin/opencode-usage.js"
   },
   "exports": {
     ".": {
@@ -71,12 +71,12 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/slkiser/opencode-quota.git"
+    "url": "git+https://github.com/GYT-Lucas/opencode-usage.git"
   },
   "bugs": {
-    "url": "https://github.com/slkiser/opencode-quota/issues"
+    "url": "https://github.com/GYT-Lucas/opencode-usage/issues"
   },
-  "homepage": "https://github.com/slkiser/opencode-quota#readme",
+  "homepage": "https://github.com/GYT-Lucas/opencode-usage#readme",
   "devDependencies": {
     "@babel/core": "^7.29.21",
     "@opencode/plugin": "2.6.5",
