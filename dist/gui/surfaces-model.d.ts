@@ -119,50 +119,8 @@ export declare function pickedText(
   unchecked: string,
   withName?: boolean,
 ): string;
-/**
- * When `statusLine.strip` is on, the bottom strip shows on Home if `statusLine.home` is on.
- * In a session it shows when the status line is on and `statusLine.withSidePanel` lets it show
- * next to the Quota tab, or the tab is not on screen. The TUI's `statusLine.withSidebar` does not
- * apply here.
- */
-export declare function statusStripShows(
-  settings: SurfaceSettings,
-  where: {
-    home: boolean;
-    panelOnScreen: boolean;
-  },
-): boolean;
 /** The pill above the message box shows: the status line is on and `statusLine.composerPill` is. */
 export declare function composerPillShows(settings: SurfaceSettings): boolean;
-/** The status line's detail levels, most first: what each provider on the bottom strip shows. */
-export type StripDetail = "full" | "bar" | "reset" | "numbers";
-export declare const STRIP_DETAILS: readonly StripDetail[];
-export type StripLayout = {
-  detail: StripDetail;
-  /** The first provider shown (the strip pages when not all of them fit). */
-  start: number;
-  /** How many providers show from `start`. */
-  count: number;
-  /** Providers after the shown ones: the "+N ›" button. */
-  hiddenAfter: number;
-};
-/**
- * The bottom strip's providers for its room in pixels, as `statusLayout` lays out the TUI's
- * status line in columns: the most detail that fits every provider ("numbers" when none does),
- * or the detail the setting fixes, then the providers that fit from `start`, keeping room for
- * the "‹" and "+N ›" buttons. The first of them always shows, cut at the strip's edge. Before
- * the strip has measured anything (`room` 0), every provider shows in full.
- */
-export declare function stripLayout(input: {
-  /** Each provider's width at each detail level. */
-  widths: Record<StripDetail, readonly number[]>;
-  separator: number;
-  previous: number;
-  next: number;
-  room: number;
-  start: number;
-  detail: StripDetail | "auto";
-}): StripLayout;
 /** The composer pill's tone for a row's level. */
 export declare function levelTone(
   level: Level | undefined,

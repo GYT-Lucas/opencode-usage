@@ -102,7 +102,7 @@ export function limits(
       }),
     );
   if (snapshot) {
-    const display = displayOf(snapshot, screen.preferences.draft()?.saved() ? settings : undefined);
+    const display = displayOf(snapshot, undefined);
     const totals = sessionStrip(snapshot, display.words);
     if (totals)
       content.push(

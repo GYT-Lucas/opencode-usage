@@ -244,11 +244,9 @@ export declare const defaultSettings: () => {
     showPlan: boolean;
   };
   statusLine: {
-    autoScrollSeconds: number;
     composerPill: boolean;
     detail: "auto" | "bar" | "full" | "numbers" | "one" | "reset";
     hidden: string[];
-    home: boolean;
     position: "above" | "below";
     providerOrder: string[];
     resetCredits: "compact" | "count" | "countdown" | "detailed" | "expiry" | "off";
@@ -256,11 +254,7 @@ export declare const defaultSettings: () => {
     runsOut: boolean;
     show: boolean;
     showPlan: boolean;
-    strip: boolean;
-    width: number;
     window: Record<string, "lowest" | import("../core/types.js").QuotaWindow>;
-    withSidePanel: boolean;
-    withSidebar: boolean;
   };
   system: {
     exportFile: boolean;

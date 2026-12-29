@@ -165,53 +165,9 @@ export function pickedText(group, unchecked, withName = false) {
   const pace = row.pace ? ` (${row.pace.words})` : "";
   return `${name} ${row.value}${pace}`;
 }
-/**
- * When `statusLine.strip` is on, the bottom strip shows on Home if `statusLine.home` is on.
- * In a session it shows when the status line is on and `statusLine.withSidePanel` lets it show
- * next to the Quota tab, or the tab is not on screen. The TUI's `statusLine.withSidebar` does not
- * apply here.
- */
-export function statusStripShows(settings, where) {
-  if (!settings.statusLine.strip) return false;
-  if (where.home) return settings.statusLine.home;
-  if (!settings.statusLine.show) return false;
-  return settings.statusLine.withSidePanel || !(where.panelOnScreen && settings.sidebar.show);
-}
 /** The pill above the message box shows: the status line is on and `statusLine.composerPill` is. */
 export function composerPillShows(settings) {
   return settings.statusLine.show && settings.statusLine.composerPill;
-}
-export const STRIP_DETAILS = ["full", "bar", "reset", "numbers"];
-/**
- * The bottom strip's providers for its room in pixels, as `statusLayout` lays out the TUI's
- * status line in columns: the most detail that fits every provider ("numbers" when none does),
- * or the detail the setting fixes, then the providers that fit from `start`, keeping room for
- * the "‹" and "+N ›" buttons. The first of them always shows, cut at the strip's edge. Before
- * the strip has measured anything (`room` 0), every provider shows in full.
- */
-export function stripLayout(input) {
-  const total = input.widths.full.length;
-  const room = input.room > 0 ? input.room : Number.POSITIVE_INFINITY;
-  const sum = (detail) =>
-    input.widths[detail].reduce((all, width) => all + width, 0) +
-    Math.max(0, total - 1) * input.separator;
-  const detail =
-    input.detail !== "auto"
-      ? input.detail
-      : (STRIP_DETAILS.find((candidate) => sum(candidate) <= room) ?? "numbers");
-  if (total === 0) return { detail, start: 0, count: 0, hiddenAfter: 0 };
-  const start = Math.max(0, Math.min(input.start, total - 1));
-  let used = start > 0 ? input.previous : 0;
-  let count = 0;
-  for (let index = start; index < total; index++) {
-    const width = (input.widths[detail][index] ?? 0) + (count > 0 ? input.separator : 0);
-    const marker = index < total - 1 ? input.next : 0;
-    if (used + width + marker > room) break;
-    count++;
-    used += width;
-  }
-  count = Math.max(1, count);
-  return { detail, start, count, hiddenAfter: total - start - count };
 }
 /** The composer pill's tone for a row's level. */
 export function levelTone(level) {

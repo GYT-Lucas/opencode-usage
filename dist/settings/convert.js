@@ -348,7 +348,6 @@ function mapV5Values(values) {
     const promptBar = chosen("tuiPromptBar.enabled", false);
     const sessionPrompt = chosen("tuiCompactStatus.sessionPrompt", true);
     const show = promptBar || (compact && sessionPrompt);
-    const home = compact && chosen("tuiCompactStatus.homeBottom", true);
     const compactOnly = ["tuiCompactStatus.sessionPrompt", "tuiCompactStatus.homeBottom"];
     const counted = has("tuiCompactStatus.enabled")
       ? statusKeys
@@ -360,16 +359,10 @@ function mapV5Values(values) {
       });
     }
     const showFrom = counted.filter((key) => key !== "tuiCompactStatus.homeBottom");
-    const homeFrom = counted.filter(
-      (key) => key === "tuiCompactStatus.enabled" || key === "tuiCompactStatus.homeBottom",
-    );
     const toStatusLine = (to, value, from) => {
       for (const key of from) toServer(key, to, value);
     };
     toStatusLine("statusLine.show", show, showFrom);
-    // v5 showed its status line next to the sidebar panel.
-    if (show) toStatusLine("statusLine.withSidebar", true, showFrom);
-    toStatusLine("statusLine.home", home, homeFrom);
     if (promptBar) toStatusLine("statusLine.detail", "one", ["tuiPromptBar.enabled"]);
   }
   if (has("opencodeGoWindows")) {

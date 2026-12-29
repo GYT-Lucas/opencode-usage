@@ -134,21 +134,6 @@ export declare const SETTINGS_SCHEMA: {
     readonly values: readonly ["off", "count", "compact", "expiry", "countdown", "detailed"];
     readonly default: "compact" | "count" | "countdown" | "detailed" | "expiry" | "off";
   };
-  /** The TUI's: also while a sidebar panel shows quota; else only when none is on screen. */
-  readonly "statusLine.withSidebar": {
-    readonly kind: "boolean";
-    readonly default: boolean;
-  };
-  /** Desktop's: the bottom strip in sessions and on Home. */
-  readonly "statusLine.strip": {
-    readonly kind: "boolean";
-    readonly default: boolean;
-  };
-  /** Desktop's: also while the Quota tab shows in the side panel; else only when it does not. */
-  readonly "statusLine.withSidePanel": {
-    readonly kind: "boolean";
-    readonly default: boolean;
-  };
   /** Desktop's: the pill above the message box. */
   readonly "statusLine.composerPill": {
     readonly kind: "boolean";
@@ -182,24 +167,6 @@ export declare const SETTINGS_SCHEMA: {
     readonly kind: "choice";
     readonly values: readonly ["auto", "one", "full", "bar", "reset", "numbers"];
     readonly default: "auto" | "bar" | "full" | "numbers" | "one" | "reset";
-  };
-  readonly "statusLine.width": {
-    readonly kind: "number";
-    readonly integer: true;
-    readonly min: number;
-    readonly max: number | undefined;
-    readonly default: 0;
-  };
-  readonly "statusLine.autoScrollSeconds": {
-    readonly kind: "number";
-    readonly integer: true;
-    readonly min: number;
-    readonly max: number | undefined;
-    readonly default: 0;
-  };
-  readonly "statusLine.home": {
-    readonly kind: "boolean";
-    readonly default: boolean;
   };
   readonly "toast.show": {
     readonly kind: "boolean";

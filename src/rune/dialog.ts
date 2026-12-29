@@ -252,7 +252,7 @@ export function createDialog(
     tab,
     ask,
     version: () => editors.version(),
-    render(screen: Screen, width: number, i18n: RuneServices["I18n"], settings: () => void) {
+    render(screen: Screen, width: number, i18n: RuneServices["I18n"]) {
       const value = tab();
       const loading = dialog.state === "usage" && dialog.request.state === "loading";
       const header = ui.row({ w: "full", gap: 8, wrap: true, align: "center" }, [
@@ -286,7 +286,6 @@ export function createDialog(
             if (value !== "limits") ask(value, false);
           },
         }),
-        ui.button({ text: "设置", size: "small", variant: "ghost", onPress: settings }),
       ]);
       return ui.col({ w: "full", h: "full", gap: 12, pad: 16 }, [
         header,

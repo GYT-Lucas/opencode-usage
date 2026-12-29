@@ -9,7 +9,6 @@ import {
   pickedGroups,
   pickedText,
   type PickedGroup,
-  statusStripShows,
 } from "../gui/surfaces-model.js";
 import type { SurfaceSettings } from "../settings/display.js";
 import { columnsOf, sliceColumns, truncateColumns } from "../view/columns.js";
@@ -19,9 +18,7 @@ import type { RuneProps, RuneServices, RuneContext } from "./host-types.js";
 import { addPanel } from "./panel.js";
 import { details } from "./rows.js";
 import { targetServer, type Scope, type localEvents } from "./rpc-transport.js";
-import type { SettingsState } from "./settings-state.js";
 import type { createSideWidth } from "./side-width.js";
-import { strip } from "./strip.js";
 import { createToasts } from "./toasts.js";
 import { listenForTurns } from "./turn-events.js";
 
@@ -29,14 +26,9 @@ export type Screen = Scope & {
   key: string;
   version: string;
   settings: SurfaceSettings;
-  preferences: SettingsState;
   dialog: QuotaDialog;
-  page: number;
-  paged(next: number): void;
-  move(page: number): void;
   open(tab?: "limits" | "cost" | "tokens"): void;
   refresh(): void;
-  testToast(description: string, seconds: number): void;
   activity: "idle" | "refreshing";
 } & (
     | { state: "loading"; message: string; snapshot?: undefined }
@@ -111,14 +103,9 @@ function pillLabel(group: PickedGroup, groups: PickedGroup[], composer = false) 
 export function addSurfaces(desktop: Desktop, side: ReturnType<typeof createSideWidth>) {
   const { ctx, current, layout } = desktop;
   const open = () => current()?.open();
-  function settings() {
-    const dialog = ctx.GetService("Dialog");
-    if (dialog.IsOpen("quota")) dialog.Close();
-    layout.OpenSettings("quota");
-  }
   const i18n = ctx.GetService("I18n");
   // DialogProps carries only data. The full-width bottom slot supplies the window
-  // measurement even when the quota strip itself is hidden.
+  // measurement.
   let windowWidth: number | undefined;
   let resize = 0;
   const dialog = ctx.AddDialog({
@@ -138,7 +125,7 @@ export function addSurfaces(desktop: Desktop, side: ReturnType<typeof createSide
       return view.Memo(
         "quota-status",
         screen.version + ":" + width + ":" + resize + ":" + screen.dialog.version(),
-        () => screen.dialog.render(screen, width, i18n, settings),
+        () => screen.dialog.render(screen, width, i18n),
       );
     },
   });
@@ -192,7 +179,8 @@ export function addSurfaces(desktop: Desktop, side: ReturnType<typeof createSide
     ctx.AddSlot({
       id: "quota",
       at: "window.bottom",
-      render(view, props) {
+      // Measurement only: the dialog needs the window width this slot observes.
+      render(_view, props) {
         const width = props.width && props.width > 0 ? Math.floor(props.width) : undefined;
         if (windowWidth !== width) {
           windowWidth = width;
@@ -200,21 +188,8 @@ export function addSurfaces(desktop: Desktop, side: ReturnType<typeof createSide
           resize++;
           dialog.Refresh();
         }
-        const screen = current(props);
-        if (!screen) return null;
-        // The slot still observes panel changes when the strip itself returns null.
-        const panelOnScreen = !!screen.sessionID && side.window(screen.sessionID, width);
-        if (!statusStripShows(screen.settings, { home: !screen.sessionID, panelOnScreen }))
-          return null;
-        return view.Memo("quota-strip", screen.version + ":" + resize, () =>
-          strip(screen, view, width ?? 800),
-        );
+        return null;
       },
-    }),
-    ctx.AddCommand({
-      id: "settings",
-      title: "配额设置",
-      run: settings,
     }),
     ctx.AddCommand({ id: "usage", title: "配额用量", run: () => current()?.open("cost") }),
     ctx.AddCommand({ id: "quota", title: en["command.quota"], run: open }),
@@ -237,7 +212,6 @@ export function createWindowToasts(ctx: RuneContext) {
     scope: Scope;
     quota: GuiQuota;
     active(): boolean;
-    preview: SettingsState["preview"];
   };
   let route: Route | undefined;
   const snapshot = () => route?.quota.snapshot(route.scope.directory, route.scope.sessionID);
@@ -268,13 +242,13 @@ export function createWindowToasts(ctx: RuneContext) {
     display(value?: QuotaSnapshot & { noticeFolder?: Folder }) {
       // A pending turn can outlive its route. Never apply another folder's settings.
       const folder = value?.noticeFolder;
-      if (!folder) return surfaceSettings(value ?? snapshot(), route?.preview());
+      if (!folder) return surfaceSettings(value ?? snapshot());
       if (
         targetServer(folder.server) !== targetServer(route?.scope.server) ||
         folder.directory !== route?.scope.directory
       )
         return surfaceSettings(folder.latest);
-      return surfaceSettings(snapshot() ?? folder.latest, route?.preview());
+      return surfaceSettings(snapshot() ?? folder.latest);
     },
     terminalWidth: () => 66,
     isChildSession: () => !!sessions.Routed()?.parentId,
@@ -336,14 +310,12 @@ export function createWindowToasts(ctx: RuneContext) {
       quota: GuiQuota,
       listen: ReturnType<typeof localEvents>,
       active: () => boolean,
-      preview: SettingsState["preview"],
     ) {
       route = {
         folder: { server: targetServer(scope.server), directory: scope.directory },
         scope,
         quota,
         active,
-        preview,
       };
       const { directory } = scope;
       const stop = listenForTurns(

@@ -6,8 +6,6 @@ import { createEditors } from "./controls.js";
 import { createDialog } from "./dialog.js";
 import type { RuneSession, RuneContribution, RuneProps, RuneContext } from "./host-types.js";
 import { localClient, localEvents, targetServer, type Scope } from "./rpc-transport.js";
-import { createSettingsPageState } from "./settings-state.js";
-import { registerSettings } from "./settings.js";
 import { createSideWidth } from "./side-width.js";
 import { addSurfaces, type Screen, createWindowToasts } from "./surfaces.js";
 
@@ -52,7 +50,6 @@ export default plugin.defineWindow((ctx) => {
   }
 
   const dialogEditors = createEditors(ctx, invalidate);
-  const settingsEditors = createEditors(ctx, invalidate);
   function current(props?: RuneProps) {
     if (windowState.state !== "watching" && windowState.state !== "unavailable") return;
     const session = sessions.Routed();
@@ -121,41 +118,12 @@ export default plugin.defineWindow((ctx) => {
         onSnapshot(snapshot) {
           if (!active()) return;
           pending = undefined;
-          if (snapshot.settings) preferences.receive(snapshot.settings);
           if (sessionID && !sessions.Routed()?.parentId) toasts.notices(snapshot);
-          syncScroll(surfaceSettings(snapshot, preferences.preview()).statusLine.autoScrollSeconds);
         },
       },
     );
-    const preferences = createSettingsPageState(
-      quota,
-      () => {
-        const draft = preferences.draft();
-        if (draft?.saved())
-          syncScroll(Number(preferences.preview()?.["statusLine.autoScrollSeconds"]) || 0);
-        invalidate();
-      },
-      active,
-      sessionID,
-    );
     const quotaDialog = createDialog(quota, scope, dialogEditors, active, invalidate);
-    const stopTurns = toasts.watch(scope, quota, listen, active, preferences.preview);
-    let scroll: { timer: ReturnType<typeof setInterval>; seconds: number } | undefined;
-    let page = 0;
-    let nextPage = 0;
-    function syncScroll(seconds: number) {
-      if (seconds === (scroll?.seconds ?? 0)) return;
-      if (scroll) clearInterval(scroll.timer);
-      scroll =
-        seconds > 0
-          ? { seconds, timer: setInterval(() => move(nextPage), seconds * 1000) }
-          : undefined;
-    }
-    function move(to: number) {
-      if (!active() || page === to) return;
-      page = to;
-      invalidate();
-    }
+    const stopTurns = toasts.watch(scope, quota, listen, active);
     let activity: Screen["activity"] = "idle";
     async function refresh() {
       if (!active() || activity === "refreshing") return;
@@ -180,14 +148,8 @@ export default plugin.defineWindow((ctx) => {
       const common = {
         ...scope,
         key,
-        preferences,
         dialog: quotaDialog,
-        settings: surfaceSettings(snapshot, preferences.preview()),
-        testToast(description: string, seconds: number) {
-          if (active() && !offline) toasts.test(description, seconds);
-        },
-        page,
-        move,
+        settings: surfaceSettings(snapshot),
         refresh,
         activity,
         version: JSON.stringify([key, version, theme.Current().id]),
@@ -195,9 +157,6 @@ export default plugin.defineWindow((ctx) => {
           if (!active()) return;
           quotaDialog.ask(tab === "cost" || tab === "tokens" ? tab : "limits");
           dialog.Open("quota");
-        },
-        paged(next: number) {
-          nextPage = next;
         },
       };
       if (offline) return { ...common, state: "error", snapshot, message: en["window.offline"] };
@@ -232,8 +191,6 @@ export default plugin.defineWindow((ctx) => {
         stopTurns();
         toasts.clearActive();
         dialogEditors.detach();
-        settingsEditors.detach();
-        if (scroll) clearInterval(scroll.timer);
       },
     };
     windowState = watch;
@@ -280,7 +237,6 @@ export default plugin.defineWindow((ctx) => {
       windowState = { state: "disposed" };
       if (previous.state === "watching") previous.stop();
       dialogEditors.dispose();
-      settingsEditors.dispose();
       for (const connection of connections) connection.Disconnect();
       if (dialog.IsOpen("quota")) dialog.Close();
       for (const item of contributions) item.Withdraw();
@@ -288,5 +244,5 @@ export default plugin.defineWindow((ctx) => {
   ];
   connect();
   const desktop = { ctx, layout, current };
-  contributions.push(...addSurfaces(desktop, side), registerSettings(desktop, settingsEditors));
+  contributions.push(...addSurfaces(desktop, side));
 });

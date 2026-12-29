@@ -31,12 +31,6 @@ export const SETTINGS_SCHEMA = {
   /** Terminal session prompt only. */
   "statusLine.position": choice(["below", "above"], "below"),
   "statusLine.resetCredits": choice(resetFormats, "off"),
-  /** The TUI's: also while a sidebar panel shows quota; else only when none is on screen. */
-  "statusLine.withSidebar": bool(false),
-  /** Desktop's: the bottom strip in sessions and on Home. */
-  "statusLine.strip": bool(true),
-  /** Desktop's: also while the Quota tab shows in the side panel; else only when it does not. */
-  "statusLine.withSidePanel": bool(true),
   /** Desktop's: the pill above the message box. */
   "statusLine.composerPill": bool(true),
   "statusLine.showPlan": bool(true),
@@ -46,9 +40,6 @@ export const SETTINGS_SCHEMA = {
   "statusLine.rowOrder": { kind: "rowOrder", default: {} },
   "statusLine.window": { kind: "window", default: {} },
   "statusLine.detail": choice(["auto", "one", "full", "bar", "reset", "numbers"], "auto"),
-  "statusLine.width": { ...whole(0, 1000), default: 0 },
-  "statusLine.autoScrollSeconds": { ...whole(0, 600), default: 0 },
-  "statusLine.home": bool(false),
   "toast.show": bool(true),
   "toast.runsOut": bool(true),
   "toast.hidden": { kind: "strings", default: [] },

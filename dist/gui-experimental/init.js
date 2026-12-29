@@ -1041,14 +1041,8 @@ var en = {
   "setting.sidebar.runsOut.description": "当消耗速度早于重置耗尽时,显示在该行下方。",
   "setting.collapsed.runsOut": "耗尽时间…",
   "setting.collapsed.runsOut.description": "当消耗速度早于重置耗尽时,显示在该服务商下方。",
-  "setting.statusLine.strip": "底部状态条",
-  "setting.statusLine.strip.description": "仅桌面端。启用后在会话和主页显示状态条。",
-  "setting.statusLine.withSidePanel": "显示在侧面板旁",
-  "setting.statusLine.withSidePanel.description": "仅桌面端。配额标签页打开时保持状态条可见。",
   "setting.statusLine.composerPill": "消息框上方胶囊",
   "setting.statusLine.composerPill.description": "仅桌面端。在消息框上方显示当前模型的限额。",
-  "setting.statusLine.home": "在主页显示",
-  "setting.statusLine.home.description": "打开会话之前显示。",
   "setting.statusLine.detail": "显示内容",
   "setting.statusLine.detail.description": "每个服务商的详细程度。",
   "setting.statusLine.showPlan": "显示订阅套餐",
@@ -1056,10 +1050,6 @@ var en = {
     "显示在账户别名之后,如 Work(Plus)。限额标签页始终显示。",
   "setting.statusLine.runsOut": "耗尽时间…",
   "setting.statusLine.runsOut.description": "当消耗速度早于重置耗尽时,显示在该服务商之后。",
-  "setting.statusLine.width": "宽度",
-  "setting.statusLine.width.description": "最大列数(0 = 全宽)。",
-  "setting.statusLine.autoScrollSeconds": "自动滚动",
-  "setting.statusLine.autoScrollSeconds.description": "溢出时每隔多少秒滚动一步(0 = 关闭)。",
   "setting.toast.afterReply": "每次回复后",
   "setting.toast.afterQuestion": "向你提问后",
   "setting.toast.afterQuestion.description": "当 AI 需要你输入时。",
@@ -1354,15 +1344,6 @@ function isQuotaWindow(value) {
 // src/settings/shared.ts
 /** The names a color setting takes besides "#rrggbb": theme colors, and the row's bar color. */
 var THEME_COLOR_NAMES = ["text", "muted", "accent", "green", "yellow", "red", "blue", "bar"];
-/** The setting kinds that hold an object by id, which a patch merges entry by entry. */
-var RECORD_KINDS = ["names", "rowOrder", "window"];
-/**
- * Settings where no value is not the same as the default value: unset, the providers with their
- * own request timeout use it; set, every provider uses that one.
- */
-var UNSET_IS_NOT_DEFAULT = /* @__PURE__ */ new Set(["providers.checking.requestTimeoutMs"]);
-/** Why a custom provider is not switched on: its definition is not the one the user saw. */
-var CHANGED_SINCE_REVIEW = "与你确认过的定义不一致，请重新检查";
 /** Sets a dotted key in a nested object, making the groups on the way. */
 function setPath(target, key, value) {
   const parts = key.split(".");
@@ -1454,12 +1435,6 @@ var SETTINGS_SCHEMA = {
   /** Terminal session prompt only. */
   "statusLine.position": choice(["below", "above"], "below"),
   "statusLine.resetCredits": choice(resetFormats, "off"),
-  /** The TUI's: also while a sidebar panel shows quota; else only when none is on screen. */
-  "statusLine.withSidebar": bool(false),
-  /** Desktop's: the bottom strip in sessions and on Home. */
-  "statusLine.strip": bool(true),
-  /** Desktop's: also while the Quota tab shows in the side panel; else only when it does not. */
-  "statusLine.withSidePanel": bool(true),
   /** Desktop's: the pill above the message box. */
   "statusLine.composerPill": bool(true),
   "statusLine.showPlan": bool(true),
@@ -1481,15 +1456,6 @@ var SETTINGS_SCHEMA = {
     default: {},
   },
   "statusLine.detail": choice(["auto", "one", "full", "bar", "reset", "numbers"], "auto"),
-  "statusLine.width": {
-    ...whole(0, 1e3),
-    default: 0,
-  },
-  "statusLine.autoScrollSeconds": {
-    ...whole(0, 600),
-    default: 0,
-  },
-  "statusLine.home": bool(false),
   "toast.show": bool(true),
   "toast.runsOut": bool(true),
   "toast.hidden": {
@@ -3454,64 +3420,9 @@ function pickedText(group, unchecked, withName = false) {
   const pace = row.pace ? ` (${row.pace.words})` : "";
   return `${name} ${row.value}${pace}`;
 }
-/**
- * When `statusLine.strip` is on, the bottom strip shows on Home if `statusLine.home` is on.
- * In a session it shows when the status line is on and `statusLine.withSidePanel` lets it show
- * next to the Quota tab, or the tab is not on screen. The TUI's `statusLine.withSidebar` does not
- * apply here.
- */
-function statusStripShows(settings, where) {
-  if (!settings.statusLine.strip) return false;
-  if (where.home) return settings.statusLine.home;
-  if (!settings.statusLine.show) return false;
-  return settings.statusLine.withSidePanel || !(where.panelOnScreen && settings.sidebar.show);
-}
 /** The pill above the message box shows: the status line is on and `statusLine.composerPill` is. */
 function composerPillShows(settings) {
   return settings.statusLine.show && settings.statusLine.composerPill;
-}
-var STRIP_DETAILS = ["full", "bar", "reset", "numbers"];
-/**
- * The bottom strip's providers for its room in pixels, as `statusLayout` lays out the TUI's
- * status line in columns: the most detail that fits every provider ("numbers" when none does),
- * or the detail the setting fixes, then the providers that fit from `start`, keeping room for
- * the "‹" and "+N ›" buttons. The first of them always shows, cut at the strip's edge. Before
- * the strip has measured anything (`room` 0), every provider shows in full.
- */
-function stripLayout(input) {
-  const total = input.widths.full.length;
-  const room = input.room > 0 ? input.room : Number.POSITIVE_INFINITY;
-  const sum = (detail) =>
-    input.widths[detail].reduce((all, width) => all + width, 0) +
-    Math.max(0, total - 1) * input.separator;
-  const detail =
-    input.detail !== "auto"
-      ? input.detail
-      : (STRIP_DETAILS.find((candidate) => sum(candidate) <= room) ?? "numbers");
-  if (total === 0)
-    return {
-      detail,
-      start: 0,
-      count: 0,
-      hiddenAfter: 0,
-    };
-  const start = Math.max(0, Math.min(input.start, total - 1));
-  let used = start > 0 ? input.previous : 0;
-  let count = 0;
-  for (let index = start; index < total; index++) {
-    const width = (input.widths[detail][index] ?? 0) + (count > 0 ? input.separator : 0);
-    const marker = index < total - 1 ? input.next : 0;
-    if (used + width + marker > room) break;
-    count++;
-    used += width;
-  }
-  count = Math.max(1, count);
-  return {
-    detail,
-    start,
-    count,
-    hiddenAfter: total - start - count,
-  };
 }
 /** The composer pill's tone for a row's level. */
 function levelTone(level) {
@@ -4256,7 +4167,7 @@ function track(settings, row, room, large = false) {
     layers,
   );
 }
-var GAP$1 = 6;
+var GAP = 6;
 /** One grid for a whole panel or card. Headings and second lines never enter the measurement. */
 function grid(rows, width, large = false) {
   let label = 0;
@@ -4268,7 +4179,7 @@ function grid(rows, width, large = false) {
     value = Math.max(value, points(row.value));
     if (!large) reset = Math.max(reset, points(row.reset));
   }
-  const rest = width - value - reset - (reset ? 3 : 2) * GAP$1;
+  const rest = width - value - reset - (reset ? 3 : 2) * GAP;
   label = Math.max(0, Math.min(label, Math.floor(width * 0.4), rest - 30));
   return {
     label,
@@ -4341,7 +4252,7 @@ function quotaRow(settings, row, sizes, resetAt, decorate = (_, node) => node) {
         "reset",
         ui.text(row.reset, {
           ...body,
-          w: reset + (joined ? GAP$1 : 0),
+          w: reset + (joined ? GAP : 0),
           textAlign: settings.words.reset === "percent" ? "start" : "end",
           noWrap: true,
           color: ink(settings, "reset", row),
@@ -4355,7 +4266,7 @@ function quotaRow(settings, row, sizes, resetAt, decorate = (_, node) => node) {
     {
       w: "full",
       align: "center",
-      gap: GAP$1,
+      gap: GAP,
       py: 2,
     },
     fields,
@@ -4384,7 +4295,7 @@ function quotaRow(settings, row, sizes, resetAt, decorate = (_, node) => node) {
         line,
         ui.row(
           {
-            pl: label + GAP$1,
+            pl: label + GAP,
             w: "full",
             gap: 6,
             wrap: true,
@@ -4559,7 +4470,7 @@ function limits(screen, width, i18n, provider) {
       }),
     );
   if (snapshot) {
-    const display = displayOf(snapshot, screen.preferences.draft()?.saved() ? settings : void 0);
+    const display = displayOf(snapshot, void 0);
     const totals = sessionStrip(snapshot, display.words);
     if (totals)
       content.push(
@@ -5337,7 +5248,7 @@ function createDialog(quota, scope, editors, active, invalidate) {
     tab,
     ask,
     version: () => editors.version(),
-    render(screen, width, i18n, settings) {
+    render(screen, width, i18n) {
       const value = tab();
       const loading = dialog.state === "usage" && dialog.request.state === "loading";
       const header = ui.row(
@@ -5380,12 +5291,6 @@ function createDialog(quota, scope, editors, active, invalidate) {
               screen.refresh();
               if (value !== "limits") ask(value, false);
             },
-          }),
-          ui.button({
-            text: "设置",
-            size: "small",
-            variant: "ghost",
-            onPress: settings,
           }),
         ],
       );
@@ -5508,1938 +5413,190 @@ function localClient(server, listen, scope) {
   };
   return { rpc: () => rpc };
 }
-// src/client/settings-draft.ts
-/**
- * A settings window's draft over the server's settings.jsonc, apart from any schema module: the
- * TUI's Settings tabs and the GUI's Settings page both edit through it, and both save with the
- * quota RPC's `saveSettings`, which writes only the changed keys and keeps the file's comments.
- * The rules a draft needs (each key's default, which keys hold records) come in as a
- * `SettingsShape`, which `settingsShape` makes from the schema's rules: the TUI's from
- * `settings/schema.ts`, the GUI's from the RPC's `settingsSchema`.
- */
-function settingsShape(rules) {
-  const entries = Object.entries(rules).filter(
-    ([key, rule]) => key !== "version" && rule.fileOnly !== true,
-  );
-  return {
-    defaults: Object.fromEntries(
-      entries
-        .filter(([, rule]) => rule.default !== void 0)
-        .map(([key, rule]) => [key, copyDefault(rule.default)]),
-    ),
-    recordKeys: new Set(
-      entries.filter(([, rule]) => RECORD_KINDS.includes(rule.kind)).map(([key]) => key),
-    ),
-  };
-}
-/** The ids switched off; every other provider is checked when found. */
-var PROVIDERS_KEY = "providers.off";
-function isTicked(off, id) {
-  return !off.includes(id);
-}
-function withTick(off, id, on) {
-  return on ? off.filter((other) => other !== id) : [.../* @__PURE__ */ new Set([...off, id])];
-}
-/** Changes by dotted key as the JSON merge patch `saveSettings` takes. */
-function settingsPatch(changes) {
-  const patch = {};
-  for (const [key, value] of Object.entries(changes)) {
-    const parts = key.split(".");
-    let group = patch;
-    for (const part of parts.slice(0, -1)) {
-      group[part] ??= {};
-      group = group[part];
-    }
-    group[parts[parts.length - 1]] = value;
-  }
-  return patch;
-}
-var same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-/** One entry of `record` set to `value`, or removed when `value` is the saved one. */
-function changed(record, key, value, saved) {
-  const next = { ...record };
-  if (same(value, saved)) delete next[key];
-  else next[key] = value;
-  return next;
-}
-/** The saved server settings, and this window's changes and custom provider switches on top. */
-function createSettingsDraft(createSignal, rpc, initialShape) {
-  /** The rules' shape; a GUI page gives a new one when the server's schema changes. */
-  const [shape, setShape] = createSignal(initialShape);
-  const isRecordSetting = (key) => shape().recordKeys.has(key);
-  let token = 0;
-  const [baseline, setBaseline] = createSignal({ revision: ++token });
-  const saved = () => baseline().settings;
-  const setSaved = (settings) =>
-    setBaseline({
-      revision: ++token,
-      settings,
-    });
-  const [changes, setChanges] = createSignal({});
-  const [switches, setSwitches] = createSignal({});
-  /** Custom providers the server would not switch on: their definition changed since shown. */
-  const [changedIds, setChangedIds] = createSignal([]);
-  const defaults = () => shape().defaults;
-  /** The definition shown when each custom switch was changed, kept across live updates. */
-  const reviewedFingerprints = /* @__PURE__ */ new Map();
-  const [activity, setActivity] = createSignal({ state: "idle" });
-  function pendingEdits() {
-    const current = activity();
-    return current.state === "saving" ? current.edits : void 0;
-  }
-  /** Keys reset since the last Save: a change back to the default keeps their removal. */
-  const resets = /* @__PURE__ */ new Set();
-  const savedValue = (key) => saved()?.values[key] ?? defaults()[key];
-  /** Without `fromFile` (an older server), a value other than the default counts as set. */
-  const savedInFile = (key) => {
-    const current = saved();
-    if (current === void 0) return false;
-    if (!Array.isArray(current.fromFile)) return !same(savedValue(key), defaults()[key]);
-    return current.fromFile.includes(key);
-  };
-  /** The saved value a draft is compared with: null for an unset key whose unset isn't its default. */
-  const savedBase = (key) =>
-    UNSET_IS_NOT_DEFAULT.has(key) && !savedInFile(key) ? null : savedValue(key);
-  const savedCustom = (id) => saved()?.custom.find((entry) => entry.id === id);
-  const patchedValue = (key, patch) => {
-    if (isRecordSetting(key) && isRecord(patch)) {
-      const next = { ...savedValue(key) };
-      for (const [id, item] of Object.entries(patch))
-        if (item === null) delete next[id];
-        else next[id] = item;
-      return next;
-    }
-    return patch === null ? defaults()[key] : patch;
-  };
-  const value = (key) =>
-    Object.hasOwn(changes(), key) ? patchedValue(key, changes()[key]) : savedValue(key);
-  const draftValue = (key, next) => {
-    if (!isRecordSetting(key) || !isRecord(next)) return next === void 0 ? null : next;
-    const before = savedValue(key);
-    return Object.fromEntries(
-      [.../* @__PURE__ */ new Set([...Object.keys(before), ...Object.keys(next)])]
-        .filter((id) => !same(before[id], next[id]))
-        .map((id) => [id, next[id] ?? null]),
-    );
-  };
-  const customOn = (id) => switches()[id] ?? savedCustom(id)?.enabled ?? false;
-  const count = () => Object.keys(changes()).length + Object.keys(switches()).length;
-  const dirty = () => count() > 0 || activity().state === "saving";
-  function trackRead(read) {
-    const current = activity();
-    if (current.state === "saving")
-      setActivity({
-        ...current,
-        read,
-      });
-    else
-      setActivity(
-        read
-          ? {
-              state: "loading",
-              read,
-            }
-          : { state: "idle" },
-      );
-  }
-  async function readSaved() {
-    const read = ++token;
-    trackRead(read);
-    try {
-      const next = await rpc.settings();
-      const current = activity();
-      if (current.state !== "idle" && current.read === read) setSaved(next);
-    } finally {
-      const current = activity();
-      if (current.state !== "idle" && current.read === read) trackRead();
-    }
-  }
-  /** A successful write is authoritative even if no follow-up read reaches the draft. */
-  async function refreshCommitted(sent, enabled = {}) {
-    const { revision } = baseline();
-    await readSaved().catch(() => void 0);
-    if (baseline().revision !== revision) return;
-    const current = saved() ?? {
-      values: defaults(),
-      fromFile: [],
-      providers: [],
-      custom: [],
-    };
-    const values = { ...current.values };
-    const fromFile = new Set(current.fromFile ?? Object.keys(values).filter(savedInFile));
-    for (const [key, patch] of Object.entries(sent)) {
-      values[key] = patchedValue(key, patch);
-      if (patch === null) fromFile.delete(key);
-      else fromFile.add(key);
-    }
-    const custom = current.custom.map((entry) =>
-      Object.hasOwn(enabled, entry.id)
-        ? {
-            ...entry,
-            enabled: enabled[entry.id],
-          }
-        : entry,
-    );
-    setBaseline({
-      revision,
-      settings: {
-        ...current,
-        values,
-        fromFile: [...fromFile],
-        custom,
-      },
-    });
-  }
-  async function saveDraft(edits) {
-    const sentChanges = changes();
-    const sentSwitches = switches();
-    const customEnabled = Object.fromEntries(
-      Object.entries(sentSwitches).map(([id, enabled]) => [
-        id,
-        {
-          enabled,
-          fingerprint: reviewedFingerprints.get(id) ?? savedCustom(id)?.fingerprint ?? "",
-        },
-      ]),
-    );
-    const result = await rpc.saveSettings({
-      patch: settingsPatch(sentChanges),
-      ...(Object.keys(customEnabled).length > 0 ? { customEnabled } : {}),
-    });
-    const changedSince = result.issues
-      .filter((issue) => issue.message === CHANGED_SINCE_REVIEW)
-      .map((issue) => issue.key.slice(17));
-    if (changedSince.length > 0) {
-      await readSaved();
-      setChangedIds(changedSince);
-      for (const id of changedSince) reviewedFingerprints.delete(id);
-      setSwitches((current) =>
-        Object.fromEntries(Object.entries(current).filter(([id]) => !changedSince.includes(id))),
-      );
-    }
-    if (!result.ok)
-      throw new Error(result.issues.map((issue) => `${issue.key}: ${issue.message}`).join("; "));
-    await refreshCommitted(sentChanges, sentSwitches);
-    const remaining = {};
-    for (const [key, patch] of edits.values)
-      if (isRecordSetting(key) && isRecord(patch) && edits.resets.has(key)) {
-        const draft = draftValue(key, patch);
-        if (Object.keys(draft).length > 0) remaining[key] = draft;
-      } else if (isRecordSetting(key) && isRecord(patch)) {
-        const before = savedValue(key);
-        const entries = Object.entries(patch).filter(
-          ([id, item]) => !same(item === null ? void 0 : item, before[id]),
-        );
-        if (entries.length > 0) remaining[key] = Object.fromEntries(entries);
-      } else if (patch === null ? savedInFile(key) : !same(patch, savedBase(key)))
-        remaining[key] = patch;
-    setChanges(remaining);
-    resets.clear();
-    for (const key of edits.resets) resets.add(key);
-    setSwitches(
-      Object.fromEntries(
-        [...edits.switches].filter(([id, on]) => on !== (savedCustom(id)?.enabled ?? false)),
-      ),
-    );
-  }
-  /**
-   * Puts one setting back to its default: Save removes it from settings.jsonc, so it follows the
-   * default from then on, also a later one. A key the file does not set needs no change.
-   */
-  function reset(key) {
-    resets.add(key);
-    const edits = pendingEdits();
-    edits?.resets.add(key);
-    edits?.values.set(key, null);
-    setChanges((current) => {
-      const result = { ...current };
-      if (savedInFile(key)) result[key] = null;
-      else delete result[key];
-      return result;
-    });
-  }
-  return {
-    /** Undefined until the first server answer. */
-    saved,
-    /**
-     * Settings a snapshot carries; the same ones as the saved settings change nothing, and a read
-     * that waits (Save's too) still counts.
-     */
-    receive(next) {
-      if (same(next, saved())) return;
-      trackRead();
-      setSaved(next);
-    },
-    /** The rules' new shape (defaults, record keys); the draft's changes stay. */
-    reshape(next) {
-      setShape(next);
-    },
-    value,
-    /**
-     * Whether settings.jsonc leaves a key whose unset isn't its default (the request timeout)
-     * unset, with this window's draft on top.
-     */
-    unset(key) {
-      if (!UNSET_IS_NOT_DEFAULT.has(key)) return false;
-      return Object.hasOwn(changes(), key) ? changes()[key] === null : !savedInFile(key);
-    },
-    set(key, next) {
-      if (resets.has(key) && same(next, defaults()[key]) && !UNSET_IS_NOT_DEFAULT.has(key)) {
-        reset(key);
-        return;
-      }
-      const pending = pendingEdits();
-      if (pending) {
-        if (isRecordSetting(key) && isRecord(next) && pending.resets.has(key))
-          pending.values.set(key, next);
-        else if (isRecordSetting(key) && isRecord(next)) {
-          const before = value(key);
-          const edits = Object.fromEntries(
-            [.../* @__PURE__ */ new Set([...Object.keys(before), ...Object.keys(next)])]
-              .filter((id) => !same(before[id], next[id]))
-              .map((id) => [id, next[id] ?? null]),
-          );
-          pending.values.set(key, {
-            ...pending.values.get(key),
-            ...edits,
-          });
-        } else pending.values.set(key, next === void 0 ? null : next);
-      }
-      const patch = draftValue(key, next);
-      const unchanged =
-        same(UNSET_IS_NOT_DEFAULT.has(key) ? (next ?? null) : next, savedBase(key)) ||
-        (isRecordSetting(key) && isRecord(patch) && Object.keys(patch).length === 0);
-      setChanges((current) => {
-        const result = { ...current };
-        if (unchanged) delete result[key];
-        else result[key] = patch;
-        return result;
-      });
-    },
-    reset,
-    customOn,
-    switchCustom(id, on) {
-      reviewedFingerprints.set(id, savedCustom(id)?.fingerprint ?? "");
-      pendingEdits()?.switches.set(id, on);
-      setChangedIds((current) => current.filter((other) => other !== id));
-      setSwitches((current) => changed(current, id, on, savedCustom(id)?.enabled));
-    },
-    changedSinceReview: (id) => changedIds().includes(id),
-    /**
-     * Every custom provider switch back to its saved state: the flips not saved yet are dropped,
-     * also one made while Save waits. settings.jsonc is not touched.
-     */
-    discardSwitches() {
-      for (const id of Object.keys(switches())) reviewedFingerprints.delete(id);
-      pendingEdits()?.switches.clear();
-      setSwitches({});
-    },
-    dirty,
-    /** How many settings and custom provider switches the draft changes. */
-    count,
-    changedKeys: () => Object.keys(changes()),
-    async load() {
-      await readSaved();
-    },
-    /**
-     * Saves one setting straight away, apart from the window's draft (the Plugin tab's
-     * switches), then reads the saved settings again. The error says why the server refused it.
-     */
-    async saveNow(key, next) {
-      const result = await rpc.saveSettings({ patch: settingsPatch({ [key]: next }) });
-      if (!result.ok)
-        throw new Error(result.issues.map((issue) => `${issue.key}: ${issue.message}`).join("; "));
-      await refreshCommitted({ [key]: next });
-    },
-    /**
-     * Sends the changes and switches in one save; nothing is saved when the server refuses any
-     * of them, and the error says why. A switch-on carries the fingerprint of the definition
-     * shown: one that changed since is reloaded and marked, not switched on. A change made while
-     * it saves (one back to the old value too) stays unsaved.
-     */
-    save() {
-      const current = activity();
-      if (current.state === "saving") return current.done;
-      if (!dirty()) return Promise.resolve();
-      const edits = {
-        values: /* @__PURE__ */ new Map(),
-        switches: /* @__PURE__ */ new Map(),
-        resets: /* @__PURE__ */ new Set(),
-      };
-      const done = saveDraft(edits).finally(() => {
-        const latest = activity();
-        if (latest.state !== "saving") return;
-        setActivity(
-          latest.read
-            ? {
-                state: "loading",
-                read: latest.read,
-              }
-            : { state: "idle" },
-        );
-      });
-      setActivity({
-        state: "saving",
-        edits,
-        done,
-      });
-      return done;
-    },
-    discard() {
-      reviewedFingerprints.clear();
-      resets.clear();
-      const edits = pendingEdits();
-      edits?.resets.clear();
-      edits?.values.clear();
-      edits?.switches.clear();
-      setChanges({});
-      setSwitches({});
-      setChangedIds([]);
-    },
-  };
-}
-// src/view/settings-edit.ts
-/**
- * Small edits of the display settings that the TUI's Settings tabs and the GUI's Settings page
- * share: a value put at a path, a step through a list, a row's own name. Pure.
- */
-/** Puts `value` at `keys` in `target` itself; undefined removes the key. */
-function putAt(target, keys, value) {
-  let parent = target;
-  for (const key of keys.slice(0, -1)) {
-    if (!isRecord(parent[key])) parent[key] = {};
-    parent = parent[key];
-  }
-  const last = keys[keys.length - 1];
-  if (value === void 0) delete parent[last];
-  else parent[last] = value;
-}
-/**
- * A copy of the settings with `value` at `keys` (a key may hold a dot, like a row id);
- * undefined removes the key, which puts a color back to the theme's or a row name back.
- */
-function setIn(settings, keys, value) {
-  const next = JSON.parse(JSON.stringify(settings));
-  putAt(next, keys, value);
-  return next;
-}
-/** The value `delta` steps from `current` in `values`, wrapping; an unknown one counts as the first. */
-function stepIn(values, current, delta) {
-  return values[(Math.max(0, values.indexOf(current)) + delta + values.length) % values.length];
-}
-/**
- * Your name for a row; nothing typed puts its own name back. A name equal to its own label
- * stays, so it shows where `words.rowNames` "short" would show the window's short name.
- */
-function renameRow(settings, surface, rowId, text) {
-  const label = text.trim();
-  return setIn(settings, [surface, "names", rowId], label || void 0);
-}
-// src/view/presets.ts
-/** Every color role, in the order the Colors lines list them. */
-var COLOR_ROLES = [
-  "good",
-  "warning",
-  "low",
-  "empty",
-  "title",
-  "provider",
-  "account",
-  "label",
-  "percent",
-  "reset",
-  "value",
-  "error",
-  "statusName",
-  "separator",
-  "arrows",
-];
-function layoutChoice(barWidth, indent, labelWidth, providerGap) {
-  return {
-    "layout.barWidth": barWidth,
-    "layout.indent": indent,
-    "layout.labelWidth": labelWidth,
-    "layout.providerGap": providerGap,
-  };
-}
-function toastChoice(afterReply, afterQuestion, afterCompaction, resetNotice) {
-  return {
-    "toast.afterReply": afterReply,
-    "toast.afterQuestion": afterQuestion,
-    "toast.afterCompaction": afterCompaction,
-    "toast.whenAllFail": true,
-    "toast.resetNotice": resetNotice,
-  };
-}
-/** Every color line: `changes`' colors, the theme's for the rest. */
-function colorChoice(changes) {
-  return Object.fromEntries(COLOR_ROLES.map((role) => [`colors.${role}`, changes[role]]));
-}
-/** Each preset's choices by name, with the values each sets by path. */
-var PRESET_CHOICES = {
-  layout: {
-    compact: layoutChoice(6, 1, 6, 0),
-    normal: layoutChoice("fill", 1, 8, 1),
-    large: layoutChoice("fill", 2, 8, 2),
-  },
-  toast: {
-    "only failures": toastChoice("off", false, false, "off"),
-    quiet: toastChoice("off", false, true, "off"),
-    normal: toastChoice("low", false, true, "off"),
-    "every reply": toastChoice("always", true, true, "all"),
-  },
-  colors: {
-    "theme colors": colorChoice({}),
-    grey: colorChoice({
-      good: "muted",
-      warning: "muted",
-      provider: "muted",
-      label: "muted",
-      arrows: "muted",
-    }),
-  },
-  words: {
-    normal: {
-      "words.percent": "left",
-      "words.reset": "smart",
-      "words.rowNames": "short",
-    },
-    short: {
-      "words.percent": "bare",
-      "words.reset": "compact",
-      "words.rowNames": "short",
-    },
-    "spelled out": {
-      "words.percent": "remaining",
-      "words.reset": "exact",
-      "words.rowNames": "full",
-    },
-  },
-};
-/** The preset choice whose values all match the lines' values; undefined is "your own". */
-function presetChoice(name, value) {
-  return Object.entries(PRESET_CHOICES[name]).find(([, values]) =>
-    Object.entries(values).every(([path, wanted]) => value(path) === wanted),
-  )?.[0];
-}
-// src/gui/settings-model.ts
-/** The provider settings the Providers section nests under each provider's switch. */
-var PROVIDER_KEYS = {
-  cursor: [
-    "providers.cursor.plan",
-    "providers.cursor.includedApiUsd",
-    "providers.cursor.billingCycleStartDay",
-  ],
-  opencode: ["providers.opencode.monthlyLimitUsd"],
-  openai: ["providers.openai.codexCliSource", "providers.openai.resetCredits"],
-};
-var colorKeys = (roles) => roles.map((role) => `colors.${role}`);
-/** Every section, in page order. */
-var SECTIONS = [
-  {
-    id: "places",
-    keys: ["sidebar.show", "collapsed.show", "statusLine.show", "toast.show"],
-  },
-  {
-    id: "sidebar",
-    keys: ["sidebar.sessionTokens", "sidebar.showPlan", "sidebar.runsOut"],
-    editor: "sidebar",
-  },
-  {
-    id: "collapsed",
-    keys: ["collapsed.runsOut"],
-    editor: "collapsed",
-  },
-  {
-    id: "statusLine",
-    keys: [
-      "statusLine.strip",
-      "statusLine.withSidePanel",
-      "statusLine.composerPill",
-      "statusLine.home",
-      "statusLine.detail",
-      "statusLine.showPlan",
-      "statusLine.runsOut",
-      "statusLine.width",
-      "statusLine.autoScrollSeconds",
-    ],
-    editor: "statusLine",
-  },
-  {
-    id: "toast",
-    preset: "toast",
-    keys: [
-      "toast.afterReply",
-      "toast.afterQuestion",
-      "toast.afterCompaction",
-      "toast.whenAllFail",
-      "toast.resetNotice",
-      "toast.layout",
-      "toast.seconds",
-      "toast.sessionTokens",
-      "toast.runsOut",
-    ],
-    editor: "toast",
-  },
-  {
-    id: "colors",
-    preset: "colors",
-    keys: [
-      ...colorKeys(["good", "warning", "low", "empty"]),
-      "colors.levelBy",
-      "colors.warningBelow",
-      "colors.lowBelow",
-      ...colorKeys(["title", "provider", "account", "label", "percent", "reset", "value"]),
-      ...colorKeys(["error", "statusName", "separator", "arrows"]),
-    ],
-  },
-  {
-    id: "layout",
-    preset: "layout",
-    keys: [
-      "layout.bar",
-      "layout.barWidth",
-      "layout.evenUse",
-      "layout.indent",
-      "layout.labelWidth",
-      "layout.providerGap",
-      "layout.separator",
-    ],
-  },
-  {
-    id: "words",
-    preset: "words",
-    keys: [
-      "words.percent",
-      "words.reset",
-      "words.resetDecimals",
-      "words.rowNames",
-      "words.detail",
-      "words.onlyCurrentModel",
-      "words.customProviderPrefix",
-      "words.sessionTokens",
-    ],
-  },
-  {
-    id: "providers",
-    keys: [PROVIDERS_KEY, ...Object.values(PROVIDER_KEYS).flat()],
-  },
-  {
-    id: "checking",
-    keys: [
-      "providers.checking.minIntervalMs",
-      "providers.checking.requestTimeoutMs",
-      "providers.checking.waitForQuotaReset",
-      "providers.pricing.source",
-      "providers.pricing.autoRefreshDays",
-      "providers.pricing.refreshConnectedProviders",
-    ],
-  },
-  {
-    id: "plugin",
-    keys: ["system.oldCommands", "system.exportFile", "system.telemetry"],
-    instant: true,
-  },
-  {
-    id: "file",
-    keys: [],
-  },
-  {
-    id: "opencode",
-    keys: [],
-  },
-];
-/** Rune uses the strip width and bar cap but lays out its own name column. */
-var TUI_ONLY = /* @__PURE__ */ new Set(["layout.indent", "layout.labelWidth"]);
-/** The colors of the bar levels themselves, which can't follow the bar color. */
-var LEVEL_COLORS = /* @__PURE__ */ new Set(["colors.good", "colors.warning", "colors.low"]);
-var MINUTE_MS = 6e4;
-/**
- * Numbers picked from a few values instead of typed: milliseconds read badly. A value the file
- * sets outside the list is offered too.
- */
-var SUGGESTED = {
-  "providers.checking.minIntervalMs": [1, 2, 5, 10, 15, 30].map((count) => count * MINUTE_MS),
-  "providers.checking.requestTimeoutMs": [null, 5e3, 8e3, 12e3, 2e4, 3e4],
-};
-function optionWords(key, value) {
-  return { key: `option.${key}.${String(value)}` };
-}
-function suggestedWords(key, value) {
-  if (value === null) return { key: `option.${key}.unset` };
-  if (key === "providers.checking.minIntervalMs")
+// src/rune/side-width.ts
+var MIN_SIDE = 320;
+var RAIL = 52;
+var DEFAULT_NAVIGATION = 240;
+function widthStep(held, widths, shows, measured, event = "measure") {
+  if (shows === "compact")
     return {
-      key: "option.minutes",
-      params: { count: value / MINUTE_MS },
+      held: held.state === "expanding" ? held : { state: "compact" },
+      widths,
     };
-  return {
-    key: "option.seconds",
-    params: { count: value / 1e3 },
-  };
-}
-/** The control `key` gets from its rule, with `current` among a suggested list's choices. */
-function controlFor(key, rule, current) {
-  switch (rule.kind) {
-    case "boolean":
-      return { kind: "switch" };
-    case "choice":
-      return {
-        kind: "select",
-        options: rule.values.map((value) => ({
-          value,
-          words: optionWords(key, value),
-        })),
-      };
-    case "number": {
-      const suggested = Object.hasOwn(SUGGESTED, key) ? SUGGESTED[key] : void 0;
-      if (suggested)
-        return {
-          kind: "select",
-          options: (typeof current === "number" && !suggested.includes(current)
-            ? [...suggested, current]
-            : suggested
-          ).map((value) => ({
-            value,
-            words: suggestedWords(key, value),
-          })),
-        };
-      return {
-        kind: "number",
-        integer: rule.integer,
-        ...(rule.min !== void 0 ? { min: rule.min } : {}),
-        ...(rule.above !== void 0 ? { above: rule.above } : {}),
-        ...(rule.max !== void 0 ? { max: rule.max } : {}),
-        nullable: rule.nullable === true,
-        ...(rule.word !== void 0 ? { word: rule.word } : {}),
-      };
-    }
-    case "color":
-      return {
-        kind: "color",
-        options: [
-          {
-            value: void 0,
-            words: { key: "option.color.theme" },
-          },
-          ...THEME_COLOR_NAMES.filter((name) => name !== "bar" || !LEVEL_COLORS.has(key)).map(
-            (name) => ({
-              value: name,
-              words: { key: `option.color.${name}` },
-            }),
-          ),
-        ],
-      };
-    case "separator":
-      return {
-        kind: "text",
-        maxLength: rule.maxLength,
-      };
-    default:
-      return { kind: "none" };
-  }
-}
-/** The value a typed number stands for: null for nothing typed when allowed, else undefined. */
-function typedNumber(control, text) {
-  const trimmed = text.trim().replace(/^\$/u, "");
-  if (!trimmed) return control.nullable ? null : void 0;
-  const value = Number(trimmed);
-  return Number.isFinite(value) &&
-    (!control.integer || Number.isInteger(value)) &&
-    (control.min === void 0 || value >= control.min) &&
-    (control.above === void 0 || value > control.above) &&
-    (control.max === void 0 || value <= control.max)
-    ? value
-    : void 0;
-}
-/** A number control's range in words, from the rule: "1–120", "above 0", "at least 1". */
-function rangeWords(control) {
-  if (control.min !== void 0 && control.max !== void 0)
+  const width = Math.round(measured);
+  if (!Number.isFinite(width) || width <= RAIL)
     return {
-      key: "settings.range.between",
-      params: {
-        min: control.min,
-        max: control.max,
+      held,
+      widths,
+    };
+  const next = {
+    state: shows,
+    width,
+  };
+  if (held.state === "resizing" && held.tab === shows)
+    return {
+      held: width === held.from && event !== "settled" ? held : next,
+      widths,
+    };
+  if (held.state === "compact" && shows === "quota")
+    return {
+      held: next,
+      widths: {
+        ...widths,
+        quota: width,
       },
     };
-  if (control.above !== void 0)
+  if (held.state === shows) {
+    const delta = Math.abs(held.width - width);
+    if (!delta || event === "viewport" || delta === DEFAULT_NAVIGATION)
+      return {
+        held: next,
+        widths,
+      };
     return {
-      key: "settings.range.above",
-      params: { min: control.above },
+      held: next,
+      widths: {
+        ...widths,
+        [shows]: width,
+      },
     };
-  if (control.min !== void 0)
-    return {
-      key: "settings.range.atLeast",
-      params: { min: control.min },
-    };
-}
-/**
- * A section's rows: its keys the rules have, so a key an older server lacks is left out. The
- * Providers section lists only its nested provider settings here.
- */
-function sectionRows(section, rules) {
-  return section.keys
-    .filter((key) => Object.hasOwn(rules, key) && key !== "providers.off")
-    .map((key) => ({
-      key,
-      rule: rules[key],
-    }));
-}
-/** The settings each surface's tree edits, from the rules: hidden, order, names, window. */
-function editorKeys(surface, rules) {
-  const tree = /* @__PURE__ */ new Set(["strings", "rowOrder", "names", "window"]);
-  return Object.entries(rules)
-    .filter(([key, rule]) => key.startsWith(`${surface}.`) && tree.has(rule.kind))
-    .map(([key]) => key);
-}
-/**
- * The settings a section's Reset puts back to their defaults: its rows, and its tree's settings
- * but the row names, as the TUI's Reset does.
- */
-function resetKeys(section, rules) {
-  const own = section.keys.filter((key) => Object.hasOwn(rules, key));
-  const tree = section.editor
-    ? editorKeys(section.editor, rules).filter((key) => !key.endsWith(".names"))
-    : [];
-  return [...own, ...tree];
-}
-/** The settings only settings.jsonc sets, from the rules: the file-only ones and `version`. */
-function fileOnlyKeys(rules) {
-  return Object.entries(rules)
-    .filter(([key, rule]) => rule.fileOnly === true || key === "version")
-    .map(([key]) => key);
-}
-function presetNames(name) {
-  return Object.keys(PRESET_CHOICES[name]);
-}
-/**
- * The surface settings `after` changes from `before`, among `keys`, as [key, new value]: what a
- * tree edit (show or hide, order, name, window) sets in the draft.
- */
-function changedSettings(before, after, keys) {
-  const at = (settings, key) => {
-    let value = settings;
-    for (const part of key.split("."))
-      value = typeof value === "object" && value !== null ? value[part] : void 0;
-    return value;
-  };
-  return keys
-    .filter((key) => JSON.stringify(at(before, key)) !== JSON.stringify(at(after, key)))
-    .map((key) => [key, at(after, key)]);
-}
-/** Search the same translated words and rule choices the page displays. IDs follow data-action. */
-function desktopSettingsIndex(rules, saved, t) {
-  const items = [];
-  for (const group of SECTIONS) {
-    const section = `section.${group.id}`;
-    const alias = `${section}.tui`;
-    const add = (item) => {
-      items.push({
-        ...item,
-        group,
-        section: t(section),
-        keywords: [...(item.keywords ?? []), ...(Object.hasOwn(en, alias) ? [t(alias)] : [])],
-      });
-    };
-    const setting = (key, rule, provider) => {
-      const control = controlFor(key, rule);
-      const keywords = [];
-      if (control.kind === "select" || control.kind === "color")
-        for (const { value, words } of control.options)
-          keywords.push(Object.hasOwn(en, words.key) ? t(words.key, words.params) : String(value));
-      if (control.kind === "color") keywords.push(t("settings.custom"));
-      if (control.kind === "number" && control.word)
-        keywords.push(control.word, t("settings.fixed"));
-      if (TUI_ONLY.has(key)) keywords.push(t("settings.tuiOnly"));
-      if (provider) keywords.push(provider.label, provider.id);
-      const name = `setting.${key}`;
-      const description = `${name}.description`;
-      add({
-        id: key,
-        key,
-        title: Object.hasOwn(en, name) ? t(name) : key,
-        description: Object.hasOwn(en, description) ? t(description) : void 0,
-        keywords,
-        parent: provider && `provider.${provider.id}`,
-      });
-    };
-    if (group.id === "providers") {
-      for (const provider of saved.providers) {
-        add({
-          id: `provider.${provider.id}`,
-          key: PROVIDERS_KEY,
-          title: provider.label,
-          keywords: [provider.id],
-        });
-        for (const key of PROVIDER_KEYS[provider.id] ?? [])
-          if (rules[key]) setting(key, rules[key], provider);
-      }
-      for (const entry of saved.custom)
-        add({
-          id: `custom.${entry.id}`,
-          key: "providers.custom",
-          title: entry.label,
-          keywords: [entry.id],
-        });
-    } else if (group.id === "file") for (const key of fileOnlyKeys(rules)) setting(key, rules[key]);
-    else if (group.id === "opencode")
-      for (const key of ["opencode.panel", "opencode.theme"])
-        add({
-          id: key,
-          key,
-          title: t(key),
-          description: t(`${key}.description`),
-        });
-    else {
-      if (group.preset) {
-        const id = `preset.${group.preset}`;
-        add({
-          id,
-          title: t(id),
-          description: t("preset.description"),
-          keywords: presetNames(group.preset).map((name) => t(`${id}.${name}`)),
-        });
-      }
-      for (const row of sectionRows(group, rules)) setting(row.key, row.rule);
-      if (group.editor) {
-        const names = group.editor === "sidebar" || group.editor === "toast";
-        add({
-          id: `editor.${group.editor}`,
-          title: t(names ? "editor.summaryNames" : "editor.summaryWindow"),
-          keywords: editorKeys(group.editor, rules),
-        });
-      }
-    }
   }
-  return items;
+  if (held.state === "unseen")
+    widths = {
+      ...widths,
+      other: width,
+    };
+  if (shows === "other" && !widths.other)
+    return {
+      held: next,
+      widths: {
+        ...widths,
+        other: width,
+      },
+    };
+  const target = widths[shows];
+  if (target ? width === target : width <= MIN_SIDE)
+    return {
+      held: next,
+      widths,
+    };
+  return {
+    held: {
+      state: "resizing",
+      tab: shows,
+      from: width,
+    },
+    widths,
+    resize: target,
+  };
 }
-// src/rune/studio-model.ts
-var PREVIEWS = ["Live", "Warning", "Low", "Error"];
-/** Include saved slots that are missing from the snapshot. Hidden slots also stay fixed on moves. */
-function completeOrder(saved, live) {
-  return [...saved, ...new Set(live.filter((id) => !saved.includes(id)))];
-}
-function providerSlots(settings, surface, snapshot) {
-  return completeOrder(
-    settings[surface].providerOrder,
-    snapshot?.providers.map((p) => p.providerId) ?? [],
-  );
-}
-/** Production folds consecutive dividers and drops trailing ones. Associate the last divider in
- * each break with the visible provider following it, even across hidden or offline providers. */
-function breaksBefore(slots, visible) {
-  const breaks = /* @__PURE__ */ new Map();
+function createSideWidth(plugin, layout) {
+  const sessions = /* @__PURE__ */ new Map();
+  let widths = {
+    quota: 0,
+    other: 0,
+  };
   let pending;
-  slots.forEach((id, index) => {
-    if (id === "---") pending = index;
-    else if (visible.has(id) && pending !== void 0) {
-      breaks.set(id, pending);
-      pending = void 0;
-    }
-  });
-  return breaks;
-}
-/** Account groups can repeat a row or omit earlier windows. Moves use the saved
- * provider-wide order, followed by any unlisted rows in snapshot order. */
-function rowSlots(settings, surface, placement, owner) {
-  const live = placement.rows.get(owner) ?? [];
-  const all =
-    placement.snapshot?.providers.find((p) => p.providerId === owner)?.rows.map((row) => row.id) ??
-    live;
-  const slots = completeOrder(settings[surface].rowOrder[owner] ?? [], all);
-  return {
-    live,
-    slots,
-    visible: slots.filter((key) => live.includes(key)),
-  };
-}
-function placeItem(settings, surface, placement, source, destination) {
-  if (source.kind === "row") {
-    const { owner, id } = source;
-    const { live, slots, visible } = rowSlots(settings, surface, placement, owner);
-    const from = visible.indexOf(id);
-    const to =
-      typeof destination === "number"
-        ? from + destination
-        : destination.kind === "row" && destination.owner === owner
-          ? visible.indexOf(destination.id)
-          : -1;
-    if (from < 0 || to < 0 || to >= visible.length || from === to) return settings;
-    visible.splice(from, 1);
-    visible.splice(to, 0, id);
-    let index = 0;
-    const next = slots.map((key) => (live.includes(key) ? visible[index++] : key));
-    return setIn(settings, [surface, "rowOrder", owner], next);
+  function cancel() {
+    if (!pending) return;
+    clearTimeout(pending.timer);
+    pending.session.held = { state: "hidden" };
+    pending = void 0;
   }
-  const slots = providerSlots(settings, surface, placement.snapshot);
-  const visible = new Set(placement.providers);
-  const breaks = breaksBefore(slots, visible);
-  const slotOf = (item) =>
-    item.kind === "divider" ? item.slot : slots.indexOf(item.kind === "row" ? item.owner : item.id);
-  const indices = slots.flatMap((id, index) => (visible.has(id) ? [index] : []));
-  const path = [surface, "providerOrder"];
-  if (source.kind === "insert" || source.kind === "divider") {
-    if (surface !== "sidebar") return settings;
-    const from = source.kind === "divider" ? source.slot : -1;
-    if (from >= 0 && slots[from] !== "---") return settings;
-    const free = slots.flatMap((id, index) => (visible.has(id) && !breaks.has(id) ? [index] : []));
-    const current = indices.find((index) => index > from) ?? from;
-    const to =
-      typeof destination !== "number"
-        ? slotOf(destination)
-        : destination < 0
-          ? free.filter((i) => i < current).at(-1)
-          : free.find((i) => i > (from < 0 ? -1 : current));
-    if (to === void 0 || !free.includes(to)) return settings;
-    if (from >= 0) slots.splice(from, 1);
-    slots.splice(from >= 0 && from < to ? to - 1 : to, 0, "---");
-    return setIn(settings, path, slots);
-  }
-  const from = indices.indexOf(slotOf(source));
-  const to =
-    typeof destination === "number"
-      ? from + destination
-      : destination.kind === "divider"
-        ? indices.findIndex((index) => index > destination.slot)
-        : indices.indexOf(slotOf(destination));
-  if (from < 0 || to < 0 || to >= indices.length || from === to) return settings;
-  const moving = indices.map((i) => slots[i]);
-  moving.splice(from, 1);
-  moving.splice(to, 0, source.id);
-  indices.forEach((slot, i) => {
-    slots[slot] = moving[i];
-  });
-  return setIn(settings, path, slots);
-}
-function hideItem(surface, item) {
-  return (settings) => {
-    if (item.kind === "divider") {
-      const order = settings.sidebar.providerOrder;
-      if (surface !== "sidebar" || order[item.slot] !== "---") return settings;
-      return setIn(
-        settings,
-        ["sidebar", "providerOrder"],
-        order.filter((_, i) => i !== item.slot),
-      );
-    }
-    const hidden = settings[surface].hidden;
-    return hidden.includes(item.id)
-      ? settings
-      : setIn(settings, [surface, "hidden"], [...hidden, item.id]);
-  };
-}
-function inspector(part, surface) {
-  switch (part) {
-    case "title":
-      return ["words.percent", "colors.title"];
-    case "bar":
-    case "empty":
-      return [
-        "layout.bar",
-        "layout.barWidth",
-        "layout.evenUse",
-        "colors.levelBy",
-        "colors.warningBelow",
-        "colors.lowBelow",
-        "colors.good",
-        "colors.warning",
-        "colors.low",
-        "colors.empty",
-      ];
-    case "label":
-      return ["words.rowNames", "layout.labelWidth", "layout.indent", "colors.label"];
-    case "percent":
-      return ["words.percent", "colors.percent"];
-    case "reset":
-      return ["words.reset", "words.resetDecimals", "colors.reset"];
-    case "gap":
-      return ["layout.providerGap"];
-    case "separator":
-      return surface === "statusLine"
-        ? ["layout.separator", "colors.separator"]
-        : ["colors.separator"];
-    case "session":
-      return [`${surface}.sessionTokens`, "words.sessionTokens", "colors.label", "colors.value"];
-    case "runsOut":
-      return [`${surface}.runsOut`, "colors.warning"];
-    default:
-      return [`colors.${part}`];
-  }
-}
-// src/rune/studio-canvas.ts
-function previewSnapshot(snapshot, preview, colors) {
-  if (preview === "Live") return snapshot;
-  const percent =
-    preview === "Warning"
-      ? Math.floor((colors.lowBelow + colors.warningBelow) / 2)
-      : Math.floor(colors.lowBelow / 2);
-  return {
-    ...snapshot,
-    providers: snapshot.providers.map((provider) => {
-      if (preview === "Error")
-        return {
-          ...provider,
-          error: { code: "timeout" },
-        };
-      return {
-        ...provider,
-        rows: provider.rows.map((row) =>
-          row.percentRemaining === void 0
-            ? row
-            : {
-                ...row,
-                percentRemaining: percent,
-              },
-        ),
-      };
-    }),
-  };
-}
-// src/rune/surface-editor.ts
-/** Sidebar and Toast list each provider's rows under it; Collapsed and Status line don't. */
-function showsRows(page) {
-  return page === "sidebar" || page === "toast";
-}
-/** The windows ‹ › steps through: lowest, then the group's own; none for fewer than two. */
-function windowChoices(group) {
-  const windows = group.rows.flatMap(({ row }) =>
-    row.window && row.percentRemaining !== void 0 ? [row.window] : [],
-  );
-  const unique = [...new Set(windows)];
-  return unique.length > 1 ? ["lowest", ...unique] : [];
-}
-/** A provider's rows that `hidden` leaves on the page, as one group: its window and summary. */
-function shownGroup(provider, hidden) {
-  const rows = provider.rows.filter((row) => !hidden.includes(row.id));
-  return {
-    providerId: provider.providerId,
-    rows: rows.map((row) => visibleRow(row, {})),
-  };
-}
-/**
- * The tree and edits of `surface`'s page. Without a snapshot the tree is empty, so only the
- * surface switch and the ticks edit anything. Each edit reads the settings it is given.
- */
-function surfaceEditor(surface, snapshot) {
-  const withRows = showsRows(surface);
-  const namesKey = surface === "toast" ? "toast" : "sidebar";
-  const windowsKey = surface === "statusLine" ? "statusLine" : "collapsed";
-  const seats = new Set(
-    snapshot?.providers.flatMap((provider) =>
-      provider.rows
-        .filter((row) => row.id.startsWith("alibaba-token-plan.team."))
-        .map((row) => row.id),
-    ),
-  );
-  function summary(row, words = DEFAULT_WORDS, nowMs = 0) {
-    const item = visibleRow(row, {});
-    const { name, value, reset } = rowFacts(
-      item,
-      { rows: [item] },
-      {
-        words,
-        nowMs,
-        names: "label",
-        percent: "words",
-      },
-    );
-    return {
-      original:
-        ((seats.size > 1 && seats.has(row.id)) || row.providerId.startsWith("ext-")) && row.account
-          ? `${name} (${row.account})`
-          : name,
-      detail: `${value}${afterPercent(reset, " · ")}`,
-    };
-  }
-  function tree(settings) {
-    const { providerOrder, rowOrder } = settings[surface];
-    return ordered(snapshot?.providers ?? [], (item) => item.providerId, providerOrder).map(
-      (provider) => {
-        return {
-          provider,
-          rows: ordered(
-            provider.rows.filter(
-              (row, index) => provider.rows.findIndex((other) => other.id === row.id) === index,
-            ),
-            (row) => row.id,
-            rowOrder[provider.providerId] ?? [],
-          ),
-        };
-      },
-    );
-  }
-  /**
-   * The settings with `id` (a provider, or a row within its provider) moved to the index `to`
-   * picks in its list of `providers`, the settings' tree; the same object when it stays.
-   */
-  function placed(settings, providers, id, to) {
-    const providerIds = providers.map(({ provider }) => provider.providerId);
-    const from = providerIds.indexOf(id);
-    if (from >= 0) {
-      const index = to(providerIds, from);
-      if (index === from) return settings;
-      return setIn(
-        settings,
-        [surface, "providerOrder"],
-        moveTo(providerIds, id, index, settings[surface].providerOrder),
-      );
-    }
-    const owner = providers.find((item) => item.rows.some((row) => row.id === id));
-    if (!owner) return settings;
-    const rowIds = owner.rows.map((row) => row.id);
-    const rowFrom = rowIds.indexOf(id);
-    const index = to(rowIds, rowFrom, owner);
-    if (index === rowFrom) return settings;
-    return setIn(
-      settings,
-      [surface, "rowOrder", owner.provider.providerId],
-      moveTo(rowIds, id, index, settings[surface].rowOrder[owner.provider.providerId]),
-    );
-  }
-  /** The provider's window set to the choice `next` picks from its choices and current window. */
-  function windowEdit(providerId, next) {
-    return (settings) => {
-      const provider = snapshot?.providers.find((item) => item.providerId === providerId);
-      const group = provider && shownGroup(provider, settings[surface].hidden);
-      const choices = group ? windowChoices(group) : [];
-      if (withRows || !group || choices.length === 0) return settings;
-      const windows = settings[windowsKey].window;
-      const { [providerId]: _ownPick, ...withoutOwnPick } = windows;
-      const inherited = windowFor(withoutOwnPick, group);
-      const picked = next(choices, windowFor(windows, group));
-      return setIn(
-        settings,
-        [windowsKey, "window", providerId],
-        picked === inherited ? void 0 : picked,
-      );
-    };
-  }
-  return {
-    /** The tree's lines, top to bottom: each provider, then its rows on a page that shows rows. */
-    lines(settings, nowMs) {
-      const shown = settings[surface];
-      const names = settings[namesKey].names;
-      const windows = settings[windowsKey].window;
-      const words = settings.words;
-      const off = (id) => !shown.show || shown.hidden.includes(id);
-      return tree(settings).flatMap(({ provider, rows }) => {
-        const { providerId } = provider;
-        const group = shownGroup(provider, shown.hidden);
-        const named = {
-          error: provider.error,
-          name: provider.label,
-        };
-        const error = provider.rows.length === 0 ? errorWords(named, nowMs) : void 0;
-        const picked = withRows ? void 0 : pickRow(group, windowFor(windows, group));
-        const providerLine = {
-          id: providerId,
-          providerId,
-          row: false,
-          last: false,
-          label: provider.label,
-          detail: error ?? (picked ? summary(picked.row, words, nowMs).detail : ""),
-          ...(!withRows && windowChoices(group).length > 0
-            ? { window: windowFor(windows, group) }
-            : {}),
-          hidden: shown.hidden.includes(providerId),
-          muted: off(providerId),
-        };
-        if (!withRows) return [providerLine];
-        return [
-          providerLine,
-          ...rows.map((row) => {
-            const { original, detail } = summary(row, words, nowMs);
-            const renamed = names[row.id];
-            return {
-              id: row.id,
-              providerId,
-              row: true,
-              last: row === rows.at(-1),
-              label: renamed ?? original,
-              detail:
-                renamed !== void 0
-                  ? `原名「${original}」`
-                  : row.prominence === "supplementary" && words.detail !== "detailed"
-                    ? "仅在显示全部行时"
-                    : detail,
-              hidden: shown.hidden.includes(row.id),
-              muted: off(row.id) || shown.hidden.includes(providerId),
-            };
-          }),
-        ];
-      });
-    },
-    /** The surface switch on top of the page, flipped. */
-    toggleSurface() {
-      return (settings) => setIn(settings, [surface, "show"], !settings[surface].show);
-    },
-    /** A tick: the page shows the provider or row again, or leaves it out. */
-    toggleHidden(id) {
-      return (settings) => {
-        const { hidden } = settings[surface];
-        const next = hidden.includes(id) ? hidden.filter((item) => item !== id) : [...hidden, id];
-        return setIn(settings, [surface, "hidden"], next);
-      };
-    },
-    /**
-     * ‹ or ›: the provider's window steps `delta` through its choices. The window it would show
-     * without a pick of its own is no pick, so it follows "For all providers" again. Nothing on a
-     * line without ‹ ›: a page that shows rows, or a provider with fewer than two windows.
-     */
-    cycleWindow(providerId, delta) {
-      return windowEdit(providerId, (choices, current) => stepIn(choices, current, delta));
-    },
-    /** A click on one of the provider's windows (`windowChoices`): the same as stepping to it. */
-    pickWindow(providerId, choice) {
-      return windowEdit(providerId, (choices, current) =>
-        choices.includes(choice) ? choice : current,
-      );
-    },
-    /** The windows a provider's ‹ › steps through; none where `cycleWindow` does nothing. */
-    windowChoices(providerId, settings) {
-      const provider = snapshot?.providers.find((item) => item.providerId === providerId);
-      if (withRows || !provider) return [];
-      return windowChoices(shownGroup(provider, settings[surface].hidden));
-    },
-    /** shift+↑↓: `id` moves `delta` places. */
-    move(id, delta) {
-      return (settings) =>
-        placed(settings, tree(settings), id, (order, from) =>
-          clamp(from + delta, 0, order.length - 1),
-        );
-    },
-    /**
-     * A drag: `id` goes where the pointer is, `pointer` lines below the tree's first line. A row
-     * never leaves its provider: a pointer outside counts as its provider's first or last row.
-     */
-    drag(id, pointer) {
-      return (settings) => {
-        const providers = tree(settings);
-        const height = (item) => 1 + (withRows ? item.rows.length : 0);
-        return placed(settings, providers, id, (order, from, owner) => {
-          if (!owner) return dropIndex(from, providers.map(height), pointer);
-          const firstRowLine =
-            1 +
-            providers
-              .slice(0, providers.indexOf(owner))
-              .reduce((sum, item) => sum + height(item), 0);
-          return dropIndex(
-            from,
-            order.map(() => 1),
-            pointer - firstRowLine,
-          );
-        });
-      };
-    },
-    /**
-     * e or a double-click on a row: typing its new name (nothing typed puts its own name back),
-     * with the hint. Its line's label is the input's placeholder. Undefined for a provider, or on a
-     * page without rows.
-     */
-    rename(id) {
-      const all = snapshot?.providers.flatMap((provider) => provider.rows) ?? [];
-      const row = withRows ? all.find((item) => item.id === id) : void 0;
-      if (!row) return void 0;
-      return {
-        hint: `输入新名称后按回车 · 不输入直接回车 = 恢复原名（「${summary(row).original}」）· esc 停止`,
-        apply: (text) => (next) => renameRow(next, namesKey, id, text),
-      };
-    },
-  };
-}
-function clamp(value, min, max) {
-  return Math.max(min, Math.min(max, value));
-}
-/**
- * Where a dragged block goes, given the line under the pointer (0 = the first block's first
- * line). It moves only when the pointer would land inside it after the move, so blocks of
- * different heights never flip back and forth.
- */
-function dropIndex(from, heights, pointer) {
-  const starts = [];
-  let total = 0;
-  for (const height of heights) {
-    starts.push(total);
-    total += height;
-  }
-  const line = clamp(pointer, 0, total - 1);
-  const over = starts.filter((start) => start <= line).length - 1;
-  const fromHeight = heights[from] ?? 1;
-  const overStart = starts[over] ?? 0;
-  if (over > from) return line >= overStart + (heights[over] ?? 1) - fromHeight ? over : from;
-  if (over < from) return line < overStart + fromHeight ? over : from;
-  return from;
-}
-function moveTo(order, id, index, saved = []) {
-  const next = order.filter((item) => item !== id);
-  next.splice(index, 0, id);
-  const visible = new Set(order);
-  saved.forEach((item, slot) => {
-    if (!visible.has(item)) next.splice(slot, 0, item);
-  });
-  return next;
-}
-// src/rune/studio-state.ts
-function studioFor(surface = "sidebar", preview = "Live") {
-  return {
-    surface,
-    selection: { state: "overview" },
-    preview,
-    overflow: "natural",
-    start: 0,
-  };
-}
-function reveal(current, key) {
-  if (key === "studio") return studioFor();
-  const section = SECTIONS.find(
-    ({ id, keys }) =>
-      key === "section." + id ||
-      key === "editor." + id ||
-      key === "preset." + id ||
-      keys.includes(key),
-  );
-  if (!section || (!section.editor && !section.preset && section.id !== "places")) return current;
-  if (
-    section.id === "colors" &&
-    !["colors.levelBy", "colors.warningBelow", "colors.lowBelow"].includes(key)
-  )
-    return {
-      ...current,
-      selection: { state: "colors" },
-    };
-  const next = studioFor(
-    section.editor ??
-      (key === "layout.separator" || key === "statusLine.show"
-        ? "statusLine"
-        : key === "collapsed.show"
-          ? "collapsed"
-          : key === "toast.show"
-            ? "toast"
-            : "sidebar"),
-    current.preview,
-  );
-  for (const part of ["bar", "label", "reset", "percent", "session"])
-    if (inspector(part, next.surface).includes(key) && !key.startsWith(next.surface + "."))
-      next.selection = {
-        state: "inspect",
-        target: { part },
-      };
-  return next;
-}
-function dragGroup(item) {
-  return item.kind === "row" ? "row:" + item.owner : "provider";
-}
-function dragData(item) {
-  if (item.kind === "insert") return "insert";
-  return item.kind === "divider" ? "divider:" + item.slot : item.kind + ":" + item.id;
-}
-function createStudio(screen, rules, target) {
-  const state = screen.preferences;
-  const studio = state.studio(target);
-  const { surface, preview } = studio;
-  const { settings } = screen;
-  const snapshot = screen.snapshot && previewSnapshot(screen.snapshot, preview, settings.colors);
-  const groups = snapshot ? visibleGroups(snapshot, settings, surface, settings.words) : [];
-  const rows = /* @__PURE__ */ new Map();
-  for (const group of groups) {
-    const ids = rows.get(group.providerId) ?? [];
-    for (const { row } of group.rows) if (!ids.includes(row.id)) ids.push(row.id);
-    rows.set(group.providerId, ids);
-  }
-  const placement = {
-    providers: [...rows.keys()],
-    rows,
-    snapshot,
-  };
-  const breaks = breaksBefore(
-    providerSlots(settings, surface, snapshot),
-    new Set(placement.providers),
-  );
-  const tree = surfaceEditor(surface, snapshot);
-  const lines = tree.lines(settings, Date.now());
-  const keys = editorKeys(surface, rules);
-  function apply(edit) {
-    state.edit(() => {
-      const before = settingsFromValues(state.preview() ?? {});
-      for (const [key, value] of changedSettings(before, edit(before), keys))
-        state.draft().set(key, value);
-    });
-  }
-  function navigate(change) {
-    state.navigate({
-      ...studio,
-      ...change,
-    });
-  }
-  function select(target, groupId) {
-    navigate({
-      selection: {
-        state: "inspect",
-        target,
-        groupId,
-      },
-    });
-  }
-  function overview() {
-    navigate({ selection: { state: "overview" } });
-  }
-  function hide(item) {
-    apply(hideItem(surface, item));
-    overview();
-  }
-  function move(source, destination) {
-    apply((before) => placeItem(before, surface, placement, source, destination));
+  function mode(sessionID, session, visible) {
+    if (layout.Narrow() || layout.RegionOpen?.(sessionID) === false) return;
+    if (visible && session.panel === "compact") return "compact";
+    if (visible && session.panel === "split") return "other";
     if (
-      source.kind === "divider" ||
-      source.kind === "insert" ||
-      (source.kind === "provider" &&
-        studio.selection.state === "inspect" &&
-        studio.selection.target.item?.kind === "divider")
+      layout
+        .StoredPanels?.(sessionID)
+        .some((key) => key !== plugin + ":quota" && layout.PanelState(key, sessionID) === "visible")
     )
-      overview();
+      return "other";
+    if (visible && session.panel === "side") return "quota";
   }
-  const providers = placement.providers.map((id) => ({
-    kind: "provider",
-    id,
-  }));
-  const dividers = [...breaks.values()].map((slot) => ({
-    kind: "divider",
-    slot,
-  }));
-  const sources = [...providers, ...dividers];
-  if (surface === "sidebar") sources.push({ kind: "insert" });
-  for (const [owner, ids] of rows)
-    for (const id of ids)
-      sources.push({
-        kind: "row",
-        id,
-        owner,
-      });
-  const hidden = [];
-  for (const provider of snapshot?.providers ?? []) {
-    const { providerId } = provider;
-    const ids = settings[surface].hidden;
-    if (ids.includes(providerId))
-      hidden.push({
-        kind: "provider",
-        id: providerId,
-      });
-    for (const id of new Set(provider.rows.map((row) => row.id)))
-      if (ids.includes(id))
-        hidden.push({
-          kind: "row",
-          id,
-          owner: providerId,
-        });
-  }
-  function drop(event, onto) {
-    const restore = hidden.find(
-      (item) => dragGroup(item) === event.group && dragData(item) === event.data,
-    );
-    if (restore && restore.kind !== "divider" && onto && dragGroup(onto) === event.group) {
-      apply(tree.toggleHidden(restore.id));
-      return;
-    }
-    const source = sources.find(
-      (item) => dragGroup(item) === event.group && dragData(item) === event.data,
-    );
-    if (!source) return;
-    if (!onto) {
-      if (source.kind !== "insert") hide(source);
-      return;
-    }
-    if (dragGroup(onto) !== event.group) return;
-    if (source.kind === "divider" || source.kind === "insert") {
-      if (onto.kind !== "provider") return;
-      const id =
-        event.placement === "after"
-          ? placement.providers[placement.providers.indexOf(onto.id) + 1]
-          : onto.id;
-      if (id)
-        move(source, {
-          kind: "provider",
-          id,
-        });
-      return;
-    }
-    const order =
-      source.kind === "row"
-        ? rowSlots(settings, surface, placement, source.owner).visible
-        : placement.providers;
-    const from = order.indexOf(source.id);
-    const to =
-      onto.kind === "divider"
-        ? order.findIndex((id) => breaks.get(id) === onto.slot)
-        : order.indexOf(onto.id);
-    if (to < 0 || from === to) return;
-    const edge = onto.kind === "divider" ? "before" : event.placement;
-    const adjustment = edge === "before" && from < to ? -1 : edge === "after" && from > to ? 1 : 0;
-    move(source, to - from + adjustment);
-  }
-  return {
-    screen,
-    settings,
-    snapshot,
-    state,
-    studio,
-    surface,
-    tree,
-    lines,
-    hidden,
-    placement,
-    breaks,
-    apply,
-    navigate,
-    select,
-    overview,
-    hide,
-    move,
-    drop,
-  };
-}
-// src/rune/settings-state.ts
-function createSettingsPageState(data, refresh = () => {}, active = () => true, sessionID) {
-  let page = { state: "idle" };
-  let action = { state: "idle" };
-  let draft;
-  let offered;
-  let request = 0;
-  let studio = studioFor();
-  let search;
-  let preview = "active";
-  const invalid = /* @__PURE__ */ new Map();
-  const info = {
-    status: { state: "loading" },
-    notices: { state: "loading" },
-  };
-  const update = () => {
-    if (active()) refresh();
-  };
-  function set(next) {
-    action = next;
-    update();
-  }
-  async function read(key, id) {
-    let reading;
-    try {
-      reading = {
-        state: "ready",
-        text:
-          key === "status"
-            ? await data.status(sessionID)
-            : (await data.notices())
-                .map((n) => [n.message, n.url].filter(Boolean).join(" "))
-                .join("\n") || t("plugin.noNotices"),
-      };
-    } catch (error) {
-      reading = {
-        state: "error",
-        message: t("plugin.loadFailed", { message: rpcErrorMessage(error) }),
-      };
-    }
-    if (active() && request === id) {
-      info[key] = reading;
-      update();
-    }
-  }
-  async function load() {
-    if (!active() || page.state === "loading" || action.state === "saving") return;
-    const id = ++request;
-    page = {
-      state: "loading",
-      id,
+  function schedule(sessionID, session, tab, target) {
+    pending = {
+      session,
+      timer: setTimeout(() => {
+        if (mode(sessionID, session, layout.PanelState("quota", sessionID) === "visible") !== tab) {
+          cancel();
+          return;
+        }
+        layout.ResizeSide?.(target);
+        pending = {
+          session,
+          timer: setTimeout(() => {
+            pending = void 0;
+            const width = layout.SideWidth?.() ?? 0;
+            session.held =
+              Number.isFinite(width) && width > RAIL
+                ? widthStep(session.held, widths, tab, width, "settled").held
+                : { state: "hidden" };
+          }, 1),
+        };
+      }, 0),
     };
-    update();
-    try {
-      const schema = await data.settingsSchema();
-      if (!active() || id !== request) return;
-      const shape = settingsShape(schema.rules);
-      if (draft) draft.reshape(shape);
-      else draft = createSettingsDraft(createHostSignalFactory(update), data, shape);
-      await draft.load();
-      if (!active() || id !== request) return;
-      page = {
-        state: "ready",
-        draft,
-        schema,
-      };
-      for (const key of ["status", "notices"]) {
-        info[key] = { state: "loading" };
-        read(key, id);
-      }
-    } catch (error) {
-      if (!active() || id !== request) return;
-      page = {
-        state: "error",
-        message: isRpcUnavailable(error)
-          ? t("settings.unavailable")
-          : t("settings.error", { message: rpcErrorMessage(error) }),
-      };
-    }
-    update();
   }
-  async function save(key, value) {
-    if (!active() || page.state !== "ready" || action.state === "saving") return;
-    if (!key && (invalid.size || !page.draft.dirty())) return;
-    set({
-      state: "saving",
-      key,
-    });
-    try {
-      if (key) await page.draft.saveNow(key, value);
-      else await page.draft.save();
-      if (active())
-        set({
-          state: "success",
-          message: t("settings.saved"),
-        });
-    } catch (error) {
-      if (active())
-        set({
-          state: "error",
-          message: t("settings.saveFailed", { message: rpcErrorMessage(error) }),
-        });
+  function observe(sessionID, session, visible, source) {
+    if (!layout.SideWidth || !layout.ResizeSide || !layout.StoredPanels) return;
+    const shows = mode(sessionID, session, visible);
+    if (!shows) {
+      cancel();
+      if (session.held.state !== "unseen") session.held = { state: "hidden" };
+      return;
     }
+    const width = layout.SideWidth();
+    if (source === "panel" && session.viewport !== void 0 && session.held.state === shows) return;
+    const step = widthStep(
+      session.held,
+      widths,
+      shows,
+      width,
+      source === "viewport" ? "viewport" : "measure",
+    );
+    if (step.held === session.held) return;
+    cancel();
+    session.held = step.held;
+    widths = step.widths;
+    if (step.resize !== void 0 && step.held.state === "resizing")
+      schedule(sessionID, session, step.held.tab, step.resize);
   }
-  let prices = { state: "idle" };
   return {
-    load,
-    save,
-    invalid,
-    info,
-    page: () => page,
-    action: () => action,
-    draft: () => draft,
-    prices: () => prices,
-    async download() {
-      if (!active() || prices.state === "saving") return;
-      prices = { state: "saving" };
-      update();
-      try {
-        const result = await data.downloadPrices();
-        if (active())
-          prices = {
-            state: result.ok ? "success" : "error",
-            message: result.message,
-          };
-      } catch (error) {
-        if (active())
-          prices = {
-            state: "error",
-            message: rpcErrorMessage(error),
-          };
+    cancel,
+    toggle(sessionID, compact) {
+      const session = sessions.get(sessionID);
+      if (!session || session.panel === "bottom" || session.panel === "split") return;
+      cancel();
+      session.held = { state: compact ? "compact" : "expanding" };
+      session.panel = "compact";
+    },
+    panel(sessionID, props, compact) {
+      if (!props.active || props.placement === "mobile" || !props.pane) return;
+      const session = sessions.get(sessionID) ?? { held: { state: "unseen" } };
+      session.panel = props.pane === "side" && compact ? "compact" : props.pane;
+      sessions.set(sessionID, session);
+      observe(sessionID, session, true, "panel");
+    },
+    window(sessionID, width) {
+      const visible = layout.PanelState("quota", sessionID) === "visible";
+      const session = sessions.get(sessionID);
+      if (!session?.panel) {
+        if (visible) {
+          layout.SideWidth?.();
+          sessions.set(sessionID, {
+            held: { state: "unseen" },
+            viewport: width,
+          });
+        }
+        return visible;
       }
-      update();
-    },
-    receive(next) {
-      if (!active() || next === offered) return;
-      offered = next;
-      draft?.receive(next);
-    },
-    studio(target) {
-      if (target && search !== target) studio = reveal(studio, target);
-      search = target;
-      return studio;
-    },
-    navigate(next) {
-      if (!active()) return;
-      studio = next;
-      update();
-    },
-    previewMode: () => preview,
-    setPreview(mode) {
-      if (preview === mode || !active()) return;
-      preview = mode;
-      update();
-    },
-    preview() {
-      if (preview === "suspended") return draft?.saved()?.values;
-      if (!draft?.saved()) return;
-      return {
-        ...draft.saved()?.values,
-        ...Object.fromEntries(draft.changedKeys().map((key) => [key, draft?.value(key)])),
-      };
-    },
-    edit(change) {
-      if (!active() || page.state !== "ready") return;
-      if (action.state !== "saving") action = { state: "idle" };
-      change();
-      update();
-    },
-    discard() {
-      if (!active() || action.state === "saving" || !draft) return;
-      if (action.state !== "confirm") {
-        set({ state: "confirm" });
-        return;
-      }
-      invalid.clear();
-      studio = studioFor(studio.surface);
-      draft.discard();
-      set({ state: "idle" });
-    },
-    cancel() {
-      if (active() && action.state === "confirm") set({ state: "idle" });
+      const resized = session.viewport !== void 0 && width !== void 0 && width !== session.viewport;
+      session.viewport = width;
+      observe(sessionID, session, visible, resized ? "viewport" : "window");
+      return visible;
     },
   };
-}
-// src/rune/settings-tree.ts
-function windowControl(s, id = "*") {
-  const { surface, settings, tree } = s;
-  if (surface !== "collapsed" && surface !== "statusLine") return [];
-  const all = id === "*";
-  const line = s.lines.find((item) => item.id === id);
-  const key = "editor." + surface + "." + (all ? "all" : id + ".window");
-  const current = all ? (settings[surface].window["*"] ?? "lowest") : line?.window;
-  if (!current) return [];
-  const found = new Set(
-    s.snapshot?.providers.flatMap((provider) =>
-      provider.rows.flatMap((row) =>
-        row.window && row.percentRemaining !== void 0 ? [row.window] : [],
-      ),
-    ),
-  );
-  const choices = all
-    ? [
-        "lowest",
-        ...Object.keys(WINDOWS).filter((window) => found.has(window) || window === current),
-      ]
-    : tree.windowChoices(id, settings);
-  const label = all ? "默认时间窗口" : "配额时间窗口";
-  return [
-    ui.settingsRow(
-      {
-        id: key,
-        title: label,
-      },
-      ui.select({
-        key,
-        label,
-        value: current,
-        options: choices.map((value) => ({
-          value,
-          label: value === "lowest" ? t("settings.window.lowest") : WINDOWS[value].short,
-        })),
-        onChange: ({ value }) => {
-          const choice = choices.find((item) => item === value);
-          if (choice)
-            s.apply(
-              all
-                ? (before) =>
-                    setIn(before, [surface, "window", "*"], choice === "lowest" ? void 0 : choice)
-                : tree.pickWindow(id, choice),
-            );
-        },
-      }),
-    ),
-  ];
-}
-function moveButtons(s, item, label) {
-  const horizontal = s.surface === "statusLine" && item.kind === "provider";
-  const key =
-    "editor." + s.surface + "." + (item.kind === "divider" ? "divider." + item.slot : item.id);
-  return ui.row(
-    {
-      align: "center",
-      gap: 4,
-    },
-    [
-      ...[-1, 1].map((delta) =>
-        ui.button({
-          key: key + (delta < 0 ? ".up" : ".down"),
-          size: "small",
-          variant: "ghost",
-          label:
-            "移动 " +
-            label +
-            (horizontal ? (delta < 0 ? " 左" : " 右") : delta < 0 ? " 上" : " 下"),
-          text: horizontal ? (delta < 0 ? "‹" : "›") : delta < 0 ? "↑" : "↓",
-          onPress: () => s.move(item, delta),
-        }),
-      ),
-      item.kind === "row"
-        ? ui.switch({
-            key,
-            checked: true,
-            label: "显示 " + label,
-            onChange: ({ checked }) => {
-              if (!checked) s.hide(item);
-            },
-          })
-        : ui.button({
-            key: key + ".hide",
-            text: item.kind === "divider" ? "移除分隔线" : "隐藏",
-            size: "small",
-            variant: "ghost",
-            onPress: () => s.hide(item),
-          }),
-    ],
-  );
-}
-function selectedItem(s, item, editors) {
-  const label =
-    item.kind === "divider"
-      ? "分隔线"
-      : (s.lines.find((line) => line.id === item.id)?.label ?? item.id);
-  const nodes = [
-    ui.settingsRow(
-      {
-        id: "selected",
-        title: label,
-      },
-      moveButtons(s, item, label),
-    ),
-  ];
-  if (item.kind !== "provider") return nodes;
-  nodes.push(...windowControl(s, item.id));
-  const { surface, settings } = s;
-  if (surface === "sidebar") return nodes;
-  const rows = ordered(
-    s.snapshot?.providers.find((p) => p.providerId === item.id)?.rows ?? [],
-    (row) => row.id,
-    settings[surface].rowOrder[item.id] ?? [],
-  );
-  const seen = /* @__PURE__ */ new Set();
-  for (const row of rows) {
-    if (seen.has(row.id) || !s.placement.rows.get(item.id)?.includes(row.id)) continue;
-    seen.add(row.id);
-    const key = "editor." + surface + "." + row.id;
-    const title = row.account ? row.label + " (" + row.account + ")" : row.label;
-    nodes.push(
-      ui.settingsRow(
-        {
-          id: key,
-          title,
-        },
-        moveButtons(
-          s,
-          {
-            kind: "row",
-            id: row.id,
-            owner: item.id,
-          },
-          title,
-        ),
-      ),
-    );
-    const rename = s.tree.rename(row.id);
-    if (surface === "toast" && rename)
-      nodes.push(
-        ui.settingsRow(
-          {
-            id: key + ".name",
-            title: "自定义名称",
-          },
-          editors.field(
-            key + ".name",
-            "重命名 " + title,
-            settings.toast.names[row.id] ?? "",
-            (text) => s.apply(rename.apply(text)),
-            false,
-            title,
-          ),
-        ),
-      );
-  }
-  return nodes;
 }
 // src/rune/panel.ts
 function expanded(screen, width, edit) {
@@ -7723,9 +5880,9 @@ function addPanel(desktop, side) {
     render(view, props) {
       const screen = current(props);
       if (!screen?.sessionID || !screen.settings.sidebar.show) return null;
-      const { settings, preferences, sessionID } = screen;
-      if (props.compact || localRail !== preferences) localRail = void 0;
-      const compact = props.compact || localRail === preferences;
+      const { settings, sessionID } = screen;
+      if (props.compact) localRail = void 0;
+      const compact = props.compact || localRail === true;
       side.panel(sessionID, props, compact);
       const width = props.width && props.width > 0 ? Math.floor(props.width) : 320;
       return view.Memo(
@@ -7733,8 +5890,8 @@ function addPanel(desktop, side) {
         screen.version + (compact ? ":rail:" : ":full:") + width,
         () => {
           const toggle = view.Handler(() => {
-            if (current(props)?.preferences !== preferences) return;
-            localRail = compact ? void 0 : preferences;
+            if (current(props)?.sessionID !== sessionID) return;
+            localRail = !compact;
             side.toggle(sessionID, !compact);
             layout.SetPanelCompact("quota", !compact);
             panel.Refresh();
@@ -7815,1821 +5972,6 @@ function addPanel(desktop, side) {
     },
   });
   return panel;
-}
-// src/rune/strip.ts
-var GAP = 6;
-function item(settings, group, detail, one) {
-  const { row, error, unchecked } = group;
-  const fields = [
-    {
-      role: "statusName",
-      text: group.title,
-    },
-  ];
-  const reset = detail === "full" || detail === "reset";
-  if (row?.percent === void 0) {
-    const text =
-      retainedStatusBalance(row, error) ??
-      error ??
-      (unchecked ? en["panel.notChecked"] : row?.value);
-    if (text)
-      fields.push({
-        role: error ? "error" : "value",
-        text,
-      });
-  } else {
-    if (one)
-      fields.push({
-        role: "label",
-        text: row.name,
-      });
-    if ((detail === "full" || detail === "bar") && settings.layout.bar !== "none")
-      fields.push({
-        role: "bar",
-        width: trackWidth(settings, one ? 80 : 40),
-      });
-    fields.push({
-      role: "percent",
-      text: row.value,
-    });
-    if (error)
-      fields.push({
-        role: "error",
-        text: reset ? error : "⚠",
-      });
-    else if (reset && row.reset)
-      fields.push({
-        role: "reset",
-        text: row.reset,
-        joined: joinsPercent(row.reset),
-      });
-    if (row.pace)
-      fields.push({
-        role: "warning",
-        text: "(" + row.pace.words + ")",
-      });
-  }
-  return {
-    fields,
-    width: fields.reduce(
-      (total, field) =>
-        total +
-        GAP +
-        (field.role === "bar" ? field.width : points(field.text) - (field.joined ? GAP : 0)),
-      -6,
-    ),
-  };
-}
-function strip(screen, view, width, edit) {
-  const { snapshot, settings } = screen;
-  if (!snapshot) {
-    if (screen.state !== "error") return null;
-    return ui.row(
-      {
-        w: "full",
-        h: 26,
-        px: 12,
-        gap: GAP,
-        justify: "end",
-        align: "center",
-        clip: true,
-      },
-      [
-        ui.text(screen.message, {
-          ...body,
-          noWrap: true,
-          minW: 0,
-          shrink: true,
-          truncate: true,
-          color: ink(settings, "error"),
-        }),
-      ],
-    );
-  }
-  const { detail, width: limit } = settings.statusLine;
-  const one = detail === "one";
-  const all = pickedGroups(
-    snapshot,
-    settings,
-    "statusLine",
-    Date.now(),
-    one ? { percent: "words" } : {},
-  );
-  const groups = one ? all.slice(0, 1) : all;
-  if (!groups.length) return null;
-  const room = Math.max(1, Math.min(width - 24, limit ? limit * 8 : width));
-  const separator = settings.layout.separator;
-  const previous = 18;
-  const overflow = edit?.overflow;
-  const next = points("+" + groups.length + " ›") + GAP;
-  const widths = (level) => groups.map((group) => item(settings, group, level, one).width);
-  const page = stripLayout({
-    widths: {
-      full: widths("full"),
-      bar: widths("bar"),
-      reset: widths("reset"),
-      numbers: widths("numbers"),
-    },
-    room: overflow ? Math.max(1, room - previous - next) : room,
-    separator: separator ? points(separator) + 12 : GAP,
-    previous,
-    next,
-    start: one ? 0 : screen.page,
-    detail: detail === "one" ? "full" : detail,
-  });
-  const end = page.start + page.count;
-  if (!edit) screen.paged(page.hiddenAfter ? end : 0);
-  const children = [];
-  const arrow = (text, label, to, w) =>
-    ui.row(
-      {
-        label,
-        w: w - GAP,
-        onPress: view.Handler(() => screen.move(to)),
-      },
-      [
-        ui.text(text, {
-          ...body,
-          noWrap: true,
-          color: ink(settings, "arrows"),
-        }),
-      ],
-    );
-  if (page.start || overflow)
-    children.push(arrow("‹", en["strip.previous"], Math.max(0, page.start - 1), previous));
-  const available =
-    room - (page.start || overflow ? previous : 0) - (page.hiddenAfter || overflow ? next : 0);
-  for (const group of groups.slice(page.start, end)) {
-    if (group !== groups[page.start] && separator)
-      children.push(
-        ui.text(separator, {
-          ...body,
-          noWrap: true,
-          color: ink(settings, "separator"),
-        }),
-      );
-    let shown = item(settings, group, page.detail, one);
-    if (shown.width > available && page.detail === "full")
-      shown = item(settings, group, "bar", one);
-    if (shown.width > available) shown = item(settings, group, "numbers", one);
-    const fields = [];
-    for (const field of shown.fields) {
-      if (field.role === "bar") {
-        const bar = group.row && track(settings, group.row, field.width);
-        if (bar) fields.push(bar);
-        continue;
-      }
-      const shrink = field.role !== "percent" && field.role !== "reset";
-      const node = ui.text(field.text, {
-        ...body,
-        noWrap: true,
-        color: ink(settings, field.role, group.row),
-        ...(shrink
-          ? {
-              minW: 0,
-              shrink: true,
-              truncate: true,
-            }
-          : {}),
-      });
-      const number = field.joined && fields.pop();
-      fields.push(number ? ui.row({}, [number, node]) : node);
-    }
-    const help = details(group);
-    children.push(
-      ui.row(
-        {
-          gap: GAP,
-          minW: 0,
-          shrink: true,
-          maxW: Math.max(1, available),
-          align: "center",
-          label: help,
-          help,
-          ...(edit ? { key: "pill." + group.id } : {}),
-          onPress: view.Handler(() => (edit ? edit.select(group) : screen.open())),
-        },
-        fields,
-      ),
-    );
-  }
-  if (page.hiddenAfter || overflow)
-    children.push(
-      arrow(
-        "+" + (page.hiddenAfter || 1) + " ›",
-        en["strip.next"],
-        page.hiddenAfter ? end : 0,
-        next,
-      ),
-    );
-  return ui.row(
-    {
-      w: "full",
-      h: 26,
-      px: 12,
-      gap: GAP,
-      justify: "end",
-      align: "center",
-      clip: true,
-    },
-    children,
-  );
-}
-// src/rune/studio-preview.ts
-var WIDTH = 316;
-var frame = {
-  border: "border-weak",
-  borderWidth: 1,
-  radius: 10,
-  fill: "surface-1",
-  py: 10,
-};
-var canDrag = () => !!ui.dragItem && !!ui.dropZone;
-function drag(item, label, grip, key, disabled = false) {
-  if (!canDrag()) return grip;
-  return ui.dragItem(
-    {
-      key: "drag." + key,
-      group: dragGroup(item),
-      data: dragData(item),
-      label,
-      disabled,
-    },
-    [grip],
-  );
-}
-function draggableAction(item, label, action, disabled = false) {
-  if (!canDrag()) return action;
-  const grip = ui.row(
-    {
-      w: 16,
-      revealOnHover: true,
-    },
-    [
-      ui.text("⠿", {
-        ...body,
-        color: "text-weak",
-      }),
-    ],
-  );
-  return ui.row(
-    {
-      hoverGroup: true,
-      align: "center",
-      gap: 4,
-    },
-    [drag(item, label, grip, dragData(item), disabled), action],
-  );
-}
-function zone(s, group, key, node, onto) {
-  if (!canDrag()) return node;
-  return ui.dropZone(
-    {
-      key,
-      group,
-      w: "full",
-      onDrop: (event) => {
-        if (event.group === group) s.drop(event, onto);
-      },
-    },
-    [node],
-  );
-}
-function rowKey(groupId, id) {
-  return id.startsWith(groupId + ".") ? id : groupId + "." + id;
-}
-function panelEditing(s, editors) {
-  const compact = s.surface === "collapsed";
-  function select(target, node, label, groupId) {
-    return ui.row(
-      {
-        key: "inspect." + target.part + "." + label,
-        label: target.part + " · " + label,
-        onPress: () => s.select(target, groupId),
-        minW: 0,
-        shrink: true,
-      },
-      [node],
-    );
-  }
-  function handles(item, label, content, groupId) {
-    const key =
-      item.kind === "provider"
-        ? "provider:" + groupId
-        : item.kind === "row"
-          ? "row:" + rowKey(groupId, item.id)
-          : dragData(item);
-    const width = compact ? 80 : "full";
-    const remove = item.kind === "divider" ? "移除分隔线" : "隐藏 " + label;
-    const grip = ui.row(
-      {
-        w: 16,
-        revealOnHover: canDrag(),
-        label: "移动 " + label,
-        onPress: canDrag()
-          ? void 0
-          : () =>
-              s.select(
-                {
-                  item,
-                  part:
-                    item.kind === "divider"
-                      ? "separator"
-                      : item.kind === "provider"
-                        ? "provider"
-                        : "label",
-                },
-                groupId,
-              ),
-      },
-      [
-        ui.text("⠿", {
-          ...body,
-          color: "text-weak",
-        }),
-      ],
-    );
-    const line = ui.row(
-      {
-        hoverGroup: true,
-        align: "center",
-        w: width,
-      },
-      [
-        drag(item, label, grip, key),
-        ui.col(
-          {
-            minW: 0,
-            grow: 1,
-            shrink: true,
-          },
-          [content],
-        ),
-        ui.row(
-          {
-            key: "hide." + key,
-            w: 16,
-            revealOnHover: true,
-            label: remove,
-            onPress: () => s.hide(item),
-          },
-          [
-            ui.text("×", {
-              size: 15,
-              color: "text-weak",
-            }),
-          ],
-        ),
-      ],
-    );
-    if (!ui.frame) return line;
-    return ui.frame(
-      {
-        w: width,
-        keys: ["alt+ArrowUp", "alt+ArrowDown", "Delete"],
-        onKey: ({ keyName }) => {
-          if (keyName === "Delete") s.hide(item);
-          if (keyName === "alt+ArrowUp") s.move(item, -1);
-          if (keyName === "alt+ArrowDown") s.move(item, 1);
-        },
-      },
-      [line],
-    );
-  }
-  return {
-    heading(group, part, node) {
-      return select(
-        {
-          part,
-          item: {
-            kind: "provider",
-            id: group.providerId,
-          },
-        },
-        node,
-        group.id,
-      );
-    },
-    block(group, node) {
-      return zone(s, "provider", "drop.provider." + group.id, node, {
-        kind: "provider",
-        id: group.providerId,
-      });
-    },
-    provider(group, node) {
-      const item = {
-        kind: "provider",
-        id: group.providerId,
-      };
-      if (!compact) return handles(item, group.title, node, group.id);
-      return zone(
-        s,
-        "provider",
-        "drop.provider." + group.id,
-        handles(
-          item,
-          group.title,
-          select(
-            {
-              part: "provider",
-              item,
-            },
-            node,
-            group.id,
-          ),
-          group.id,
-        ),
-        item,
-      );
-    },
-    row(group, id, render) {
-      const item = {
-        kind: "row",
-        owner: group.providerId,
-        id,
-      };
-      const key = rowKey(group.id, id);
-      const selected = s.studio.selection;
-      const rename =
-        selected.state === "inspect" &&
-        selected.target.part === "label" &&
-        selected.target.item?.kind === "row" &&
-        selected.target.item.id === id &&
-        selected.groupId === group.id &&
-        s.tree.rename(id);
-      const label = s.lines.find((line) => line.id === id)?.label ?? id;
-      const node = render((part, field) => {
-        if (part === "label" && rename)
-          return editors.field(
-            "editor.sidebar." + key + ".name",
-            "重命名 " + label,
-            s.settings.sidebar.names[id] ?? "",
-            (text) => s.apply(rename.apply(text)),
-            false,
-            label,
-            {
-              width: 80,
-              submit: s.overview,
-            },
-          );
-        return select(
-          {
-            part,
-            item,
-          },
-          field,
-          key,
-          group.id,
-        );
-      });
-      return zone(
-        s,
-        dragGroup(item),
-        "drop.row." + group.id + "." + id,
-        handles(item, label, node, group.id),
-        item,
-      );
-    },
-    divider(next, node) {
-      const slot = s.breaks.get(next.providerId);
-      if (slot === void 0) return node;
-      const item = {
-        kind: "divider",
-        slot,
-      };
-      const line = ui.col(
-        {
-          key: "divider." + slot,
-          py: 6,
-          w: "full",
-          label: "分隔线",
-          onPress: () =>
-            s.select({
-              part: "separator",
-              item,
-            }),
-        },
-        [node],
-      );
-      return zone(
-        s,
-        "provider",
-        "drop.divider." + slot,
-        handles(item, "分隔线", line, next.id),
-        item,
-      );
-    },
-    session: (node) => select({ part: "session" }, node, "会话"),
-  };
-}
-function sidebar(s, screen, editors) {
-  const compact = s.surface === "collapsed";
-  const toggle = () =>
-    s.state.navigate(studioFor(compact ? "sidebar" : "collapsed", s.studio.preview));
-  const title = compact ? "▸ 配额" : sidebarTitle(s.settings.words).replace("▼", "▾");
-  const edit = panelEditing(s, editors);
-  return ui.col(
-    {
-      ...frame,
-      w: WIDTH,
-      px: 8,
-      gap: 8,
-    },
-    [
-      ui.row(
-        {
-          align: "center",
-          justify: "between",
-          w: "full",
-        },
-        [
-          ui.row(
-            {
-              pl: 16,
-              align: "center",
-              label: compact ? "展开配额" : "折叠配额",
-              onPress: toggle,
-              key: "flip",
-            },
-            [
-              ui.text(title, {
-                ...body,
-                weight: "semibold",
-                color: ink(s.settings, "title"),
-              }),
-            ],
-          ),
-          ...(compact
-            ? []
-            : [
-                ui.button({
-                  text: "编辑标题",
-                  variant: "ghost",
-                  size: "small",
-                  onPress: () => s.select({ part: "title" }),
-                }),
-              ]),
-        ],
-      ),
-      ...(compact ? [rail(screen, toggle, edit)] : expanded(screen, 268, edit)),
-    ],
-  );
-}
-function hiddenTray(s) {
-  const vertical = s.surface === "sidebar" || s.surface === "collapsed";
-  const children = [
-    ui.text("已隐藏", {
-      ...body,
-      color: "text-weak",
-      weight: "medium",
-    }),
-  ];
-  for (const item of s.hidden) {
-    if (item.kind === "divider") continue;
-    const title =
-      s.lines.find((line) => line.id === item.id)?.label ??
-      s.snapshot?.providers.flatMap((p) => p.rows).find((row) => row.id === item.id)?.label ??
-      item.id;
-    const owner = item.kind === "row" && s.lines.find((line) => line.id === item.owner);
-    const label = owner ? owner.label + " / " + title : title;
-    const restore =
-      item.kind === "row"
-        ? ui.row(
-            {
-              gap: 6,
-              align: "center",
-            },
-            [
-              ui.switch({
-                key: "editor." + s.surface + "." + item.id,
-                checked: false,
-                label: "恢复 " + label,
-                onChange: ({ checked }) => {
-                  if (checked) s.apply(s.tree.toggleHidden(item.id));
-                },
-              }),
-              ui.text(label, {
-                ...body,
-                truncate: true,
-                shrink: true,
-              }),
-            ],
-          )
-        : ui.button({
-            key: "restore." + item.id,
-            text: "+ " + label,
-            label: "恢复 " + label,
-            size: "small",
-            variant: "ghost",
-            onPress: () => s.apply(s.tree.toggleHidden(item.id)),
-          });
-    children.push(vertical ? draggableAction(item, label, restore) : restore);
-  }
-  let tray = ui.col(
-    {
-      ...frame,
-      px: 10,
-      w: "full",
-      gap: 4,
-    },
-    children,
-  );
-  if (vertical) {
-    if (s.surface === "sidebar") {
-      for (const [id, rows] of s.placement.rows)
-        if (rows.length) tray = zone(s, "row:" + id, "hidden.row." + id, tray);
-    }
-    tray = zone(s, "provider", "hidden.provider", tray);
-  }
-  return tray;
-}
-function preview(s, editors, view) {
-  const { studio, surface, snapshot, settings } = s;
-  const level =
-    studio.preview === "Warning" ? "warning" : studio.preview === "Low" ? "low" : void 0;
-  const color = level && (settings.colors[level] ?? ROLE_THEME[level]);
-  const sample = color
-    ? {
-        ...settings,
-        colors: {
-          ...settings.colors,
-          good: color,
-          warning: color,
-          low: color,
-        },
-      }
-    : settings;
-  const displaySnapshot =
-    surface === "sidebar" && settings.sidebar.sessionTokens && snapshot && !snapshot.sessionTokens
-      ? {
-          ...snapshot,
-          sessionTokens: {
-            input: 42,
-            cachedInput: 0,
-            output: 7,
-          },
-        }
-      : snapshot;
-  const screen = displaySnapshot
-    ? {
-        ...s.screen,
-        state: "ready",
-        message: void 0,
-        snapshot: displaySnapshot,
-        settings: sample,
-      }
-    : s.screen;
-  const actions = [];
-  const none = ui.text(en["limits.none"], {
-    ...body,
-    color: "text-weak",
-    wrap: true,
-  });
-  let mock;
-  if (surface === "statusLine") {
-    const shown = strip(
-      {
-        ...screen,
-        page: studio.start,
-        move: (start) =>
-          s.navigate({
-            start,
-            selection: {
-              state: "inspect",
-              target: { part: "arrows" },
-            },
-          }),
-      },
-      view,
-      WIDTH,
-      {
-        overflow: studio.overflow === "simulate",
-        select: (group) =>
-          s.select({
-            part: "statusName",
-            item: {
-              kind: "provider",
-              id: group.providerId,
-            },
-          }),
-      },
-    );
-    mock = ui.col(
-      {
-        ...frame,
-        w: WIDTH,
-      },
-      [shown ?? none],
-    );
-    actions.push(
-      ui.row(
-        {
-          align: "center",
-          gap: 8,
-        },
-        [
-          ui.text("溢出", body),
-          ui.switch({
-            key: "overflow",
-            label: "溢出",
-            checked: studio.overflow === "simulate",
-            onChange: ({ checked }) =>
-              s.navigate({
-                overflow: checked ? "simulate" : "natural",
-                start: 0,
-              }),
-          }),
-        ],
-      ),
-    );
-  } else if (surface === "toast") {
-    const sentences = snapshot
-      ? toastSentences(
-          toastInput(snapshot, settings, {
-            width: 66,
-            nowMs: Date.now(),
-          }),
-        )
-      : [];
-    mock = ui.col(
-      {
-        ...frame,
-        w: WIDTH,
-        px: 12,
-        gap: 6,
-      },
-      [
-        ui.text(en["toast.title"], {
-          ...body,
-          weight: "semibold",
-        }),
-        ...(sentences.length
-          ? sentences.map((sentence) =>
-              ui.text(sentence, {
-                ...body,
-                wrap: true,
-              }),
-            )
-          : [none]),
-      ],
-    );
-    actions.push(
-      ui.button({
-        text: "测试浮动提示",
-        size: "small",
-        disabled: !sentences.length,
-        onPress: () => screen.testToast(sentences.join("\n"), settings.toast.seconds),
-      }),
-    );
-  } else {
-    mock = sidebar(s, screen, editors);
-    const insert = { kind: "insert" };
-    if (surface === "sidebar") {
-      const disabled = s.breaks.size >= s.placement.providers.length;
-      actions.push(
-        draggableAction(
-          insert,
-          "分隔线",
-          ui.button({
-            text: "+ 分隔线",
-            size: "small",
-            variant: "ghost",
-            disabled,
-            onPress: () => s.move(insert, 1),
-          }),
-          disabled,
-        ),
-      );
-    }
-  }
-  const known = new Set(snapshot?.providers.map((p) => p.providerId));
-  const saved = s.state.draft()?.saved()?.providers ?? [];
-  const { providerOrder, hidden, rowOrder } = settings[surface];
-  const offline = [
-    .../* @__PURE__ */ new Set([
-      ...providerOrder,
-      ...Object.keys(rowOrder),
-      ...hidden.filter((id) => !id.includes(".")),
-    ]),
-  ]
-    .filter((id) => snapshot && id !== "---" && !known.has(id))
-    .map((id) => saved.find((p) => p.id === id)?.label ?? id);
-  return ui.col(
-    {
-      w: WIDTH,
-      gap: 10,
-    },
-    [
-      mock,
-      ui.row(
-        {
-          gap: 2,
-          align: "center",
-        },
-        [
-          ui.text("模拟:", {
-            ...body,
-            color: "text-weak",
-          }),
-          ...PREVIEWS.map((value) =>
-            ui.pill({
-              key: "preview." + value,
-              text: value,
-              pressed: studio.preview === value,
-              onPress: () => s.navigate({ preview: value }),
-            }),
-          ),
-        ],
-      ),
-      ...actions,
-      hiddenTray(s),
-      ...(offline.length
-        ? [
-            ui.text("离线时已保存:" + offline.join(", ") + "(恢复后保留位置)", {
-              ...body,
-              wrap: true,
-              color: "text-weak",
-            }),
-          ]
-        : []),
-    ],
-  );
-}
-// src/rune/studio.ts
-var titles = {
-  sidebar: "侧栏",
-  collapsed: "折叠态",
-  statusLine: "状态行",
-  toast: "浮动提示",
-};
-var parts = {
-  title: "面板标题",
-  bar: "进度条",
-  empty: "空进度条",
-  provider: "服务商",
-  account: "账户",
-  label: "行标签",
-  percent: "百分比",
-  reset: "重置时间",
-  value: "余额",
-  error: "错误",
-  separator: "分隔符",
-  arrows: "滚动箭头",
-  statusName: "服务商",
-  runsOut: "耗尽",
-  gap: "服务商间距",
-  session: "会话 Token",
-  good: "余量充裕",
-  warning: "警告",
-  low: "偏低",
-};
-var button$1 = (text, onPress, key) =>
-  ui.button({
-    text,
-    onPress,
-    key,
-    variant: "ghost",
-    size: "small",
-  });
-function preset(s, name, rules, anchor) {
-  const key = "preset." + name;
-  const draft = s.state.draft();
-  const choices = PRESET_CHOICES[name];
-  return ui.settingsRow(
-    {
-      id: anchor ?? key,
-      title: name === "layout" ? "布局预设" : name === "words" ? "文字预设" : t(key),
-    },
-    ui.select({
-      key,
-      label: t(key),
-      value: presetChoice(name, draft.value),
-      placeholder: t("settings.custom"),
-      maxW: 150,
-      options: Object.keys(choices).map((value) => ({
-        value,
-        label: t(key + "." + value),
-      })),
-      onChange: ({ value }) =>
-        s.state.edit(() => {
-          if (!Object.hasOwn(choices, value)) return;
-          for (const [path, next] of Object.entries(choices[value])) {
-            if (!rules[path]) continue;
-            s.state.invalid.delete(path);
-            draft.set(path, next);
-          }
-        }),
-    }),
-  );
-}
-function overview(s) {
-  const { surface, placement } = s;
-  const nodes = [];
-  if (surface !== "sidebar" && placement.providers.length) {
-    const title = "编辑服务商";
-    nodes.push(
-      ui.settingsRow(
-        {
-          id: "choose.provider",
-          title,
-        },
-        ui.select({
-          key: "choose.provider",
-          label: title,
-          placeholder: "选择…",
-          maxW: 150,
-          options: placement.providers.map((value) => ({
-            value,
-            label: s.lines.find((line) => line.id === value)?.label ?? value,
-          })),
-          onChange: ({ value }) =>
-            s.select({
-              part: surface === "statusLine" ? "statusName" : "provider",
-              item: {
-                kind: "provider",
-                id: value,
-              },
-            }),
-        }),
-      ),
-    );
-  }
-  return nodes;
-}
-function customize(screen, editors, view, rules, actions, field, target) {
-  const s = createStudio(screen, rules, target);
-  const { studio, surface, state } = s;
-  const { selection } = studio;
-  const section = SECTIONS.find((section) => section.editor === surface);
-  function reset(keys) {
-    state.edit(() => {
-      for (const key of keys) {
-        if (!rules[key]) continue;
-        state.invalid.delete(key);
-        state.draft().reset(key);
-      }
-    });
-  }
-  const toolbar = ui.row(
-    {
-      gap: 6,
-      align: "center",
-      justify: "between",
-      w: "full",
-      wrap: true,
-    },
-    [
-      ui.row(
-        { gap: 4 },
-        ["sidebar", "statusLine", "toast"].map((key) =>
-          ui.pill({
-            key: "surface." + key,
-            text: titles[key],
-            pressed: key === (surface === "collapsed" ? "sidebar" : surface),
-            onPress: () => state.navigate(studioFor(key, studio.preview)),
-          }),
-        ),
-      ),
-      ui.row(
-        {
-          gap: 4,
-          align: "center",
-        },
-        [
-          button$1("所有颜色", () => s.navigate({ selection: { state: "colors" } })),
-          button$1(
-            "重置" + titles[surface],
-            () => {
-              reset([...resetKeys(section, rules), surface + ".show"]);
-              s.overview();
-            },
-            "reset." + surface,
-          ),
-          actions,
-        ],
-      ),
-    ],
-  );
-  const anchor =
-    target === "studio" ||
-    target === "editor." + surface ||
-    (target?.startsWith("section.") &&
-      SECTIONS.some(
-        (section) =>
-          "section." + section.id === target &&
-          (section.editor || section.preset || section.id === "places"),
-      ))
-      ? target
-      : void 0;
-  let title = titles[surface];
-  const rows = [];
-  function fields(keys) {
-    for (const key of keys) if (rules[key]) rows.push(field(key));
-  }
-  if (selection.state === "overview") {
-    if (rules[surface + ".show"]) rows.push(field(surface + ".show", anchor));
-    if (section.preset) rows.push(preset(s, section.preset, rules));
-    rows.push(...windowControl(s), ...overview(s));
-    fields(section.keys);
-    if (surface === "sidebar") {
-      fields([
-        "layout.providerGap",
-        "words.detail",
-        "words.onlyCurrentModel",
-        "words.customProviderPrefix",
-      ]);
-      rows.push(preset(s, "layout", rules), preset(s, "words", rules));
-    } else if (surface === "statusLine")
-      fields(["layout.separator", "words.onlyCurrentModel", "words.customProviderPrefix"]);
-  } else {
-    title =
-      selection.state === "colors"
-        ? "所有颜色"
-        : selection.target.item?.kind === "divider"
-          ? "分隔线"
-          : parts[selection.target.part];
-    if (selection.state === "colors") {
-      const keys = COLOR_ROLES.map((role) => "colors." + role);
-      rows.push(
-        preset(s, "colors", rules, anchor),
-        ui.settingsRow(
-          {
-            id: "reset.colors",
-            title: "颜色",
-          },
-          button$1("重置为 OpenCode 主题", () => reset(keys)),
-        ),
-      );
-      fields(keys);
-    } else {
-      const { part, item } = selection.target;
-      if (
-        item &&
-        (item.kind === "divider" ||
-          part === "label" ||
-          part === "provider" ||
-          part === "statusName")
-      )
-        rows.push(...selectedItem(s, item, editors));
-      if (surface !== "toast") fields(inspector(part, surface));
-    }
-  }
-  const heading = ui.row(
-    {
-      align: "center",
-      gap: 8,
-    },
-    [
-      ui.text(title, {
-        size: 13,
-        lineHeight: 16,
-        weight: "medium",
-      }),
-      ...(selection.state === "overview" ? [] : [button$1("← 总览", s.overview)]),
-    ],
-  );
-  return ui.col(
-    {
-      w: "full",
-      gap: 10,
-      key: "studio",
-    },
-    [
-      toolbar,
-      ui.row(
-        {
-          w: "full",
-          align: "start",
-          gap: 16,
-          wrap: true,
-        },
-        [
-          preview(s, editors, view),
-          ui.col(
-            {
-              key: "inspector",
-              w: 288,
-              minW: 288,
-              grow: 1,
-              shrink: true,
-              gap: 12,
-            },
-            [
-              heading,
-              ui.settingsList(
-                {
-                  key: "inspector.rows",
-                  w: "full",
-                },
-                rows,
-              ),
-            ],
-          ),
-        ],
-      ),
-    ],
-  );
-}
-// src/rune/settings.ts
-var note = (text, error = false) =>
-  ui.text(text, {
-    ...body,
-    wrap: true,
-    color: error ? "status-danger-strong" : "text-weak",
-  });
-var button = (text, onPress, disabled = false) =>
-  ui.button({
-    text,
-    onPress,
-    disabled,
-    variant: "ghost",
-    size: "small",
-  });
-var row = (id, title, description, control) =>
-  ui.settingsRow(
-    {
-      id,
-      title,
-      description,
-    },
-    control,
-  );
-var toggle = (key, label, checked, set, disabled = false) =>
-  ui.switch({
-    key,
-    label,
-    checked,
-    disabled,
-    onChange: (event) => set(event.checked),
-  });
-function title(key) {
-  return Object.hasOwn(en, "setting." + key) ? t("setting." + key) : key;
-}
-function actions(state, draft) {
-  const action = state.action();
-  const count = draft.count();
-  const invalid = state.invalid.size;
-  const saving = action.state === "saving";
-  const status = count
-    ? t(count === 1 ? "settings.unsaved.one" : "settings.unsaved.other", { count })
-    : t("settings.unsaved.none");
-  return ui.row(
-    {
-      key: "studio.actions",
-      gap: 4,
-      align: "center",
-    },
-    action.state === "confirm"
-      ? [
-          note(t("settings.discard.title")),
-          button("取消", state.cancel),
-          button(t("settings.discard"), state.discard),
-        ]
-      : [
-          ...(invalid || count
-            ? [note(invalid ? t("settings.invalid") : status, invalid > 0)]
-            : []),
-          button(t("settings.discard"), state.discard, saving || (!count && !invalid)),
-          ui.button({
-            text: t("settings.save"),
-            variant: "primary",
-            size: "small",
-            loading: saving && !action.key,
-            disabled: saving || !count || !!invalid,
-            onPress: () => void state.save(),
-          }),
-        ],
-  );
-}
-function setting(screen, editors, key, rule, instant = false, compact = false, anchor = key) {
-  const state = screen.preferences;
-  const draft = state.draft();
-  const value = draft.unset(key) ? null : draft.value(key);
-  const control = controlFor(key, rule, value);
-  const label =
-    compact && key.endsWith(".show")
-      ? "显示"
-      : key === "statusLine.detail"
-        ? "详细"
-        : key === "toast.seconds"
-          ? "秒数"
-          : key === "statusLine.autoScrollSeconds"
-            ? "自动滚动(秒)"
-            : title(key);
-  const description = "setting." + key + ".description";
-  const parts = [
-    Object.hasOwn(en, description) ? t(description) : "",
-    TUI_ONLY.has(key) ? t("settings.tuiOnly") : "",
-    key,
-  ];
-  const invalid = state.invalid.get(key);
-  const controls = [];
-  function set(next) {
-    if (instant) {
-      state.save(key, next);
-      return;
-    }
-    state.edit(() => {
-      state.invalid.delete(key);
-      if (next == null) draft.reset(key);
-      else draft.set(key, next);
-    });
-  }
-  function reject(text) {
-    state.edit(() => state.invalid.set(key, text));
-  }
-  if (control.kind === "switch")
-    controls.push(
-      toggle(key, label, value === true, set, instant && state.action().state === "saving"),
-    );
-  else if (control.kind === "select" || control.kind === "color") {
-    const choices = control.options;
-    controls.push(
-      ui.select({
-        key,
-        label,
-        value: String(value),
-        placeholder: t("settings.custom"),
-        maxW: compact ? 150 : 230,
-        options: choices.map(({ words, value }) => ({
-          value: String(value),
-          label: Object.hasOwn(en, words.key) ? t(words.key, words.params) : String(value),
-        })),
-        onChange: (event) => {
-          const option = choices.find((item) => String(item.value) === event.value);
-          if (option) set(option.value);
-        },
-      }),
-    );
-    if (control.kind === "color") {
-      const hex = typeof value === "string" && value.startsWith("#") ? value : "";
-      const role = key.slice(7);
-      controls.push(
-        ui.row(
-          {
-            gap: 6,
-            align: "center",
-          },
-          [
-            ui.box({
-              w: 16,
-              h: 16,
-              radius: 4,
-              fill: ink(screen.settings, role),
-            }),
-            editors.field(
-              key + ".hex",
-              label,
-              invalid ?? hex,
-              (text) => {
-                if (/^#[\da-f]{6}$/iu.test(text)) set(text);
-                else if (text === "") set(void 0);
-                else reject(text);
-              },
-              invalid !== void 0,
-              "#rrggbb",
-            ),
-          ],
-        ),
-      );
-    }
-  } else if (control.kind === "number" || control.kind === "text") {
-    if (control.kind === "number") {
-      const range = rangeWords(control);
-      if (range) parts.push(t(range.key, range.params));
-      if (control.word) parts.push(control.word);
-    }
-    controls.push(
-      editors.field(
-        key,
-        label,
-        invalid ?? String(value ?? ""),
-        (text) => {
-          if (control.kind === "text") {
-            if (text.length <= control.maxLength) set(text);
-            else reject(text);
-            return;
-          }
-          const number = text === control.word ? text : typedNumber(control, text);
-          if (number === void 0) reject(text);
-          else set(number);
-        },
-        invalid !== void 0,
-      ),
-    );
-  }
-  if (invalid !== void 0)
-    controls.push(note(t("settings.invalid") + (control.kind === "color" ? " #rrggbb" : ""), true));
-  return row(
-    anchor,
-    (draft.changedKeys().includes(key) ? "• " : "") + label,
-    compact
-      ? TUI_ONLY.has(key) || key === "toast.layout"
-        ? t("settings.tuiOnly")
-        : void 0
-      : parts.filter(Boolean).join(" · "),
-    controls.length === 1 ? controls[0] : ui.col({ gap: 4 }, controls),
-  );
-}
-function providerRows(screen, editors, rules, target) {
-  const state = screen.preferences;
-  const draft = state.draft();
-  const saved = draft.saved();
-  const rows = [];
-  const off = () => draft.value("providers.off") ?? [];
-  for (const provider of saved.providers) {
-    const { id, label } = provider;
-    const key = "provider." + id;
-    const found = screen.snapshot?.providers.find((p) => p.providerId === id);
-    const enabled = isTicked(off(), id);
-    const description =
-      id === "custom"
-        ? t(saved.custom.length === 1 ? "providers.defined.one" : "providers.defined.other", {
-            count: saved.custom.length,
-          })
-        : t(!found ? "providers.notFound" : found.error ? "providers.failing" : "providers.found");
-    rows.push(
-      row(
-        key,
-        label,
-        description,
-        toggle(key, t("providers.switch", { name: label }), enabled, (on) =>
-          state.edit(() => draft.set(PROVIDERS_KEY, withTick(off(), id, on))),
-        ),
-      ),
-    );
-    for (const nested of PROVIDER_KEYS[id] ?? [])
-      if (rules[nested] && (enabled || target === nested || state.invalid.has(nested)))
-        rows.push(setting(screen, editors, nested, rules[nested]));
-  }
-  for (const entry of saved.custom) {
-    const { id, request, label } = entry;
-    const key = "custom." + id;
-    const description = [
-      draft.changedSinceReview(id) ? t("providers.custom.changed") : "",
-      request
-        ? t("providers.custom.remote", {
-            key: request.key,
-            url: request.url,
-          })
-        : t("providers.custom.local"),
-      request?.insecure ? t("providers.custom.insecure") : "",
-    ]
-      .filter(Boolean)
-      .join(" ");
-    rows.push(
-      row(
-        key,
-        label,
-        description,
-        toggle(key, t("providers.switch", { name: label }), draft.customOn(id), (on) =>
-          state.edit(() => {
-            if (
-              draft.saved()?.custom.find((item) => item.id === id)?.fingerprint ===
-              entry.fingerprint
-            )
-              draft.switchCustom(id, on);
-          }),
-        ),
-      ),
-    );
-  }
-  return rows;
-}
-function renderPage(desktop, screen, editors, view, target) {
-  const { ctx, layout } = desktop;
-  const state = screen.preferences;
-  const page = state.page();
-  if (page.state === "idle")
-    Promise.resolve().then(() => {
-      if (state.page().state === "idle") state.load();
-    });
-  if (page.state === "error")
-    return ui.col({ gap: 8 }, [note(page.message, true), button("重试", () => void state.load())]);
-  if (page.state !== "ready") return note(t("settings.loading"));
-  const {
-    schema: { rules, path },
-    draft,
-  } = page;
-  const copy = (text) => ctx.GetService("System").CopyText(text);
-  const content = [];
-  const action = state.action();
-  if ("message" in action) content.push(note(action.message, action.state === "error"));
-  content.push(
-    customize(
-      screen,
-      editors,
-      view,
-      rules,
-      actions(state, draft),
-      (key, anchor) => setting(screen, editors, key, rules[key], false, true, anchor),
-      target,
-    ),
-  );
-  for (const section of SECTIONS) {
-    const { id } = section;
-    if (section.editor || section.preset || id === "places") continue;
-    const heading = "section." + id;
-    const reset =
-      section.instant || id === "file" || id === "opencode"
-        ? void 0
-        : ui.button({
-            key: "reset." + id,
-            text: t("settings.resetSection"),
-            size: "small",
-            variant: "ghost",
-            onPress: () =>
-              state.edit(() => {
-                for (const key of resetKeys(section, rules)) {
-                  state.invalid.delete(key);
-                  draft.reset(key);
-                }
-                if (id === "providers") draft.discardSwitches();
-              }),
-          });
-    const rows = [row(heading, t(heading), t(heading + ".description"), reset)];
-    if (id === "providers") rows.push(...providerRows(screen, editors, rules, target));
-    else
-      for (const { key, rule } of sectionRows(section, rules))
-        rows.push(setting(screen, editors, key, rule, section.instant));
-    if (id === "checking") {
-      const prices = state.prices();
-      rows.push(
-        row(
-          "prices",
-          "models.dev",
-          "message" in prices ? prices.message : void 0,
-          button("刷新价格", () => void state.download(), prices.state === "saving"),
-        ),
-      );
-    }
-    if (id === "plugin") {
-      for (const key of ["notices", "status"]) {
-        const info = state.info[key];
-        rows.push(
-          row(
-            "plugin." + key,
-            t("plugin." + key),
-            info.state === "loading"
-              ? t("settings.loading")
-              : info.state === "error"
-                ? info.message
-                : info.text,
-            key === "status" && info.state === "ready"
-              ? button(t("plugin.copy"), () => copy(info.text))
-              : void 0,
-          ),
-        );
-      }
-      rows.push(
-        row(
-          "reload",
-          "重新加载设置与安装报告",
-          void 0,
-          button("重新加载", () => void state.load(), action.state === "saving"),
-        ),
-      );
-    }
-    if (id === "file") {
-      if (isSettingsFilePath(path))
-        rows.push(
-          row(
-            "file.path",
-            "settings.jsonc",
-            path,
-            button(t("file.copyPath"), () => copy(path)),
-          ),
-        );
-      for (const key of fileOnlyKeys(rules))
-        rows.push(
-          row(
-            key,
-            title(key),
-            key + " · " + t("file.default", { value: JSON.stringify(rules[key].default) ?? "—" }),
-          ),
-        );
-    }
-    if (id === "opencode") {
-      const visible = layout.PanelState("quota", screen.sessionID) === "visible";
-      rows.push(
-        row(
-          "opencode.panel",
-          t("opencode.panel"),
-          "显示或隐藏本会话中的配额。",
-          toggle(
-            "opencode.panel",
-            t("opencode.panel"),
-            visible,
-            () => layout.TogglePanel("quota"),
-            !screen.sessionID || !screen.settings.sidebar.show,
-          ),
-        ),
-        row(
-          "opencode.theme",
-          t("opencode.theme"),
-          t("opencode.theme.description") + "(设置 → 外观)",
-        ),
-      );
-    }
-    content.push(ui.settingsList({ key: heading }, rows));
-  }
-  return ui.col(
-    {
-      gap: 16,
-      w: "full",
-      minW: 0,
-    },
-    content,
-  );
-}
-function registerSettings(desktop, editors) {
-  const { ctx, current } = desktop;
-  let contribution;
-  let signature = "";
-  let previousRules;
-  let previousSettings;
-  let check;
-  let probe = "rendered";
-  let visible = true;
-  const visibility = ctx.GetService("App").VisibilityChanged?.Connect((shown) => {
-    visible = shown;
-    probe = "rendered";
-  });
-  function stopChecking() {
-    if (check !== void 0) clearInterval(check);
-    check = void 0;
-    probe = "rendered";
-  }
-  function watch(state) {
-    if (!state?.draft()?.count() || state.previewMode() === "suspended") {
-      stopChecking();
-      return;
-    }
-    if (check !== void 0) return;
-    check = setInterval(() => {
-      if (!visible) return;
-      if (probe === "waiting") {
-        stopChecking();
-        editors.detach();
-        state.setPreview("suspended");
-        return;
-      }
-      probe = "waiting";
-      contribution?.Refresh();
-    }, 750);
-  }
-  function register() {
-    const screen = current();
-    watch(screen?.preferences);
-    const page = screen?.preferences.page();
-    const saved = screen?.preferences.draft()?.saved() ?? screen?.snapshot?.settings;
-    const rules = page?.state === "ready" ? page.schema.rules : SETTINGS_SCHEMA;
-    if (contribution && previousRules === rules && previousSettings === saved) {
-      contribution.Refresh();
-      return;
-    }
-    previousSettings = saved;
-    previousRules = rules;
-    const providers = saved?.providers ?? [];
-    const custom = saved?.custom ?? [];
-    const next = JSON.stringify([rules, providers, custom.map(({ id, label }) => [id, label])]);
-    if (contribution && signature === next) {
-      contribution.Refresh();
-      return;
-    }
-    signature = next;
-    const entries = desktopSettingsIndex(
-      rules,
-      {
-        providers,
-        custom,
-      },
-      t,
-    ).map(({ id, title, description, key, keywords, section }) => ({
-      id,
-      title,
-      description,
-      keywords: [key, section, ...(keywords ?? [])].filter(Boolean).join(" "),
-    }));
-    entries.unshift({
-      id: "studio",
-      title: "自定义",
-      keywords: "sidebar collapsed toast status line preview drag reorder divider hidden",
-    });
-    contribution?.Withdraw();
-    contribution = ctx.AddSettingsPage({
-      id: "quota",
-      title: t("settings.title"),
-      description: t("settings.intro"),
-      icon: "window-analytics",
-      entries,
-      render(view, props) {
-        probe = "rendered";
-        const shown = current();
-        if (shown?.preferences.previewMode() === "suspended")
-          Promise.resolve().then(() => shown.preferences.setPreview("active"));
-        return editors.render(() =>
-          shown
-            ? renderPage(desktop, shown, editors, view, props.target)
-            : note(t("settings.unavailable"), true),
-        );
-      },
-    });
-  }
-  register();
-  return {
-    Refresh: register,
-    Withdraw() {
-      stopChecking();
-      visibility?.Disconnect();
-      contribution?.Withdraw();
-    },
-  };
-}
-// src/rune/side-width.ts
-var MIN_SIDE = 320;
-var RAIL = 52;
-var DEFAULT_NAVIGATION = 240;
-function widthStep(held, widths, shows, measured, event = "measure") {
-  if (shows === "compact")
-    return {
-      held: held.state === "expanding" ? held : { state: "compact" },
-      widths,
-    };
-  const width = Math.round(measured);
-  if (!Number.isFinite(width) || width <= RAIL)
-    return {
-      held,
-      widths,
-    };
-  const next = {
-    state: shows,
-    width,
-  };
-  if (held.state === "resizing" && held.tab === shows)
-    return {
-      held: width === held.from && event !== "settled" ? held : next,
-      widths,
-    };
-  if (held.state === "compact" && shows === "quota")
-    return {
-      held: next,
-      widths: {
-        ...widths,
-        quota: width,
-      },
-    };
-  if (held.state === shows) {
-    const delta = Math.abs(held.width - width);
-    if (!delta || event === "viewport" || delta === DEFAULT_NAVIGATION)
-      return {
-        held: next,
-        widths,
-      };
-    return {
-      held: next,
-      widths: {
-        ...widths,
-        [shows]: width,
-      },
-    };
-  }
-  if (held.state === "unseen")
-    widths = {
-      ...widths,
-      other: width,
-    };
-  if (shows === "other" && !widths.other)
-    return {
-      held: next,
-      widths: {
-        ...widths,
-        other: width,
-      },
-    };
-  const target = widths[shows];
-  if (target ? width === target : width <= MIN_SIDE)
-    return {
-      held: next,
-      widths,
-    };
-  return {
-    held: {
-      state: "resizing",
-      tab: shows,
-      from: width,
-    },
-    widths,
-    resize: target,
-  };
-}
-function createSideWidth(plugin, layout) {
-  const sessions = /* @__PURE__ */ new Map();
-  let widths = {
-    quota: 0,
-    other: 0,
-  };
-  let pending;
-  function cancel() {
-    if (!pending) return;
-    clearTimeout(pending.timer);
-    pending.session.held = { state: "hidden" };
-    pending = void 0;
-  }
-  function mode(sessionID, session, visible) {
-    if (layout.Narrow() || layout.RegionOpen?.(sessionID) === false) return;
-    if (visible && session.panel === "compact") return "compact";
-    if (visible && session.panel === "split") return "other";
-    if (
-      layout
-        .StoredPanels?.(sessionID)
-        .some((key) => key !== plugin + ":quota" && layout.PanelState(key, sessionID) === "visible")
-    )
-      return "other";
-    if (visible && session.panel === "side") return "quota";
-  }
-  function schedule(sessionID, session, tab, target) {
-    pending = {
-      session,
-      timer: setTimeout(() => {
-        if (mode(sessionID, session, layout.PanelState("quota", sessionID) === "visible") !== tab) {
-          cancel();
-          return;
-        }
-        layout.ResizeSide?.(target);
-        pending = {
-          session,
-          timer: setTimeout(() => {
-            pending = void 0;
-            const width = layout.SideWidth?.() ?? 0;
-            session.held =
-              Number.isFinite(width) && width > RAIL
-                ? widthStep(session.held, widths, tab, width, "settled").held
-                : { state: "hidden" };
-          }, 1),
-        };
-      }, 0),
-    };
-  }
-  function observe(sessionID, session, visible, source) {
-    if (!layout.SideWidth || !layout.ResizeSide || !layout.StoredPanels) return;
-    const shows = mode(sessionID, session, visible);
-    if (!shows) {
-      cancel();
-      if (session.held.state !== "unseen") session.held = { state: "hidden" };
-      return;
-    }
-    const width = layout.SideWidth();
-    if (source === "panel" && session.viewport !== void 0 && session.held.state === shows) return;
-    const step = widthStep(
-      session.held,
-      widths,
-      shows,
-      width,
-      source === "viewport" ? "viewport" : "measure",
-    );
-    if (step.held === session.held) return;
-    cancel();
-    session.held = step.held;
-    widths = step.widths;
-    if (step.resize !== void 0 && step.held.state === "resizing")
-      schedule(sessionID, session, step.held.tab, step.resize);
-  }
-  return {
-    cancel,
-    toggle(sessionID, compact) {
-      const session = sessions.get(sessionID);
-      if (!session || session.panel === "bottom" || session.panel === "split") return;
-      cancel();
-      session.held = { state: compact ? "compact" : "expanding" };
-      session.panel = "compact";
-    },
-    panel(sessionID, props, compact) {
-      if (!props.active || props.placement === "mobile" || !props.pane) return;
-      const session = sessions.get(sessionID) ?? { held: { state: "unseen" } };
-      session.panel = props.pane === "side" && compact ? "compact" : props.pane;
-      sessions.set(sessionID, session);
-      observe(sessionID, session, true, "panel");
-    },
-    window(sessionID, width) {
-      const visible = layout.PanelState("quota", sessionID) === "visible";
-      const session = sessions.get(sessionID);
-      if (!session?.panel) {
-        if (visible) {
-          layout.SideWidth?.();
-          sessions.set(sessionID, {
-            held: { state: "unseen" },
-            viewport: width,
-          });
-        }
-        return visible;
-      }
-      const resized = session.viewport !== void 0 && width !== void 0 && width !== session.viewport;
-      session.viewport = width;
-      observe(sessionID, session, visible, resized ? "viewport" : "window");
-      return visible;
-    },
-  };
 }
 // src/rune/toasts.ts
 /** While the Toast page shows, a new copy of its preview comes this often (see above)... */
@@ -10013,11 +6355,6 @@ function pillLabel(group, groups, composer = false) {
 function addSurfaces(desktop, side) {
   const { ctx, current, layout } = desktop;
   const open = () => current()?.open();
-  function settings() {
-    const dialog = ctx.GetService("Dialog");
-    if (dialog.IsOpen("quota")) dialog.Close();
-    layout.OpenSettings("quota");
-  }
   const i18n = ctx.GetService("I18n");
   let windowWidth;
   let resize = 0;
@@ -10036,7 +6373,7 @@ function addSurfaces(desktop, side) {
       return view.Memo(
         "quota-status",
         screen.version + ":" + width + ":" + resize + ":" + screen.dialog.version(),
-        () => screen.dialog.render(screen, width, i18n, settings),
+        () => screen.dialog.render(screen, width, i18n),
       );
     },
   });
@@ -10093,32 +6430,15 @@ function addSurfaces(desktop, side) {
     ctx.AddSlot({
       id: "quota",
       at: "window.bottom",
-      render(view, props) {
+      render(_view, props) {
         const width = props.width && props.width > 0 ? Math.floor(props.width) : void 0;
         if (windowWidth !== width) {
           windowWidth = width;
           resize++;
           dialog.Refresh();
         }
-        const screen = current(props);
-        if (!screen) return null;
-        const panelOnScreen = !!screen.sessionID && side.window(screen.sessionID, width);
-        if (
-          !statusStripShows(screen.settings, {
-            home: !screen.sessionID,
-            panelOnScreen,
-          })
-        )
-          return null;
-        return view.Memo("quota-strip", screen.version + ":" + resize, () =>
-          strip(screen, view, width ?? 800),
-        );
+        return null;
       },
-    }),
-    ctx.AddCommand({
-      id: "settings",
-      title: "配额设置",
-      run: settings,
     }),
     ctx.AddCommand({
       id: "usage",
@@ -10169,13 +6489,13 @@ function createWindowToasts(ctx) {
     },
     display(value) {
       const folder = value?.noticeFolder;
-      if (!folder) return surfaceSettings(value ?? snapshot(), route?.preview());
+      if (!folder) return surfaceSettings(value ?? snapshot());
       if (
         targetServer(folder.server) !== targetServer(route?.scope.server) ||
         folder.directory !== route?.scope.directory
       )
         return surfaceSettings(folder.latest);
-      return surfaceSettings(snapshot() ?? folder.latest, route?.preview());
+      return surfaceSettings(snapshot() ?? folder.latest);
     },
     terminalWidth: () => 66,
     isChildSession: () => !!sessions.Routed()?.parentId,
@@ -10228,7 +6548,7 @@ function createWindowToasts(ctx) {
       };
       toasts.showResetNotices(queued);
     },
-    watch(scope, quota, listen, active, preview) {
+    watch(scope, quota, listen, active) {
       route = {
         folder: {
           server: targetServer(scope.server),
@@ -10237,7 +6557,6 @@ function createWindowToasts(ctx) {
         scope,
         quota,
         active,
-        preview,
       };
       const { directory } = scope;
       const stop = listenForTurns(
@@ -10297,7 +6616,6 @@ var init_default = require("@opencode/plugin").defineWindow((ctx) => {
     for (const item of contributions) item.Refresh();
   }
   const dialogEditors = createEditors(ctx, invalidate);
-  const settingsEditors = createEditors(ctx, invalidate);
   function current(props) {
     if (windowState.state !== "watching" && windowState.state !== "unavailable") return;
     const session = sessions.Routed();
@@ -10368,43 +6686,12 @@ var init_default = require("@opencode/plugin").defineWindow((ctx) => {
         onSnapshot(snapshot) {
           if (!active()) return;
           pending = void 0;
-          if (snapshot.settings) preferences.receive(snapshot.settings);
           if (sessionID && !sessions.Routed()?.parentId) toasts.notices(snapshot);
-          syncScroll(surfaceSettings(snapshot, preferences.preview()).statusLine.autoScrollSeconds);
         },
       },
     );
-    const preferences = createSettingsPageState(
-      quota,
-      () => {
-        if (preferences.draft()?.saved())
-          syncScroll(Number(preferences.preview()?.["statusLine.autoScrollSeconds"]) || 0);
-        invalidate();
-      },
-      active,
-      sessionID,
-    );
     const quotaDialog = createDialog(quota, scope, dialogEditors, active, invalidate);
-    const stopTurns = toasts.watch(scope, quota, listen, active, preferences.preview);
-    let scroll;
-    let page = 0;
-    let nextPage = 0;
-    function syncScroll(seconds) {
-      if (seconds === (scroll?.seconds ?? 0)) return;
-      if (scroll) clearInterval(scroll.timer);
-      scroll =
-        seconds > 0
-          ? {
-              seconds,
-              timer: setInterval(() => move(nextPage), seconds * 1e3),
-            }
-          : void 0;
-    }
-    function move(to) {
-      if (!active() || page === to) return;
-      page = to;
-      invalidate();
-    }
+    const stopTurns = toasts.watch(scope, quota, listen, active);
     let activity = "idle";
     async function refresh() {
       if (!active() || activity === "refreshing") return;
@@ -10427,14 +6714,8 @@ var init_default = require("@opencode/plugin").defineWindow((ctx) => {
       const common = {
         ...scope,
         key,
-        preferences,
         dialog: quotaDialog,
-        settings: surfaceSettings(snapshot, preferences.preview()),
-        testToast(description, seconds) {
-          if (active() && !offline) toasts.test(description, seconds);
-        },
-        page,
-        move,
+        settings: surfaceSettings(snapshot),
         refresh,
         activity,
         version: JSON.stringify([key, version, theme.Current().id]),
@@ -10442,9 +6723,6 @@ var init_default = require("@opencode/plugin").defineWindow((ctx) => {
           if (!active()) return;
           quotaDialog.ask(tab === "cost" || tab === "tokens" ? tab : "limits");
           dialog.Open("quota");
-        },
-        paged(next) {
-          nextPage = next;
         },
       };
       if (offline)
@@ -10493,8 +6771,6 @@ var init_default = require("@opencode/plugin").defineWindow((ctx) => {
         stopTurns();
         toasts.clearActive();
         dialogEditors.detach();
-        settingsEditors.detach();
-        if (scroll) clearInterval(scroll.timer);
       },
     };
     windowState = watch;
@@ -10535,7 +6811,6 @@ var init_default = require("@opencode/plugin").defineWindow((ctx) => {
       windowState = { state: "disposed" };
       if (previous.state === "watching") previous.stop();
       dialogEditors.dispose();
-      settingsEditors.dispose();
       for (const connection of connections) connection.Disconnect();
       if (dialog.IsOpen("quota")) dialog.Close();
       for (const item of contributions) item.Withdraw();
@@ -10547,6 +6822,6 @@ var init_default = require("@opencode/plugin").defineWindow((ctx) => {
     layout,
     current,
   };
-  contributions.push(...addSurfaces(desktop, side), registerSettings(desktop, settingsEditors));
+  contributions.push(...addSurfaces(desktop, side));
 });
 module.exports = init_default;

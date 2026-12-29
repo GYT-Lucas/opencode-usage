@@ -247,7 +247,7 @@ export function addPanel(desktop: Desktop, side: ReturnType<typeof createSideWid
   const { ctx, layout, current } = desktop;
   // Rune silently declines compact mode for a split or shared side pane.
   // Keep a local rail until Rune confirms it, then follow native divider drags.
-  let localRail: Screen["preferences"] | undefined;
+  let localRail: boolean | undefined;
   const panel = ctx.AddPanel({
     id: "quota",
     title: en["panel.tab"],
@@ -258,9 +258,9 @@ export function addPanel(desktop: Desktop, side: ReturnType<typeof createSideWid
     render(view, props) {
       const screen = current(props);
       if (!screen?.sessionID || !screen.settings.sidebar.show) return null;
-      const { settings, preferences, sessionID } = screen;
-      if (props.compact || localRail !== preferences) localRail = undefined;
-      const compact = props.compact || localRail === preferences;
+      const { settings, sessionID } = screen;
+      if (props.compact) localRail = undefined;
+      const compact = props.compact || localRail === true;
       side.panel(sessionID, props, compact);
       const width = props.width && props.width > 0 ? Math.floor(props.width) : 320;
       return view.Memo(
@@ -268,8 +268,8 @@ export function addPanel(desktop: Desktop, side: ReturnType<typeof createSideWid
         screen.version + (compact ? ":rail:" : ":full:") + width,
         () => {
           const toggle = view.Handler(() => {
-            if (current(props)?.preferences !== preferences) return;
-            localRail = compact ? undefined : preferences;
+            if (current(props)?.sessionID !== sessionID) return;
+            localRail = !compact;
             side.toggle(sessionID, !compact);
             layout.SetPanelCompact("quota", !compact);
             panel.Refresh();
