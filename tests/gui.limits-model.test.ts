@@ -193,11 +193,17 @@ describe("GUI limit cards", () => {
       words: { ...DEFAULT_WORDS, percent: "used" as const, detail: "detailed" as const },
     };
     const cards = limitCards(snapshot, displayOf(snapshot), NOW);
-    expect(cards.map((card) => card.providerId)).toEqual(["openrouter", "anthropic"]);
+    expect(cards.map((card) => card.providerId)).toEqual([
+      "openrouter",
+      "anthropic",
+      "opencode-go",
+    ]);
     expect(cards[0]).toMatchObject({ error: "Sign in again", current: false });
     expect(cards[0]?.rows[0]).toMatchObject({ value: "$12.40 left" });
     expect(cards[0]?.rows[0]?.level).toBeUndefined();
     expect(cards[1]?.rows.map((item) => item.value)).toEqual(["70% used", "90% used", "10% used"]);
+    // The reserved slot joins the end and carries no rows until the provider reports.
+    expect(cards[2]).toMatchObject({ name: "OpenCode Go", placeholder: true, rows: [] });
   });
 
   it("says on each card how long ago its rows were checked, counting on until a refresh", () => {
@@ -209,10 +215,11 @@ describe("GUI limit cards", () => {
       const shown = { ...SNAPSHOT, providers };
       return limitCards(shown, displayOf(shown), nowMs).map((card) => card.checked);
     };
-    expect(ages(NOW - 2 * HOUR, NOW)).toEqual(["checked 2 h ago", undefined]);
-    expect(ages(NOW - 2 * HOUR, NOW + HOUR)).toEqual(["checked 3 h ago", undefined]);
+    // Two real cards, then the reserved OpenCode Go slot (never "checked").
+    expect(ages(NOW - 2 * HOUR, NOW)).toEqual(["checked 2 h ago", undefined, undefined]);
+    expect(ages(NOW - 2 * HOUR, NOW + HOUR)).toEqual(["checked 3 h ago", undefined, undefined]);
     // A refresh brings new rows.
-    expect(ages(NOW + HOUR, NOW + HOUR)).toEqual(["checked just now", undefined]);
+    expect(ages(NOW + HOUR, NOW + HOUR)).toEqual(["checked just now", undefined, undefined]);
   });
 
   it("shows one provider when it is picked", () => {
@@ -252,6 +259,7 @@ describe("GUI limit cards", () => {
     expect(limitCards(shown, displayOf(shown), NOW).map((card) => card.account)).toEqual([
       "Personal (Plus)",
       "Work (Plus)",
+      undefined,
     ]);
   });
 });

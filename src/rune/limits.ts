@@ -84,6 +84,11 @@ function group(
       ? [ui.text(card.error, { ...body, wrap: true, color: ink(settings, "error") })]
       : []),
   ];
+  // A reserved slot keeps the provider's place until it reports data; one muted line only.
+  if (card.placeholder) {
+    nodes.push(ui.text(en["limits.reserved"], { size: 11.5, color: "text-weak" }));
+    return nodes;
+  }
   const sizes = grid(card.rows, inner, true);
   for (const row of card.rows) {
     const when =

@@ -54,6 +54,8 @@ export type LimitCard = {
   /** The provider serves the session's current model; false when the snapshot doesn't say. */
   current: boolean;
   rows: LimitRow[];
+  /** A reserved slot for a provider not connected yet; it renders one muted line. */
+  placeholder?: boolean;
 };
 
 export type SessionStrip = {
@@ -97,6 +99,11 @@ export function displayOf(
  * The cards of the Limits view, in the sidebar's order; with `providerId`, that provider's only.
  * Nothing the sidebar hides is left out here: the window shows every provider and row.
  */
+/** Providers kept visible as reserved slots until they report data (OpenCode Go is planned). */
+const RESERVED_PROVIDERS = [{ providerId: "opencode-go", name: "OpenCode Go" }] as const;
+
+/** The cards of the Limits view, in the sidebar's order; with `providerId`, that provider's only.
+ *  Reserved providers missing from the snapshot join the end so their slot stays visible. */
 export function limitCards(
   snapshot: QuotaSnapshot,
   display: GuiDisplay,
@@ -118,7 +125,7 @@ export function limitCards(
     evenUse: display.evenUse,
     pace: "all",
   };
-  return visibleGroups(snapshot, rows, "sidebar", words)
+  const cards: LimitCard[] = visibleGroups(snapshot, rows, "sidebar", words)
     .filter((group) => providerId === undefined || group.providerId === providerId)
     .map((group) => {
       const error = errorWords(group, nowMs);
@@ -162,6 +169,19 @@ export function limitCards(
         }),
       };
     });
+  for (const reserved of RESERVED_PROVIDERS) {
+    const picked = providerId === undefined || providerId === reserved.providerId;
+    if (picked && !cards.some((card) => card.providerId === reserved.providerId))
+      cards.push({
+        id: reserved.providerId + ".reserved",
+        providerId: reserved.providerId,
+        name: reserved.name,
+        current: false,
+        placeholder: true,
+        rows: [],
+      });
+  }
+  return cards;
 }
 
 /**

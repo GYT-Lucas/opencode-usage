@@ -37,6 +37,10 @@ export function displayOf(snapshot, preview) {
  * The cards of the Limits view, in the sidebar's order; with `providerId`, that provider's only.
  * Nothing the sidebar hides is left out here: the window shows every provider and row.
  */
+/** Providers kept visible as reserved slots until they report data (OpenCode Go is planned). */
+const RESERVED_PROVIDERS = [{ providerId: "opencode-go", name: "OpenCode Go" }];
+/** The cards of the Limits view, in the sidebar's order; with `providerId`, that provider's only.
+ *  Reserved providers missing from the snapshot join the end so their slot stays visible. */
 export function limitCards(snapshot, display, nowMs, providerId) {
   const { words } = display;
   const rows = {
@@ -53,7 +57,7 @@ export function limitCards(snapshot, display, nowMs, providerId) {
     evenUse: display.evenUse,
     pace: "all",
   };
-  return visibleGroups(snapshot, rows, "sidebar", words)
+  const cards = visibleGroups(snapshot, rows, "sidebar", words)
     .filter((group) => providerId === undefined || group.providerId === providerId)
     .map((group) => {
       const error = errorWords(group, nowMs);
@@ -97,6 +101,19 @@ export function limitCards(snapshot, display, nowMs, providerId) {
         }),
       };
     });
+  for (const reserved of RESERVED_PROVIDERS) {
+    const picked = providerId === undefined || providerId === reserved.providerId;
+    if (picked && !cards.some((card) => card.providerId === reserved.providerId))
+      cards.push({
+        id: reserved.providerId + ".reserved",
+        providerId: reserved.providerId,
+        name: reserved.name,
+        current: false,
+        placeholder: true,
+        rows: [],
+      });
+  }
+  return cards;
 }
 /**
  * How a row writes when it resets: weekday and time ("Mon 03:00"), with the month and day too

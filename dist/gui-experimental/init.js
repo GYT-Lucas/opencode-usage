@@ -911,6 +911,7 @@ var en = {
   "limits.current": "提供当前模型",
   "limits.resetsIn": "{{time}} 后重置",
   "limits.noReset": "无重置时间",
+  "limits.reserved": "未接入（预留），配置凭据后自动显示余额与用量",
   "limits.evenUse": "均匀使用:{{percent}}",
   "limits.session": "当前会话",
   "limits.sessionTree": "当前会话 + 子代理",
@@ -3603,6 +3604,15 @@ function displayOf(snapshot, preview) {
  * The cards of the Limits view, in the sidebar's order; with `providerId`, that provider's only.
  * Nothing the sidebar hides is left out here: the window shows every provider and row.
  */
+/** Providers kept visible as reserved slots until they report data (OpenCode Go is planned). */
+var RESERVED_PROVIDERS = [
+  {
+    providerId: "opencode-go",
+    name: "OpenCode Go",
+  },
+];
+/** The cards of the Limits view, in the sidebar's order; with `providerId`, that provider's only.
+ *  Reserved providers missing from the snapshot join the end so their slot stays visible. */
 function limitCards(snapshot, display, nowMs, providerId) {
   const { words } = display;
   const rows = {
@@ -3622,7 +3632,7 @@ function limitCards(snapshot, display, nowMs, providerId) {
     evenUse: display.evenUse,
     pace: "all",
   };
-  return visibleGroups(snapshot, rows, "sidebar", words)
+  const cards = visibleGroups(snapshot, rows, "sidebar", words)
     .filter((group) => providerId === void 0 || group.providerId === providerId)
     .map((group) => {
       const error = errorWords(group, nowMs);
@@ -3664,6 +3674,20 @@ function limitCards(snapshot, display, nowMs, providerId) {
         }),
       };
     });
+  for (const reserved of RESERVED_PROVIDERS)
+    if (
+      (providerId === void 0 || providerId === reserved.providerId) &&
+      !cards.some((card) => card.providerId === reserved.providerId)
+    )
+      cards.push({
+        id: reserved.providerId + ".reserved",
+        providerId: reserved.providerId,
+        name: reserved.name,
+        current: false,
+        placeholder: true,
+        rows: [],
+      });
+  return cards;
 }
 /** The providers the Limits view can filter by, in the snapshot's order: [id, name]. */
 function limitProviders(snapshot) {
@@ -4460,6 +4484,15 @@ function group(card, settings, inner, i18n) {
         ]
       : []),
   ];
+  if (card.placeholder) {
+    nodes.push(
+      ui.text(en["limits.reserved"], {
+        size: 11.5,
+        color: "text-weak",
+      }),
+    );
+    return nodes;
+  }
   const sizes = grid(card.rows, inner, true);
   for (const row of card.rows) {
     const when =

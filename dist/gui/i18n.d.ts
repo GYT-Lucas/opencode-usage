@@ -49,6 +49,7 @@ export declare const en: {
   readonly "limits.current": "提供当前模型";
   readonly "limits.resetsIn": "{{time}} 后重置";
   readonly "limits.noReset": "无重置时间";
+  readonly "limits.reserved": "未接入（预留），配置凭据后自动显示余额与用量";
   readonly "limits.evenUse": "均匀使用:{{percent}}";
   readonly "limits.session": "当前会话";
   readonly "limits.sessionTree": "当前会话 + 子代理";

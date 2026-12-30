@@ -42,6 +42,8 @@ export type LimitCard = {
   /** The provider serves the session's current model; false when the snapshot doesn't say. */
   current: boolean;
   rows: LimitRow[];
+  /** A reserved slot for a provider not connected yet; it renders one muted line. */
+  placeholder?: boolean;
 };
 export type SessionStrip = {
   /** True when the counts include the session's subagents (`words.sessionTokens` "tree"). */
@@ -55,10 +57,8 @@ export declare function displayOf(
   snapshot: QuotaSnapshot | undefined,
   preview?: ReturnType<typeof settingsFromValues>,
 ): GuiDisplay;
-/**
- * The cards of the Limits view, in the sidebar's order; with `providerId`, that provider's only.
- * Nothing the sidebar hides is left out here: the window shows every provider and row.
- */
+/** The cards of the Limits view, in the sidebar's order; with `providerId`, that provider's only.
+ *  Reserved providers missing from the snapshot join the end so their slot stays visible. */
 export declare function limitCards(
   snapshot: QuotaSnapshot,
   display: GuiDisplay,
