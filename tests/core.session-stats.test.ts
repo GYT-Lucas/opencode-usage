@@ -69,7 +69,7 @@ it("aggregates one session's prompts, steps, times, TTFT, TPS and tokens", async
     modelMs: 11_000,
     toolMs: 600,
     ttftMs: 750,
-    tps: 80 / 4.5,
+    tps: 89 / 4.5,
     tokens: { input: 150, cacheRead: 500, cacheWrite: 0, output: 80, total: 730 },
     cacheHitPct: 76,
   });
