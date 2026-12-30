@@ -4931,6 +4931,14 @@ function breakdown(props, by, width) {
       }),
     ),
   );
+  const inner = width - 2 * card.pad;
+  const columns = width >= 640 ? 2 : 1;
+  const columnGap = 18;
+  const columnWidth = (inner - columnGap * (columns - 1)) / columns;
+  const mini = {
+    size: 11,
+    lineHeight: 15,
+  };
   const list = rows.map((row) => {
     const value = mode === "cost" && !row.priced ? "—" : amount(mode)(row.value);
     const other =
@@ -4943,7 +4951,8 @@ function breakdown(props, by, width) {
         key: "breakdown." + row.key,
         label: row.name,
         w: "full",
-        gap: 3,
+        grow: 1,
+        gap: 2,
         onPress:
           by === "model"
             ? () =>
@@ -4964,6 +4973,7 @@ function breakdown(props, by, width) {
           [
             ui.text(row.name, {
               ...body,
+              ...mini,
               weight: "medium",
               truncate: true,
               shrink: true,
@@ -4972,6 +4982,7 @@ function breakdown(props, by, width) {
             }),
             ui.text(value + " · " + formatShare(row.share), {
               ...body,
+              ...mini,
               textAlign: "end",
               weight: "semibold",
             }),
@@ -4980,16 +4991,16 @@ function breakdown(props, by, width) {
         ui.row(
           {
             w: "full",
-            h: 5,
+            h: 4,
             fill: "surface-2",
-            radius: 3,
+            radius: 2,
             clip: true,
           },
           row.share > 0
             ? [
                 ui.box({
-                  w: (width - 2 * card.pad) * row.share,
-                  h: 5,
+                  w: columnWidth * row.share,
+                  h: 4,
                   fill: series(row.color ?? 0),
                 }),
               ]
@@ -4997,6 +5008,8 @@ function breakdown(props, by, width) {
         ),
         ui.text(other + (mode === "cost" ? " Token" : "") + cache, {
           ...muted,
+          size: 10.5,
+          lineHeight: 14,
           w: "full",
           textAlign: "end",
           color: row.cache?.low ? "status-warning" : "text-weak",
@@ -5004,7 +5017,30 @@ function breakdown(props, by, width) {
       ],
     );
   });
-  return cardShell(cardTitle(2, t("usage.breakdown")), picker, list);
+  const grid = [];
+  for (let index = 0; index < list.length; index += columns) {
+    const cells = list.slice(index, index + columns);
+    while (cells.length < columns) cells.push(ui.box({ grow: 1 }));
+    grid.push(
+      ui.row(
+        {
+          w: "full",
+          gap: columnGap,
+          align: "start",
+        },
+        cells,
+      ),
+    );
+  }
+  return cardShell(cardTitle(2, t("usage.breakdown")), picker, [
+    ui.col(
+      {
+        w: "full",
+        gap: 6,
+      },
+      grid,
+    ),
+  ]);
 }
 function usage(props) {
   const { report, mode, detail, provider, width, show, slice } = props;

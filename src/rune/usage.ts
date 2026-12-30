@@ -157,6 +157,12 @@ function breakdown(props: ReportProps, by: UsageBreakdown, width: number) {
       }),
     ),
   );
+  // Mini two-column grid on wide windows, one column when narrow; bars sized per column.
+  const inner = width - 2 * card.pad;
+  const columns = width >= 640 ? 2 : 1;
+  const columnGap = 18;
+  const columnWidth = (inner - columnGap * (columns - 1)) / columns;
+  const mini = { size: 11, lineHeight: 15 } as const;
   const list = rows.map((row) => {
     const value = mode === "cost" && !row.priced ? "—" : amount(mode)(row.value);
     const other =
@@ -173,13 +179,15 @@ function breakdown(props: ReportProps, by: UsageBreakdown, width: number) {
         key: "breakdown." + row.key,
         label: row.name,
         w: "full",
-        gap: 3,
+        grow: 1,
+        gap: 2,
         onPress: by === "model" ? () => show({ state: "model", key: row.key }) : undefined,
       },
       [
         ui.row({ w: "full", gap: 8, wrap: true, justify: "between" }, [
           ui.text(row.name, {
             ...body,
+            ...mini,
             weight: "medium",
             truncate: true,
             shrink: true,
@@ -188,17 +196,18 @@ function breakdown(props: ReportProps, by: UsageBreakdown, width: number) {
           }),
           ui.text(value + " · " + formatShare(row.share), {
             ...body,
+            ...mini,
             textAlign: "end",
             weight: "semibold",
           }),
         ]),
         ui.row(
-          { w: "full", h: 5, fill: "surface-2", radius: 3, clip: true },
+          { w: "full", h: 4, fill: "surface-2", radius: 2, clip: true },
           row.share > 0
             ? [
                 ui.box({
-                  w: (width - 2 * card.pad) * row.share,
-                  h: 5,
+                  w: columnWidth * row.share,
+                  h: 4,
                   fill: series(row.color ?? 0),
                 }),
               ]
@@ -206,6 +215,8 @@ function breakdown(props: ReportProps, by: UsageBreakdown, width: number) {
         ),
         ui.text(other + (mode === "cost" ? " Token" : "") + cache, {
           ...muted,
+          size: 10.5,
+          lineHeight: 14,
           w: "full",
           textAlign: "end",
           color: row.cache?.low ? "status-warning" : "text-weak",
@@ -213,7 +224,16 @@ function breakdown(props: ReportProps, by: UsageBreakdown, width: number) {
       ],
     );
   });
-  return cardShell(cardTitle(2, t("usage.breakdown")), picker, list);
+  // Pair rows side by side; the second cell stays empty when the count is odd.
+  const grid: RuneNode[] = [];
+  for (let index = 0; index < list.length; index += columns) {
+    const cells = list.slice(index, index + columns);
+    while (cells.length < columns) cells.push(ui.box({ grow: 1 }));
+    grid.push(ui.row({ w: "full", gap: columnGap, align: "start" }, cells));
+  }
+  return cardShell(cardTitle(2, t("usage.breakdown")), picker, [
+    ui.col({ w: "full", gap: 6 }, grid),
+  ]);
 }
 
 export function usage(props: ReportProps): RuneNode[] {
