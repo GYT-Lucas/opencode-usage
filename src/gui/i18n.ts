@@ -99,6 +99,8 @@ export const en = {
   "usage.type.cacheWrite": "缓存写入",
   "usage.type.output": "输出",
   "usage.breakdown": "明细",
+  "usage.slice.types": "按类型",
+  "usage.slice.breakdown": "明细",
   "usage.overview": "总览",
   "usage.by.model": "模型",
   "usage.by.provider": "服务商",

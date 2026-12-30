@@ -150,11 +150,26 @@ describe("Rune usage dialog", () => {
     expect(h.editors).toHaveLength(2);
     h.dispose();
   });
+  it("shows the by-type pair by default and swaps in the breakdown only behind the 明细 switch", async () => {
+    const h = await loaded();
+    // Default: compact by-type pair, no per-row list.
+    expect(text(h.status())).toContain("按类型列成本");
+    expect(nodes(h.status()).find((n) => n.key === "breakdown.openai")).toBeUndefined();
+    // Switching to 明细 replaces the pair with the breakdown list (grouped by model first).
+    named(h.status(), "明细").onPress!();
+    expect(text(h.status())).not.toContain("按类型列成本");
+    expect(keyed(h.status(), "breakdown.openai\nsol")).toBeDefined();
+    // And back.
+    named(h.status(), "按类型").onPress!();
+    expect(text(h.status())).toContain("按类型列成本");
+    h.dispose();
+  });
   it("filters provider totals and opens a model's detail with token and cost bars, cache hit and per-million price", async () => {
     const h = await loaded();
     keyed(h.status(), "provider.pick").onChange!({ value: "openai" });
     expect(text(h.status())).toMatch(/总览.*API 估算 · 4 个会话.*\$2\.00.*234 请求数/u);
     expect(text(h.status())).not.toContain("缓存节省");
+    named(h.status(), "明细").onPress!();
     named(h.status(), "服务商").onPress!();
     expect(keyed(h.status(), "breakdown.openai")).toBeDefined();
     named(h.status(), "按天").onPress!();
@@ -187,6 +202,7 @@ describe("Rune usage dialog", () => {
       tokensByType: { ...REPORT.models[0].tokensByType, input: 400000 },
     }));
     const h = await loaded({ ...REPORT, models });
+    named(h.status(), "明细").onPress!();
     expect(nodes(h.status()).filter((n) => n.key?.startsWith("breakdown."))).toHaveLength(40);
     expect(text(h.status())).toContain("⚠");
     h.dispose();

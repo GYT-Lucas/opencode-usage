@@ -24,6 +24,8 @@ type ReportProps = {
   mode: UsageMode;
   provider?: string;
   width: number;
+  /** Right column's third block: the by-type pair, or the per-row breakdown list. */
+  slice: "types" | "breakdown";
   detail: Detail;
   show(detail: Detail): void;
 };
@@ -207,7 +209,7 @@ function twoColumns(width: number, left: RuneNode[], right: RuneNode[]) {
 }
 
 export function usage(props: ReportProps): RuneNode[] {
-  const { report, mode, detail, provider, width, show } = props;
+  const { report, mode, detail, provider, width, show, slice } = props;
   const view = usageView(report, mode, provider);
   if (!view.tokens.processed && !view.requests) return [ui.text(t("usage.empty"), muted)];
   const selected =
@@ -295,13 +297,23 @@ export function usage(props: ReportProps): RuneNode[] {
         : []),
     ],
   );
-  return [
-    overview,
-    twoColumns(
-      width,
-      [byType(view.byType, "cost", width)],
-      [byType(view.tokensByType, "tokens", width)],
-    ),
-    breakdown({ ...props, mode: "cost" }, detail.state === "summary" ? detail.by : "model", width),
-  ];
+  // The third block toggles: the compact by-type pair by default, the row-by-row
+  // breakdown behind the window's 明细 switch, so the default view stays scroll-free.
+  const third =
+    slice === "breakdown"
+      ? [
+          breakdown(
+            { ...props, mode: "cost" },
+            detail.state === "summary" ? detail.by : "model",
+            width,
+          ),
+        ]
+      : [
+          twoColumns(
+            width,
+            [byType(view.byType, "cost", width)],
+            [byType(view.tokensByType, "tokens", width)],
+          ),
+        ];
+  return [overview, ...third];
 }

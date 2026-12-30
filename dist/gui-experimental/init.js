@@ -955,6 +955,8 @@ var en = {
   "usage.type.cacheWrite": "缓存写入",
   "usage.type.output": "输出",
   "usage.breakdown": "明细",
+  "usage.slice.types": "按类型",
+  "usage.slice.breakdown": "明细",
   "usage.overview": "总览",
   "usage.by.model": "模型",
   "usage.by.provider": "服务商",
@@ -4849,7 +4851,7 @@ function twoColumns(width, left, right) {
   );
 }
 function usage(props) {
-  const { report, mode, detail, provider, width, show } = props;
+  const { report, mode, detail, provider, width, show, slice } = props;
   const view = usageView(report, mode, provider);
   if (!view.tokens.processed && !view.requests) return [ui.text(t("usage.empty"), muted)];
   const selected =
@@ -4953,19 +4955,24 @@ function usage(props) {
           : []),
       ],
     ),
-    twoColumns(
-      width,
-      [byType(view.byType, "cost", width)],
-      [byType(view.tokensByType, "tokens", width)],
-    ),
-    breakdown(
-      {
-        ...props,
-        mode: "cost",
-      },
-      detail.state === "summary" ? detail.by : "model",
-      width,
-    ),
+    ...(slice === "breakdown"
+      ? [
+          breakdown(
+            {
+              ...props,
+              mode: "cost",
+            },
+            detail.state === "summary" ? detail.by : "model",
+            width,
+          ),
+        ]
+      : [
+          twoColumns(
+            width,
+            [byType(view.byType, "cost", width)],
+            [byType(view.tokensByType, "tokens", width)],
+          ),
+        ]),
   ];
 }
 // src/rune/dialog.ts
@@ -4985,6 +4992,7 @@ function createDialog(quota, scope, editors, active, invalidate, settings) {
       state: "summary",
       by: "model",
     },
+    slice: "types",
   };
   let asked = 0;
   let statsAsked = 0;
@@ -5035,6 +5043,7 @@ function createDialog(quota, scope, editors, active, invalidate, settings) {
       request: { state: "idle" },
       mode: dialog.mode,
       detail,
+      slice: dialog.slice,
     };
     dialog = next;
     if (!query) {
@@ -5215,6 +5224,7 @@ function createDialog(quota, scope, editors, active, invalidate, settings) {
           mode,
           provider: picked,
           width: width - 32,
+          slice: dialog.slice,
           detail,
           show(next) {
             dialog.detail = next;
@@ -5342,55 +5352,53 @@ function createDialog(quota, scope, editors, active, invalidate, settings) {
       [t("session.cacheRead"), formatCount(stats.tokens.cacheRead)],
       [t("session.output"), formatCount(stats.tokens.output)],
     ];
-    const sessionCard = (icon, titleKey, note, rows) =>
-      ui.col(card, [
-        ui.row(
-          {
-            w: "full",
-            align: "center",
-            gap: 7,
-            wrap: true,
-          },
-          [
-            icon,
-            ui.text(t(titleKey), {
-              size: 13,
-              weight: "semibold",
-            }),
-            ui.box({ grow: 1 }),
-            ui.text(note, {
-              ...muted,
-              size: 12,
-            }),
-          ],
-        ),
-        ui.divider?.({
+    /** One shared card holds both sections: a sub-header per section, a thin rule between. */
+    const subHeader = (icon, title, note) =>
+      ui.row(
+        {
           w: "full",
-          color: "border-weak",
-        }) ??
-          ui.box({
-            w: "full",
-            h: 1,
-            fill: "border-weak",
+          align: "center",
+          gap: 6,
+          wrap: true,
+        },
+        [
+          icon,
+          ui.text(title, {
+            size: 13,
+            weight: "semibold",
           }),
-        ...rows.map(([label, value]) => sessionRow(label, value)),
-      ]);
+          ui.box({ grow: 1 }),
+          ui.text(note, {
+            ...muted,
+            size: 11.5,
+          }),
+        ],
+      );
+    const rule =
+      ui.divider?.({
+        w: "full",
+        color: "border-weak",
+      }) ??
+      ui.box({
+        w: "full",
+        h: 1,
+        fill: "border-weak",
+      });
     return [
-      sessionCard(
-        miniIcon("clock"),
-        "session.stats",
-        t("session.roundsSteps", {
-          prompts: stats.prompts,
-          steps: stats.steps,
-        }),
-        statRows,
-      ),
-      sessionCard(
-        miniIcon("stack"),
-        "session.tokens",
-        `${formatCount(stats.tokens.total)} tok`,
-        tokenRows,
-      ),
+      ui.col(card, [
+        subHeader(
+          miniIcon("clock"),
+          t("session.stats"),
+          t("session.roundsSteps", {
+            prompts: stats.prompts,
+            steps: stats.steps,
+          }),
+        ),
+        ...statRows.map(([label, value]) => sessionRow(label, value)),
+        rule,
+        subHeader(miniIcon("stack"), t("session.tokens"), `${formatCount(stats.tokens.total)} tok`),
+        ...tokenRows.map(([label, value]) => sessionRow(label, value)),
+      ]),
     ];
   }
   function content(screen, width, i18n) {
@@ -5438,7 +5446,32 @@ function createDialog(quota, scope, editors, active, invalidate, settings) {
           gap: 8,
           wrap: true,
         },
-        [section(t("view.usage"), title)],
+        [
+          section(t("view.usage"), title),
+          ui.box({ grow: 1 }),
+          ui.pill({
+            key: "slice.types",
+            text: t("usage.slice.types"),
+            pressed: dialog.slice === "types",
+            onPress: () => {
+              if (dialog.slice !== "types") {
+                dialog.slice = "types";
+                update();
+              }
+            },
+          }),
+          ui.pill({
+            key: "slice.breakdown",
+            text: t("usage.slice.breakdown"),
+            pressed: dialog.slice === "breakdown",
+            onPress: () => {
+              if (dialog.slice !== "breakdown") {
+                dialog.slice = "breakdown";
+                update();
+              }
+            },
+          }),
+        ],
       ),
       ...usageNodes(room),
     ];

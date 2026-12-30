@@ -93,6 +93,8 @@ export declare const en: {
   readonly "usage.type.cacheWrite": "缓存写入";
   readonly "usage.type.output": "输出";
   readonly "usage.breakdown": "明细";
+  readonly "usage.slice.types": "按类型";
+  readonly "usage.slice.breakdown": "明细";
   readonly "usage.overview": "总览";
   readonly "usage.by.model": "模型";
   readonly "usage.by.provider": "服务商";

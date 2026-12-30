@@ -36,6 +36,8 @@ type Dialog = {
   request: Request;
   mode: UsageMode;
   detail: Detail;
+  /** Right column's third block: the by-type pair (default) or the breakdown list. */
+  slice: "types" | "breakdown";
   /** The on-screen session's stats; `stats` absent after a failed or empty pull. */
   session?: { stats?: SessionStats };
 };
@@ -60,6 +62,7 @@ export function createDialog(
     request: { state: "idle" },
     mode: "cost",
     detail: { state: "summary", by: "model" },
+    slice: "types",
   };
   let asked = 0;
   let statsAsked = 0;
@@ -101,7 +104,12 @@ export function createDialog(
     const previous = visible(dialog.request);
     const detail: Detail = !reset ? dialog.detail : { state: "summary", by: "model" };
     const query = usageQuery(choice);
-    const next: Dialog = { request: { state: "idle" }, mode: dialog.mode, detail };
+    const next: Dialog = {
+      request: { state: "idle" },
+      mode: dialog.mode,
+      detail,
+      slice: dialog.slice,
+    };
     dialog = next;
     if (!query) {
       next.request = { state: "invalid" };
@@ -248,6 +256,7 @@ export function createDialog(
           mode,
           provider: picked,
           width: width - 32,
+          slice: dialog.slice,
           detail,
           show(next) {
             dialog.detail = next;
@@ -314,36 +323,29 @@ export function createDialog(
       [t("session.cacheRead"), formatCount(stats.tokens.cacheRead)],
       [t("session.output"), formatCount(stats.tokens.output)],
     ];
-    const sessionCard = (
-      icon: RuneNode,
-      titleKey: string,
-      note: string,
-      rows: [string, string][],
-    ) =>
-      ui.col(card, [
-        ui.row({ w: "full", align: "center", gap: 7, wrap: true }, [
-          icon,
-          ui.text(t(titleKey), { size: 13, weight: "semibold" }),
-          ui.box({ grow: 1 }),
-          ui.text(note, { ...muted, size: 12 }),
-        ]),
-        ui.divider?.({ w: "full", color: "border-weak" }) ??
-          ui.box({ w: "full", h: 1, fill: "border-weak" }),
-        ...rows.map(([label, value]) => sessionRow(label, value)),
+    /** One shared card holds both sections: a sub-header per section, a thin rule between. */
+    const subHeader = (icon: RuneNode, title: string, note: string) =>
+      ui.row({ w: "full", align: "center", gap: 6, wrap: true }, [
+        icon,
+        ui.text(title, { size: 13, weight: "semibold" }),
+        ui.box({ grow: 1 }),
+        ui.text(note, { ...muted, size: 11.5 }),
       ]);
+    const rule =
+      ui.divider?.({ w: "full", color: "border-weak" }) ??
+      ui.box({ w: "full", h: 1, fill: "border-weak" });
     return [
-      sessionCard(
-        miniIcon("clock"),
-        "session.stats",
-        t("session.roundsSteps", { prompts: stats.prompts, steps: stats.steps }),
-        statRows,
-      ),
-      sessionCard(
-        miniIcon("stack"),
-        "session.tokens",
-        `${formatCount(stats.tokens.total)} tok`,
-        tokenRows,
-      ),
+      ui.col(card, [
+        subHeader(
+          miniIcon("clock"),
+          t("session.stats"),
+          t("session.roundsSteps", { prompts: stats.prompts, steps: stats.steps }),
+        ),
+        ...statRows.map(([label, value]) => sessionRow(label, value)),
+        rule,
+        subHeader(miniIcon("stack"), t("session.tokens"), `${formatCount(stats.tokens.total)} tok`),
+        ...tokenRows.map(([label, value]) => sessionRow(label, value)),
+      ]),
     ];
   }
   function content(screen: Screen, width: number, i18n: RuneServices["I18n"]): RuneNode[] {
@@ -372,7 +374,32 @@ export function createDialog(
       ...sessionCards(),
     ];
     const usageBlock = (room: number): RuneNode[] => [
-      ui.row({ align: "center", gap: 8, wrap: true }, [section(t("view.usage"), title)]),
+      ui.row({ align: "center", gap: 8, wrap: true }, [
+        section(t("view.usage"), title),
+        ui.box({ grow: 1 }),
+        ui.pill({
+          key: "slice.types",
+          text: t("usage.slice.types"),
+          pressed: dialog.slice === "types",
+          onPress: () => {
+            if (dialog.slice !== "types") {
+              dialog.slice = "types";
+              update();
+            }
+          },
+        }),
+        ui.pill({
+          key: "slice.breakdown",
+          text: t("usage.slice.breakdown"),
+          pressed: dialog.slice === "breakdown",
+          onPress: () => {
+            if (dialog.slice !== "breakdown") {
+              dialog.slice = "breakdown";
+              update();
+            }
+          },
+        }),
+      ]),
       ...usageNodes(room),
     ];
     // Wide dialogs: live limits stay in a left column, history usage fills the rest.
