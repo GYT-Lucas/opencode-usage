@@ -13,7 +13,7 @@ import { grid, quotaRow } from "./rows.js";
 import type { Screen } from "./surfaces.js";
 import { body, ink, ui } from "./theme.js";
 
-const raised = { border: "border-weak", borderWidth: 1, radius: 12, fill: "surface-1", pad: 12 };
+const raised = { border: "border-weak", borderWidth: 1, radius: 12, fill: "surface-1", pad: 9 };
 
 function legend(display: GuiDisplay, settings: SurfaceSettings) {
   const { colors, words } = display;
@@ -25,23 +25,23 @@ function legend(display: GuiDisplay, settings: SurfaceSettings) {
   const pace = colors.levelBy === "pace";
   const warning = en[pace ? "legend.warningPace" : "legend.warning"];
   const low = en[pace ? "legend.lowPace" : "legend.low"];
-  return ui.row({ w: "full", wrap: true, gap: 10 }, [
-    ui.text("● " + en["legend.good"], { ...body, size: 11.5, color: ink(settings, "good") }),
+  return ui.row({ w: "full", wrap: true, gap: 8 }, [
+    ui.text("● " + en["legend.good"], { ...body, size: 10.5, color: ink(settings, "good") }),
     ui.text("▲ " + warning.replace("{{limit}}", limit(colors.warningBelow)), {
       ...body,
-      size: 11.5,
+      size: 10.5,
       color: ink(settings, "warning"),
     }),
     ui.text("■ " + low.replace("{{limit}}", limit(colors.lowBelow)), {
       ...body,
-      size: 11.5,
+      size: 10.5,
       color: ink(settings, "low"),
     }),
     ...(display.evenUse && settings.layout.bar !== "none"
       ? [
           ui.text("┃ " + en["legend.evenUse"], {
             ...body,
-            size: 11.5,
+            size: 10.5,
             color: ink(settings, "label"),
           }),
         ]
@@ -136,7 +136,7 @@ export function limits(
         if (body.length) body.push(ui.box({ w: "full", h: 1, fill: "border-weak" }));
         body.push(...group(card, settings, inner, i18n));
       }
-      content.push(ui.col({ ...raised, w: "full", gap: 12, shrink: true, minW: 0 }, body));
+      content.push(ui.col({ ...raised, w: "full", gap: 8, shrink: true, minW: 0 }, body));
     }
     if (cards.length) content.push(legend(display, settings));
   }

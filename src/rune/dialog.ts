@@ -36,7 +36,6 @@ type Dialog = {
   request: Request;
   mode: UsageMode;
   detail: Detail;
-  day?: string;
   /** The on-screen session's stats; `stats` absent after a failed or empty pull. */
   session?: { stats?: SessionStats };
 };
@@ -101,7 +100,6 @@ export function createDialog(
     const id = ++asked;
     const previous = visible(dialog.request);
     const detail: Detail = !reset ? dialog.detail : { state: "summary", by: "model" };
-    if (reset) dialog.day = undefined;
     const query = usageQuery(choice);
     const next: Dialog = { request: { state: "idle" }, mode: dialog.mode, detail };
     dialog = next;
@@ -135,7 +133,6 @@ export function createDialog(
   }
   function pickProvider(value: string | undefined) {
     provider = value;
-    dialog.day = undefined;
     dialog.detail = { state: "summary", by: "model" };
     update();
   }
@@ -170,7 +167,7 @@ export function createDialog(
       ask();
     }
     const nodes: RuneNode[] = [
-      ui.row({ gap: 10, wrap: true, align: "center" }, [
+      ui.row({ gap: 8, wrap: true, align: "center" }, [
         ui.select({
           key: "scope.pick",
           label: t("usage.filter.scope"),
@@ -222,7 +219,7 @@ export function createDialog(
     return nodes;
   }
   const section = (text: string, color: RuneColor) =>
-    ui.text(text, { size: 16, weight: "semibold", color });
+    ui.text(text, { size: 14, weight: "semibold", color });
   function usageNodes(width: number): RuneNode[] {
     const { request, mode, detail } = dialog;
     const answer = visible(request);
@@ -251,15 +248,9 @@ export function createDialog(
           mode,
           provider: picked,
           width: width - 32,
-          day: dialog.day,
           detail,
           show(next) {
             dialog.detail = next;
-            dialog.day = undefined;
-            update();
-          },
-          selectDay(date) {
-            dialog.day = date;
             update();
           },
         }),
@@ -296,10 +287,10 @@ export function createDialog(
     return `${(ms / 1000).toFixed(1)}秒`;
   }
   const sessionRow = (label: string, value: string) =>
-    ui.row({ w: "full", align: "center", gap: 8 }, [
-      ui.text(label, { ...muted, size: 12 }),
+    ui.row({ w: "full", align: "center", gap: 6 }, [
+      ui.text(label, { ...muted, size: 11.5 }),
       ui.box({ grow: 1 }),
-      ui.text(value, { ...body, size: 12, tabular: true }),
+      ui.text(value, { ...body, size: 11.5, tabular: true }),
     ]);
   /** The on-screen session's two cards; hidden without stats (no session, DB, or rows). */
   function sessionCards(): RuneNode[] {
@@ -389,11 +380,11 @@ export function createDialog(
     const inner = width - 32;
     if (inner >= 760) {
       const left = 360;
-      const right = inner - left - 16;
+      const right = inner - left - 12;
       return [
-        ui.row({ w: "full", gap: 16, align: "start" }, [
-          ui.col({ w: left, gap: 10, shrink: false }, limitsBlock(left + 32)),
-          ui.col({ w: right, gap: 10, minW: 0 }, usageBlock(right + 32)),
+        ui.row({ w: "full", gap: 12, align: "start" }, [
+          ui.col({ w: left, gap: 8, shrink: false }, limitsBlock(left + 32)),
+          ui.col({ w: right, gap: 8, minW: 0 }, usageBlock(right + 32)),
         ]),
       ];
     }
@@ -405,9 +396,9 @@ export function createDialog(
     version: () => editors.version(),
     render(screen: Screen, width: number, i18n: RuneServices["I18n"]) {
       const loading = dialog.request.state === "loading";
-      const header = ui.row({ w: "full", gap: 8, wrap: true, align: "center" }, [
+      const header = ui.row({ w: "full", gap: 6, wrap: true, align: "center" }, [
         ui.text(en["window.title"], {
-          size: 18,
+          size: 16,
           weight: "semibold",
           grow: 1,
           color: ink(screen.settings, "title"),
@@ -429,10 +420,10 @@ export function createDialog(
           onPress: settings,
         }),
       ]);
-      return ui.col({ w: "full", h: "full", gap: 12, pad: 16 }, [
+      return ui.col({ w: "full", h: "full", gap: 8, pad: 12 }, [
         header,
         ui.col(
-          { w: "full", grow: 1, shrink: true, minH: 0, scrollY: true, gap: 12 },
+          { w: "full", grow: 1, shrink: true, minH: 0, scrollY: true, gap: 8 },
           content(screen, width, i18n),
         ),
       ]);

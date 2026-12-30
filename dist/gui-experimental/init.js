@@ -4065,22 +4065,6 @@ function modelDetail(report, mode, key, providerID) {
     chart: chartOf(report, [model], mode),
   };
 }
-/** The top of a chart's value axis: the smallest 1, 2 or 5 times a power of ten at or above `max`. */
-function niceMax(max) {
-  if (!(max > 0)) return 1;
-  const power = 10 ** Math.floor(Math.log10(max));
-  const step = max / power;
-  return (step <= 1 ? 1 : step <= 2 ? 2 : step <= 5 ? 5 : 10) * power;
-}
-/** The highest stacked total of any day. */
-function chartMax(chart) {
-  return Math.max(
-    0,
-    ...chart.dates.map((_, index) =>
-      chart.series.reduce((sum, series) => sum + (series.values[index] ?? 0), 0),
-    ),
-  );
-}
 /** The by-type parts as shares of their sum, in the order input, cache read, cache write, output. */
 function typeShares(byType) {
   const sum = TYPES.reduce((total, type) => total + byType[type], 0);
@@ -4351,7 +4335,7 @@ var raised = {
   borderWidth: 1,
   radius: 12,
   fill: "surface-1",
-  pad: 12,
+  pad: 9,
 };
 function legend(display, settings) {
   const { colors, words } = display;
@@ -4367,29 +4351,29 @@ function legend(display, settings) {
     {
       w: "full",
       wrap: true,
-      gap: 10,
+      gap: 8,
     },
     [
       ui.text("● " + en["legend.good"], {
         ...body,
-        size: 11.5,
+        size: 10.5,
         color: ink(settings, "good"),
       }),
       ui.text("▲ " + warning.replace("{{limit}}", limit(colors.warningBelow)), {
         ...body,
-        size: 11.5,
+        size: 10.5,
         color: ink(settings, "warning"),
       }),
       ui.text("■ " + low.replace("{{limit}}", limit(colors.lowBelow)), {
         ...body,
-        size: 11.5,
+        size: 10.5,
         color: ink(settings, "low"),
       }),
       ...(display.evenUse && settings.layout.bar !== "none"
         ? [
             ui.text("┃ " + en["legend.evenUse"], {
               ...body,
-              size: 11.5,
+              size: 10.5,
               color: ink(settings, "label"),
             }),
           ]
@@ -4542,7 +4526,7 @@ function limits(screen, width, i18n, provider) {
           {
             ...raised,
             w: "full",
-            gap: 12,
+            gap: 8,
             shrink: true,
             minW: 0,
           },
@@ -4569,8 +4553,8 @@ var card = {
   border: "border-weak",
   radius: 12,
   fill: "surface-1",
-  pad: 12,
-  gap: 10,
+  pad: 9,
+  gap: 7,
 };
 var dot = (accent) =>
   ui.box({
@@ -4607,7 +4591,7 @@ function figures(items, perRow) {
     ui.divider?.({ vertical: true }) ??
     ui.box({
       w: 1,
-      h: 26,
+      h: 22,
       fill: "border-weak",
     });
   const row = (cells) => {
@@ -4618,17 +4602,17 @@ function figures(items, perRow) {
         ui.col(
           {
             grow: 1,
-            gap: 2,
+            gap: 1,
           },
           [
             ui.text(text, {
-              size: 18,
+              size: 15,
               weight: "semibold",
               tabular: true,
             }),
             ui.text(label, {
               ...muted,
-              size: 11.5,
+              size: 11,
             }),
           ],
         ),
@@ -4637,7 +4621,7 @@ function figures(items, perRow) {
     return ui.row(
       {
         w: "full",
-        gap: 14,
+        gap: 10,
         align: "center",
       },
       nodes,
@@ -4651,7 +4635,7 @@ function figures(items, perRow) {
     ? ui.col(
         {
           w: "full",
-          gap: 12,
+          gap: 8,
         },
         rows,
       )
@@ -4662,7 +4646,7 @@ function shares(width, parts) {
   return ui.col(
     {
       w: "full",
-      gap: 7,
+      gap: 5,
     },
     [
       ...(filled.length
@@ -4670,15 +4654,15 @@ function shares(width, parts) {
             ui.row(
               {
                 w: width,
-                h: 8,
-                radius: 4,
+                h: 6,
+                radius: 3,
                 clip: true,
                 fill: "surface-2",
               },
               filled.map((part) =>
                 ui.box({
                   fill: series(part.color),
-                  h: 8,
+                  h: 6,
                   w: width * part.share,
                   help: part.label,
                 }),
@@ -4689,20 +4673,20 @@ function shares(width, parts) {
       ui.row(
         {
           wrap: true,
-          gap: 12,
+          gap: 10,
         },
         parts.map((part) =>
           ui.row(
             {
-              gap: 5,
+              gap: 4,
               align: "center",
               shrink: true,
               minW: 0,
             },
             [
               ui.box({
-                w: 9,
-                h: 9,
+                w: 8,
+                h: 8,
                 radius: 3,
                 fill: series(part.color),
               }),
@@ -4739,139 +4723,6 @@ function byType(data, mode, width) {
     ],
   );
 }
-var months = "1月 2月 3月 4月 5月 6月 7月 8月 9月 10月 11月 12月".split(" ");
-function dateLabel(date) {
-  return months[Number(date.slice(5, 7)) - 1] + " " + Number(date.slice(8));
-}
-function dailyCost(value) {
-  if (value <= 0 || value >= 1) return formatUsd(value);
-  const rounded = value.toFixed(4);
-  if (rounded === "0.0000") return "<$0.0001";
-  return "$" + rounded.replace(/(\.\d{2,}?)0+$/u, "$1");
-}
-function daily(chart, { day, mode, width, selectDay }) {
-  const { dates, series: lines } = chart;
-  const title = t(mode === "cost" ? "usage.dailyCost" : "usage.dailyTokens");
-  if (dates.length < 2)
-    return cardShell(cardTitle(4, title), void 0, [ui.text(t("usage.chartNeedsDays"), muted)]);
-  const top = niceMax(chartMax(chart));
-  const height = 132;
-  const plot = Math.max(50, width - 78);
-  const step = Math.max(7, plot / dates.length);
-  const contentWidth = step * dates.length;
-  const exact = mode === "cost" ? dailyCost : formatCount;
-  const ticks = [
-    .../* @__PURE__ */ new Set([0, Math.floor((dates.length - 1) / 2), dates.length - 1]),
-  ];
-  function description(index) {
-    const values = lines.map((line) => line.values[index] ?? 0);
-    return [
-      dates[index],
-      ...lines.map((line, i) => line.name + " " + exact(values[i])),
-      t("usage.total") + " " + exact(values.reduce((sum, value) => sum + value, 0)),
-    ].join(" · ");
-  }
-  const bars = dates.map((date, index) => {
-    const help = description(index);
-    const slices = [];
-    for (const line of lines) {
-      const value = line.values[index] ?? 0;
-      if (value > 0)
-        slices.push(
-          ui.box({
-            w: "full",
-            h: (value * height) / top,
-            fill: series(line.color),
-          }),
-        );
-    }
-    return ui.col(
-      {
-        key: "day." + date,
-        label: help,
-        help,
-        w: step - 2,
-        h: height,
-        justify: "end",
-        fill: day === date ? "surface-2" : void 0,
-        onPress: () => selectDay(date),
-      },
-      slices.reverse(),
-    );
-  });
-  const selected = day ? dates.indexOf(day) : -1;
-  const total = lines.reduce((sum, line) => sum + line.values.reduce((a, v) => a + v, 0), 0);
-  return cardShell(cardTitle(4, title), ui.text(t("usage.total") + " " + exact(total), muted), [
-    ui.row(
-      {
-        gap: 6,
-        w: "full",
-        align: "start",
-      },
-      [
-        ui.col(
-          {
-            w: 68,
-            h: height,
-            justify: "between",
-          },
-          [top, top / 2, 0].map((value) =>
-            ui.text(amount(mode)(value), {
-              ...muted,
-              textAlign: "end",
-              size: 11,
-              truncate: true,
-            }),
-          ),
-        ),
-        ui.col(
-          {
-            key: "plot",
-            w: plot,
-            h: 156,
-            scrollX: true,
-            shrink: true,
-            minW: 0,
-          },
-          [
-            ui.col(
-              {
-                key: "plot.inner",
-                w: contentWidth,
-                gap: 4,
-              },
-              [
-                ui.row(
-                  {
-                    gap: 2,
-                    w: contentWidth,
-                    h: height,
-                  },
-                  bars,
-                ),
-                ui.row(
-                  {
-                    w: contentWidth,
-                    justify: "between",
-                  },
-                  ticks.map((i) => ui.text(dateLabel(dates[i]), muted)),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ],
-    ),
-    ...(selected >= 0
-      ? [
-          ui.text(description(selected), {
-            ...body,
-            wrap: true,
-          }),
-        ]
-      : []),
-  ]);
-}
 function breakdown(props, by, width) {
   const { report, provider, mode, show } = props;
   const rows = breakdownRows(report, mode, by, provider).slice(0, 40);
@@ -4906,7 +4757,7 @@ function breakdown(props, by, width) {
         key: "breakdown." + row.key,
         label: row.name,
         w: "full",
-        gap: 5,
+        gap: 3,
         onPress:
           by === "model"
             ? () =>
@@ -4971,24 +4822,24 @@ function breakdown(props, by, width) {
 }
 /** Two blocks side by side; each keeps its own stack at half the row's width. */
 function twoColumns(width, left, right) {
-  const half = Math.max(220, Math.floor((width - 12) / 2));
+  const half = Math.max(220, Math.floor((width - 10) / 2));
   return ui.row(
     {
-      gap: 12,
+      gap: 10,
       align: "start",
       w: "full",
     },
     [
       ui.col(
         {
-          gap: 8,
+          gap: 7,
           w: half,
         },
         left,
       ),
       ui.col(
         {
-          gap: 10,
+          gap: 7,
           w: half,
           minW: 0,
         },
@@ -5033,7 +4884,6 @@ function usage(props) {
           ),
         ],
       ),
-      daily(selected.chart, props),
       twoColumns(
         width,
         [byType(model.tokensByType, "tokens", width)],
@@ -5065,18 +4915,18 @@ function usage(props) {
       [
         ui.row(
           {
-            gap: 12,
-            align: "start",
+            gap: 8,
+            align: "center",
             wrap: true,
           },
           [
             ui.text(formatUsd(view.costUsd), {
-              size: 26,
+              size: 20,
               tabular: true,
               weight: "semibold",
             }),
             ui.text(formatTokens(tokens.processed), {
-              size: 16,
+              size: 14,
               tabular: true,
               weight: "medium",
             }),
@@ -5103,7 +4953,6 @@ function usage(props) {
           : []),
       ],
     ),
-    daily(view.chart, props),
     twoColumns(
       width,
       [byType(view.byType, "cost", width)],
@@ -5181,7 +5030,6 @@ function createDialog(quota, scope, editors, active, invalidate, settings) {
           state: "summary",
           by: "model",
         };
-    if (reset) dialog.day = void 0;
     const query = usageQuery(choice);
     const next = {
       request: { state: "idle" },
@@ -5228,7 +5076,6 @@ function createDialog(quota, scope, editors, active, invalidate, settings) {
   }
   function pickProvider(value) {
     provider = value;
-    dialog.day = void 0;
     dialog.detail = {
       state: "summary",
       by: "model",
@@ -5265,7 +5112,7 @@ function createDialog(quota, scope, editors, active, invalidate, settings) {
     const nodes = [
       ui.row(
         {
-          gap: 10,
+          gap: 8,
           wrap: true,
           align: "center",
         },
@@ -5330,7 +5177,7 @@ function createDialog(quota, scope, editors, active, invalidate, settings) {
   }
   const section = (text, color) =>
     ui.text(text, {
-      size: 16,
+      size: 14,
       weight: "semibold",
       color,
     });
@@ -5368,15 +5215,9 @@ function createDialog(quota, scope, editors, active, invalidate, settings) {
           mode,
           provider: picked,
           width: width - 32,
-          day: dialog.day,
           detail,
           show(next) {
             dialog.detail = next;
-            dialog.day = void 0;
-            update();
-          },
-          selectDay(date) {
-            dialog.day = date;
             update();
           },
         }),
@@ -5470,17 +5311,17 @@ function createDialog(quota, scope, editors, active, invalidate, settings) {
       {
         w: "full",
         align: "center",
-        gap: 8,
+        gap: 6,
       },
       [
         ui.text(label, {
           ...muted,
-          size: 12,
+          size: 11.5,
         }),
         ui.box({ grow: 1 }),
         ui.text(value, {
           ...body,
-          size: 12,
+          size: 11.5,
           tabular: true,
         }),
       ],
@@ -5604,19 +5445,19 @@ function createDialog(quota, scope, editors, active, invalidate, settings) {
     const inner = width - 32;
     if (inner >= 760) {
       const left = 360;
-      const right = inner - left - 16;
+      const right = inner - left - 12;
       return [
         ui.row(
           {
             w: "full",
-            gap: 16,
+            gap: 12,
             align: "start",
           },
           [
             ui.col(
               {
                 w: left,
-                gap: 10,
+                gap: 8,
                 shrink: false,
               },
               limitsBlock(392),
@@ -5624,7 +5465,7 @@ function createDialog(quota, scope, editors, active, invalidate, settings) {
             ui.col(
               {
                 w: right,
-                gap: 10,
+                gap: 8,
                 minW: 0,
               },
               usageBlock(right + 32),
@@ -5644,13 +5485,13 @@ function createDialog(quota, scope, editors, active, invalidate, settings) {
       const header = ui.row(
         {
           w: "full",
-          gap: 8,
+          gap: 6,
           wrap: true,
           align: "center",
         },
         [
           ui.text(en["window.title"], {
-            size: 18,
+            size: 16,
             weight: "semibold",
             grow: 1,
             color: ink(screen.settings, "title"),
@@ -5677,8 +5518,8 @@ function createDialog(quota, scope, editors, active, invalidate, settings) {
         {
           w: "full",
           h: "full",
-          gap: 12,
-          pad: 16,
+          gap: 8,
+          pad: 12,
         },
         [
           header,
@@ -5689,7 +5530,7 @@ function createDialog(quota, scope, editors, active, invalidate, settings) {
               shrink: true,
               minH: 0,
               scrollY: true,
-              gap: 12,
+              gap: 8,
             },
             content(screen, width, i18n),
           ),

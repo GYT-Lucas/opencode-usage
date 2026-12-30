@@ -6,7 +6,6 @@ import {
   keyed,
   named,
   nodes,
-  props,
   settle,
   type Tree,
 } from "./helpers/rune-host.js";
@@ -58,31 +57,10 @@ describe("Rune usage dialog", () => {
     h.dispose();
   });
   it("scrolls the date row below the bars as a single column with space for the labels", async () => {
+    // The daily chart was removed from the window; no plot keys may remain.
     const h = await loaded();
-    const plot = keyed(h.status(), "plot");
-    expect(plot.scrollX).toBe(true);
-    expect(plot.children).toHaveLength(1);
-    const inner = keyed(plot, "plot.inner");
-    expect(inner).toMatchObject({ kind: "col", gap: 4 });
-    const [bars, ticks] = inner.children!;
-    expect(bars).toMatchObject({ kind: "row", w: inner.w });
-    expect(ticks).toMatchObject({ kind: "row", w: inner.w });
-    expect(ticks.children?.map((node) => node.text)).toEqual(["10月 25", "10月 26", "10月 27"]);
-    expect(Number(plot.h)).toBeGreaterThanOrEqual(Number(bars.h) + 22);
-    h.dispose();
-  });
-  it("rounds floating-point costs in both the daily tooltip and selected summary", async () => {
-    const report = structuredClone(REPORT);
-    report.models[0].days[0].costUsd = 0.24150000000000002;
-    report.models[1].days[0].date = "2026-10-25";
-    report.models[1].days[0].costUsd = 0.046799999999999994;
-    const h = await loaded(report);
-    const bar = keyed(h.status(), "day.2026-10-25");
-    const summary = "2026-10-25 · Anthropic $0.2415 · OpenAI $0.0468 · 合计 $0.2883";
-    expect(bar.help).toBe(summary);
-    expect(bar.label).toBe(summary);
-    bar.onPress!();
-    expect(named(h.status(), summary)).toBeDefined();
+    const keys = nodes(h.status()).map((n) => n.key);
+    expect(keys.filter((k) => k === "plot" || k?.startsWith("day."))).toEqual([]);
     h.dispose();
   });
   it("opens the merged window, refreshes both sources and opens the native Settings page", async () => {
@@ -172,30 +150,7 @@ describe("Rune usage dialog", () => {
     expect(h.editors).toHaveLength(2);
     h.dispose();
   });
-  it("stacks proportional daily series, selects exact day totals, and resizes the plot in both directions", async () => {
-    const report = structuredClone(REPORT);
-    report.models[1].days[0].date = "2026-10-25";
-    const h = await loaded(report);
-    const widths = [];
-    for (const width of [1280, 640, 1280]) {
-      h.strip({ ...props, width });
-      const plot = keyed(h.status(), "plot");
-      widths.push(plot.w);
-      expect(Number(plot.w)).toBeLessThan(width - 64);
-      const bar = keyed(plot, "day.2026-10-25");
-      expect(bar.children?.map((n) => n.h)).toEqual([52.8, 52.8]);
-      expect(bar.children![0].fill).not.toEqual(bar.children![1].fill);
-      expect(bar.help).toMatch(/Anthropic \$2.*OpenAI \$2.*合计 \$4/u);
-      bar.onPress!();
-      expect(text(h.status())).toMatch(/10月 25.*10月 26.*10月 27.*2026-10-25.*合计 \$4/u);
-    }
-    expect(widths[0]).toEqual(widths[2]);
-    // At 1280 the dialog splits (limits left, usage right), so its plot is narrower
-    // than the stacked 640 layout's; what matters is that each width re-measures.
-    expect(Number(widths[0])).not.toEqual(Number(widths[1]));
-    h.dispose();
-  });
-  it("filters provider totals and opens a model's daily chart, token and cost bars, cache hit and per-million price", async () => {
+  it("filters provider totals and opens a model's detail with token and cost bars, cache hit and per-million price", async () => {
     const h = await loaded();
     keyed(h.status(), "provider.pick").onChange!({ value: "openai" });
     expect(text(h.status())).toMatch(/总览.*API 估算 · 4 个会话.*\$2\.00.*234 请求数/u);
@@ -207,15 +162,15 @@ describe("Rune usage dialog", () => {
     named(h.status(), "模型").onPress!();
     keyed(h.status(), "breakdown.openai\nsol").onPress!();
     expect(text(h.status())).toMatch(
-      /返回.*sol.*\$666\.67.*缓存命中.*每日成本.*按类型列 Token.*按类型列成本/u,
+      /返回.*sol.*\$666\.67.*缓存命中.*按类型列 Token.*按类型列成本/u,
     );
     named(h.status(), "返回").onPress!();
     expect(text(h.status())).toContain("明细");
     h.dispose();
   });
-  it("keeps exact request counts without tokens, including a picked provider, and the one-day note", async () => {
+  it("keeps exact request counts without tokens, including a picked provider", async () => {
     const h = await loaded({ ...REPORT, models: [], days: REPORT.days.slice(0, 1) });
-    expect(text(h.status())).toMatch(/1,234 请求数.*图表需要至少两天的数据。/u);
+    expect(text(h.status())).toMatch(/1,234 请求数/u);
     keyed(h.status(), "provider.pick").onChange!({ value: "openai" });
     expect(text(h.status())).toMatch(/234 请求数/u);
     h.dispose();
