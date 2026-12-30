@@ -171,6 +171,7 @@ export function host(
     channel: ReturnType<typeof signal<RuneEvent>>;
   }[] = [];
   const calls: Call[] = [];
+  const statCalls: Call[] = [];
   const compact = vi.fn();
   const side = {
     width: 0,
@@ -212,8 +213,11 @@ export function host(
         return channel;
       },
       RpcAsync(id, method, input, options) {
+        // The session-stats poll fires every second once the usage page is open; keeping it in
+        // `calls` would shift every fixed index the tests assert on, so it lands in `statCalls`.
+        const list = method === "sessionStats" ? statCalls : calls;
         return new Promise((resolve, reject) =>
-          calls.push({
+          list.push({
             id,
             method,
             input,
@@ -398,7 +402,9 @@ export function host(
     visibility,
     actions: () => keyed(settings.render(view, {}) as Tree, "actions.controls"),
     call(method: string) {
-      const call = calls.filter((item) => item.method === method).at(-1);
+      const call = (method === "sessionStats" ? statCalls : calls)
+        .filter((item) => item.method === method)
+        .at(-1);
       if (!call) throw new Error("Missing RPC " + method);
       return call;
     },
@@ -408,6 +414,7 @@ export function host(
     side,
     show,
     calls,
+    statCalls,
     redraw,
     withdrawn,
     view,

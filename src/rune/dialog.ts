@@ -66,6 +66,7 @@ export function createDialog(
   };
   let asked = 0;
   let statsAsked = 0;
+  let statsInFlight = false;
   let provider: string | undefined;
   let limitProvider: string | undefined;
   const choice: UsageChoice = {
@@ -81,15 +82,20 @@ export function createDialog(
   /** Pulls the on-screen session's stats; a failure hides the session cards silently. */
   function pullStats() {
     const sessionID = scope.sessionID;
-    if (!sessionID) return;
+    // One request at a time: a reply slower than the poll must not stack calls that all come
+    // back stale; the card then updates at the RPC's own pace instead of the poll's.
+    if (!sessionID || statsInFlight) return;
+    statsInFlight = true;
     const id = ++statsAsked;
     quota.sessionStats(sessionID, scope.directory).then(
       (stats) => {
+        statsInFlight = false;
         if (id !== statsAsked || !active()) return;
         dialog.session = { stats: stats ?? undefined };
         update();
       },
       () => {
+        statsInFlight = false;
         if (id !== statsAsked || !active()) return;
         dialog.session = {};
         update();
