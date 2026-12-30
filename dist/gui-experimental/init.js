@@ -896,8 +896,8 @@ var en = {
   "view.tokens": "Token",
   "view.limits": "限额",
   "view.usage": "用量",
-  "session.stats": "本会话统计",
-  "session.tokens": "本会话 Token",
+  "session.stats": "会话统计",
+  "session.tokens": "Token 用量",
   "session.roundsSteps": "{{prompts}} 轮 {{steps}} 步",
   "session.modelTime": "模型用时",
   "session.toolTime": "工具调用用时",
@@ -5387,6 +5387,70 @@ function createDialog(quota, scope, editors, active, invalidate, settings) {
     ...body,
     color: "text-weak",
   };
+  /** Tiny line-art icons like Rune's native session panel: a clock and a token stack. */
+  const miniIcon = (kind) => {
+    const c = "text-strong";
+    if (kind === "clock")
+      return ui.box(
+        {
+          w: 14,
+          h: 14,
+          radius: 7,
+          outline: c,
+          outlineWidth: 1.2,
+        },
+        [
+          ui.box({
+            w: 1.4,
+            h: 4.4,
+            radius: 0.7,
+            pin: {
+              left: 6.3,
+              top: 2.3,
+            },
+            fill: c,
+          }),
+          ui.box({
+            w: 3.4,
+            h: 1.4,
+            radius: 0.7,
+            pin: {
+              left: 6.3,
+              top: 6.3,
+            },
+            fill: c,
+          }),
+        ],
+      );
+    return ui.col(
+      {
+        w: 14,
+        h: 14,
+        align: "center",
+        gap: 1.8,
+      },
+      [
+        ui.box({
+          w: 14,
+          h: 3.4,
+          radius: 1.7,
+          fill: c,
+        }),
+        ui.box({
+          w: 14,
+          h: 3.4,
+          radius: 1.7,
+          fill: c,
+        }),
+        ui.box({
+          w: 9.6,
+          h: 3.4,
+          radius: 1.7,
+          fill: c,
+        }),
+      ],
+    );
+  };
   /** Seconds like the reference panel: "8分25秒" for a minute and up, "3.9秒" below. */
   function secsText(ms) {
     if (ms >= 36e5) {
@@ -5437,7 +5501,7 @@ function createDialog(quota, scope, editors, active, invalidate, settings) {
       [t("session.cacheRead"), formatCount(stats.tokens.cacheRead)],
       [t("session.output"), formatCount(stats.tokens.output)],
     ];
-    const sessionCard = (accent, titleKey, note, rows) =>
+    const sessionCard = (icon, titleKey, note, rows) =>
       ui.col(card, [
         ui.row(
           {
@@ -5447,7 +5511,11 @@ function createDialog(quota, scope, editors, active, invalidate, settings) {
             wrap: true,
           },
           [
-            ...cardTitle(accent, t(titleKey)),
+            icon,
+            ui.text(t(titleKey), {
+              size: 13,
+              weight: "semibold",
+            }),
             ui.box({ grow: 1 }),
             ui.text(note, {
               ...muted,
@@ -5455,11 +5523,20 @@ function createDialog(quota, scope, editors, active, invalidate, settings) {
             }),
           ],
         ),
+        ui.divider?.({
+          w: "full",
+          color: "border-weak",
+        }) ??
+          ui.box({
+            w: "full",
+            h: 1,
+            fill: "border-weak",
+          }),
         ...rows.map(([label, value]) => sessionRow(label, value)),
       ]);
     return [
       sessionCard(
-        3,
+        miniIcon("clock"),
         "session.stats",
         t("session.roundsSteps", {
           prompts: stats.prompts,
@@ -5467,7 +5544,12 @@ function createDialog(quota, scope, editors, active, invalidate, settings) {
         }),
         statRows,
       ),
-      sessionCard(5, "session.tokens", `${formatTokens(stats.tokens.total)} tok`, tokenRows),
+      sessionCard(
+        miniIcon("stack"),
+        "session.tokens",
+        `${formatCount(stats.tokens.total)} tok`,
+        tokenRows,
+      ),
     ];
   }
   function content(screen, width, i18n) {
@@ -5506,6 +5588,7 @@ function createDialog(quota, scope, editors, active, invalidate, settings) {
         ],
       ),
       ...limits(screen, room, i18n, pick),
+      ...sessionCards(),
     ];
     const usageBlock = (room) => [
       ui.row(
@@ -5517,7 +5600,6 @@ function createDialog(quota, scope, editors, active, invalidate, settings) {
         [section(t("view.usage"), title)],
       ),
       ...usageNodes(room),
-      ...sessionCards(),
     ];
     const inner = width - 32;
     if (inner >= 760) {

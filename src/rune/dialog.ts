@@ -13,14 +13,14 @@ import {
   type UsageMode,
   type WindowRange,
 } from "../gui/usage-model.js";
-import { formatCount, formatTokens } from "../view/format.js";
+import { formatCount } from "../view/format.js";
 import type { Editors } from "./controls.js";
 import type { RuneColor, RuneNode, RuneServices } from "./host-types.js";
 import { limits } from "./limits.js";
 import type { Scope } from "./rpc-transport.js";
 import type { Screen } from "./surfaces.js";
 import { body, ink, ui } from "./theme.js";
-import { usage, card, cardTitle, type Detail } from "./usage.js";
+import { usage, card, type Detail } from "./usage.js";
 
 type Answer = { report: UsageReport; label: string };
 type Request =
@@ -267,6 +267,20 @@ export function createDialog(
     return nodes;
   }
   const muted = { ...body, color: "text-weak" };
+  /** Tiny line-art icons like Rune's native session panel: a clock and a token stack. */
+  const miniIcon = (kind: "clock" | "stack"): RuneNode => {
+    const c = "text-strong";
+    if (kind === "clock")
+      return ui.box({ w: 14, h: 14, radius: 7, outline: c, outlineWidth: 1.2 }, [
+        ui.box({ w: 1.4, h: 4.4, radius: 0.7, pin: { left: 6.3, top: 2.3 }, fill: c }),
+        ui.box({ w: 3.4, h: 1.4, radius: 0.7, pin: { left: 6.3, top: 6.3 }, fill: c }),
+      ]);
+    return ui.col({ w: 14, h: 14, align: "center", gap: 1.8 }, [
+      ui.box({ w: 14, h: 3.4, radius: 1.7, fill: c }),
+      ui.box({ w: 14, h: 3.4, radius: 1.7, fill: c }),
+      ui.box({ w: 9.6, h: 3.4, radius: 1.7, fill: c }),
+    ]);
+  };
   /** Seconds like the reference panel: "8分25秒" for a minute and up, "3.9秒" below. */
   function secsText(ms: number): string {
     if (ms >= 3_600_000) {
@@ -310,27 +324,35 @@ export function createDialog(
       [t("session.output"), formatCount(stats.tokens.output)],
     ];
     const sessionCard = (
-      accent: number,
+      icon: RuneNode,
       titleKey: string,
       note: string,
       rows: [string, string][],
     ) =>
       ui.col(card, [
         ui.row({ w: "full", align: "center", gap: 7, wrap: true }, [
-          ...cardTitle(accent, t(titleKey)),
+          icon,
+          ui.text(t(titleKey), { size: 13, weight: "semibold" }),
           ui.box({ grow: 1 }),
           ui.text(note, { ...muted, size: 12 }),
         ]),
+        ui.divider?.({ w: "full", color: "border-weak" }) ??
+          ui.box({ w: "full", h: 1, fill: "border-weak" }),
         ...rows.map(([label, value]) => sessionRow(label, value)),
       ]);
     return [
       sessionCard(
-        3,
+        miniIcon("clock"),
         "session.stats",
         t("session.roundsSteps", { prompts: stats.prompts, steps: stats.steps }),
         statRows,
       ),
-      sessionCard(5, "session.tokens", `${formatTokens(stats.tokens.total)} tok`, tokenRows),
+      sessionCard(
+        miniIcon("stack"),
+        "session.tokens",
+        `${formatCount(stats.tokens.total)} tok`,
+        tokenRows,
+      ),
     ];
   }
   function content(screen: Screen, width: number, i18n: RuneServices["I18n"]): RuneNode[] {
@@ -355,11 +377,12 @@ export function createDialog(
           : []),
       ]),
       ...limits(screen, room, i18n, pick),
+      // The on-screen session's cards fill the left column below the limits card.
+      ...sessionCards(),
     ];
     const usageBlock = (room: number): RuneNode[] => [
       ui.row({ align: "center", gap: 8, wrap: true }, [section(t("view.usage"), title)]),
       ...usageNodes(room),
-      ...sessionCards(),
     ];
     // Wide dialogs: live limits stay in a left column, history usage fills the rest.
     // Desktop clamps this dialog's content to 880, so the split starts well below that.

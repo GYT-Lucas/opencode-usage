@@ -1,4 +1,3 @@
-import type { SessionStats } from "../core/session-stats.js";
 /**
  * The GUI window's quota data: the quota snapshot through the shared quota client
  * (`quota-client.ts`: newest snapshot wins, `changed` events, a poll every minute), a manual
@@ -19,6 +18,7 @@ import type { SessionStats } from "../core/session-stats.js";
  * another session of the same folder (its old watch stops, its new one starts) keeps the folder's
  * snapshot. Reads follow the folders: a read of a folder that is added or forgotten runs again.
  */
+import type { SessionStats } from "../core/session-stats.js";
 import type { QuotaSnapshot } from "../core/types.js";
 import type { UsageQuery, UsageReport } from "../core/usage.js";
 import type { SignalFactory } from "../lib/signal.js";
