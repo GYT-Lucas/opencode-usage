@@ -56,7 +56,7 @@ function resetTextOf(row: LimitRow): string {
   const dayMs = 24 * 60 * 60 * 1000;
   if (row.resetsAtMs - Date.now() <= dayMs) return `${row.reset} 重置`;
   const at = new Date(row.resetsAtMs);
-  return `${at.getMonth() + 1}·${at.getDate()} 重置`;
+  return `${at.getMonth() + 1}/${at.getDate()} 重置`;
 }
 
 /** One provider's group inside the shared limits card: name row, then its quota rows. */

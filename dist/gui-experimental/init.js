@@ -4505,7 +4505,7 @@ function resetTextOf(row) {
   if (row.resetsAtMs === void 0) return row.reset;
   if (row.resetsAtMs - Date.now() <= 864e5) return `${row.reset} 重置`;
   const at = new Date(row.resetsAtMs);
-  return `${at.getMonth() + 1}·${at.getDate()} 重置`;
+  return `${at.getMonth() + 1}/${at.getDate()} 重置`;
 }
 /** One provider's group inside the shared limits card: name row, then its quota rows. */
 function group(card, settings, inner) {
