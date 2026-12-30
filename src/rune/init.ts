@@ -121,6 +121,9 @@ export default plugin.defineWindow((ctx) => {
         onSnapshot(snapshot) {
           if (!active()) return;
           pending = undefined;
+          // The session cards (steps, tokens, TTFT, TPS) live outside the quota snapshot;
+          // this callback runs on every poll apply, so they follow the same per-second cadence.
+          quotaDialog.refreshStats();
           if (snapshot.settings) preferences.receive(snapshot.settings);
           if (sessionID && !sessions.Routed()?.parentId) toasts.notices(snapshot);
         },

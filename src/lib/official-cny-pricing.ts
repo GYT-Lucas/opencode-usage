@@ -35,6 +35,9 @@ export function officialCnyCost(providerId: string, modelId: string): CostBucket
   return OFFICIAL_CNY_PRICES[providerId]?.[modelId] ?? null;
 }
 
+/** Providers this table prices directly; pricing-key's provider recognition treats them as known. */
+export const OFFICIAL_CNY_PROVIDER_IDS = Object.keys(OFFICIAL_CNY_PRICES);
+
 /** USD per 1M tokens → CNY per 1M tokens（models.dev 一类美元数据源的统一折算口径）。 */
 export function cnyFromUsdPerMillion(cost: CostBuckets): CostBuckets {
   return Object.fromEntries(

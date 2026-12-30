@@ -10,7 +10,11 @@ import { join } from "node:path";
 import type { Settings } from "../settings/schema.js";
 import { writeJsonAtomic } from "./atomic-json.js";
 import { fetchWithTimeout } from "./http.js";
-import { cnyFromUsdPerMillion, officialCnyCost } from "./official-cny-pricing.js";
+import {
+  cnyFromUsdPerMillion,
+  OFFICIAL_CNY_PROVIDER_IDS,
+  officialCnyCost,
+} from "./official-cny-pricing.js";
 import { getOpencodeRuntimeDirs } from "./opencode-runtime-paths.js";
 
 type PricingSettings = Omit<Settings["providers"]["pricing"], "refreshConnectedProviders"> & {
@@ -641,8 +645,10 @@ export function connectedUsagePrices(): ConnectedUsagePrices | undefined {
 /** The provider and model searches below serve automatic matching only. */
 export function hasProvider(providerId: string): boolean {
   return (
-    DEFAULT_MODELSDEV_PROVIDERS.includes(providerId) &&
-    Object.hasOwn(activeList().snapshot.providers, providerId)
+    (DEFAULT_MODELSDEV_PROVIDERS.includes(providerId) &&
+      Object.hasOwn(activeList().snapshot.providers, providerId)) ||
+    // 官方人民币牌价表直接定价的 provider（zai、deepseek）也算已知，主路径不再被白名单挡掉。
+    OFFICIAL_CNY_PROVIDER_IDS.includes(providerId)
   );
 }
 

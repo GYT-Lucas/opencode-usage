@@ -276,8 +276,6 @@ export declare const en: {
   readonly "setting.providers.cursor.includedApiUsd.description": "月度美元额度。留空则使用套餐额度。";
   readonly "setting.providers.cursor.billingCycleStartDay": "Cursor 账单日";
   readonly "setting.providers.cursor.billingCycleStartDay.description": "续费日为 1–28 号。留空则按自然月。";
-  readonly "setting.providers.opencode.monthlyLimitUsd": "OpenCode Zen 月度预算";
-  readonly "setting.providers.opencode.monthlyLimitUsd.description": "月度美元额度。留空则使用 Console 预算。";
   readonly "setting.providers.openai.codexCliSource": "OpenAI Codex CLI 配额";
   readonly "setting.providers.openai.resetCredits": "OpenAI 速率限制手动重置";
   readonly "setting.providers.openai.resetCredits.description": "显示可用的手动重置次数。仍有重置次数时检查过期日期。";

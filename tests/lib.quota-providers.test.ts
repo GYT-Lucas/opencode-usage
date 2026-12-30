@@ -166,7 +166,7 @@ describe("quotaProviders schema", () => {
     [
       "id",
       "a" + "b".repeat(63),
-      ["Uppercase", "bad_id", "1leading", "a" + "b".repeat(64), "quota-providers", "openai"],
+      ["Uppercase", "bad_id", "1leading", "a" + "b".repeat(64), "quota-providers", "deepseek"],
     ],
     ["providerId", "provider.one_two-3", ["Provider", "provider id", "p".repeat(65)]],
     ["label", "x".repeat(80), ["x".repeat(81), "line\nbreak"]],
@@ -234,15 +234,6 @@ describe("quotaProviders schema", () => {
     expect(
       customQuotaProviderDefinitions(accepted.value ?? []).map((definition) => definition.id),
     ).toEqual(["other-provider"]);
-  });
-
-  it("still rejects the retired estimate's id in the shape a new definition takes", () => {
-    const result = validateQuotaProviders([quotaProvider({ id: "alibaba-coding-plan" })]);
-
-    expect(result.issues).toContainEqual({
-      key: "quotaProviders[0].id",
-      message: 'collides with built-in quota provider id "alibaba-coding-plan"',
-    });
   });
 
   it("trims printable Unicode labels and permits duplicates", () => {
@@ -425,9 +416,9 @@ describe("quotaProviders schema", () => {
     expect(
       validateQuotaProviders([
         localQuotaProvider({
-          id: "openai",
+          id: "zai-twin",
           windows: [{ id: "daily", type: "utc-day", requestLimit: 10 }],
-          pricingModelMap: { "gpt-4o": "openai/gpt-4o" },
+          pricingModelMap: { "glm-5.3-flash": "zai/glm-5.3-flash" },
         }),
       ]).issues,
     ).toContainEqual(

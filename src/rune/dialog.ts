@@ -423,6 +423,8 @@ export function createDialog(
   }
   return {
     ask,
+    /** Re-pulls the session cards; the host calls this on its per-second session poll. */
+    refreshStats: pullStats,
     showedUsage,
     version: () => editors.version(),
     render(screen: Screen, width: number, i18n: RuneServices["I18n"]) {

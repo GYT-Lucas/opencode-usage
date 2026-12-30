@@ -328,6 +328,23 @@ describe("refreshPricesIfDue", () => {
     expect(pricing.connectedUsagePrices()).toBeUndefined();
   });
 
+  it("prices the official CNY list's providers through the main path without any download", async () => {
+    await start({ source: "bundled" });
+    const { priceMessage } = await import("../src/lib/pricing-key.js");
+    const tokens = { input: 1_000_000, output: 0, cache_read: 0, cache_write: 0, reasoning: 0 };
+    // deepseek 不在 models.dev 白名单里，全靠官方人民币牌价表；主路径（解析→取价）必须命中。
+    expect(
+      priceMessage({ providerID: "deepseek", modelID: "deepseek-flash" }, tokens),
+    ).toMatchObject({
+      kind: "priced",
+      usd: 2,
+    });
+    expect(priceMessage({ providerID: "zai", modelID: "glm-5.3-flash" }, tokens)).toMatchObject({
+      kind: "priced",
+      usd: 0.8,
+    });
+  });
+
   it("uses connected prices for the whole request above each context threshold, even after restart", async () => {
     const settings = { ...STALE, refreshConnectedProviders: true };
     const first = await start(settings);

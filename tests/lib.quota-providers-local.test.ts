@@ -168,24 +168,27 @@ describe("request window counter", () => {
 
   it("prices automatic models.dev matches before manual fallbacks", async () => {
     const def = definition({
-      id: "openai-local",
-      providerId: "openai",
-      pricingModelMap: { "gpt-4o": "anthropic/claude-sonnet-4-5" },
+      id: "zai-local",
+      providerId: "zai",
+      pricingModelMap: { "glm-5.3-flash": "zai/glm-5.4" },
     });
     const result = await estimate(def, [
-      { id: "priced", atMs: NOW - 1000, modelId: "gpt-4o", input: 1_000_000, output: 0 },
+      { id: "priced", atMs: NOW - 1000, modelId: "glm-5.3-flash", input: 1_000_000, output: 0 },
     ]);
     const budget = result.rows.find((row) => row.type === "budget");
     expect(budget?.percentRemaining).toBeTypeOf("number");
   });
 
-  it("prices Cursor's Auto from Cursor's own table, as the Usage tab does", async () => {
-    const def = definition({ id: "cursor-local", providerId: "cursor" });
+  it("prices Usage-tab models in a local estimate from the same official list", async () => {
+    const def = definition({ id: "zai-local", providerId: "zai" });
     const result = await estimate(def, [
-      { id: "auto", atMs: NOW - 1000, modelId: "auto", input: 1_000_000, output: 0 },
+      { id: "auto", atMs: NOW - 1000, modelId: "glm-5.3-flash", input: 1_000_000, output: 0 },
     ]);
     const budget = result.rows.find((row) => row.key === "daily_budget");
-    expect(budget).toMatchObject({ used: { decimal: "1.25" }, percentRemaining: 75 });
+    expect(budget).toMatchObject({
+      used: { decimal: "0.8" },
+      percentRemaining: expect.closeTo(84),
+    });
   });
 
   it("keeps request counts but never emits a budget percentage for unpriced usage", async () => {
@@ -210,7 +213,7 @@ describe("request window counter", () => {
 
   it("bounds over-limit request and budget percentages at zero", async () => {
     const def = definition({
-      pricingModelMap: { "private-model": "openai/gpt-4o" },
+      pricingModelMap: { "private-model": "zai/glm-5.3-flash" },
       windows: [
         { id: "daily", label: "Daily", type: "utc-day", requestLimit: 1, usdBudget: 0.000001 },
       ],

@@ -16,5 +16,7 @@ import type { CostBuckets } from "./modelsdev-pricing.js";
 export declare const CNY_PER_USD = 6.6998;
 /** Official list price in CNY per 1M tokens, or null when this table has no such model. */
 export declare function officialCnyCost(providerId: string, modelId: string): CostBuckets | null;
+/** Providers this table prices directly; pricing-key's provider recognition treats them as known. */
+export declare const OFFICIAL_CNY_PROVIDER_IDS: string[];
 /** USD per 1M tokens → CNY per 1M tokens（models.dev 一类美元数据源的统一折算口径）。 */
 export declare function cnyFromUsdPerMillion(cost: CostBuckets): CostBuckets;

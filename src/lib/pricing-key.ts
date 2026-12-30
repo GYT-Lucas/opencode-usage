@@ -11,7 +11,7 @@ import {
   listProvidersForModelId,
   lookupBaselineCost,
 } from "./modelsdev-pricing.js";
-import { cnyFromUsdPerMillion } from "./official-cny-pricing.js";
+import { cnyFromUsdPerMillion, officialCnyCost } from "./official-cny-pricing.js";
 import type { ConfiguredUsagePrices } from "./opencode-usage-pricing.js";
 import type { TokenBuckets } from "./token-buckets.js";
 
@@ -181,6 +181,8 @@ function moonshotaiPricingCandidates(model: string): string[] {
 
 function resolveModelForProvider(providerID: string, normalizedModel: string): string | null {
   if (!hasProvider(providerID)) return null;
+  // 官方牌价表的 model id 与日志里的精确同名（deepseek-flash、glm-5.3-flash…），直接命中。
+  if (officialCnyCost(providerID, normalizedModel)) return normalizedModel;
   const preferredDirect = pickBestModelForProvider(
     providerID,
     freeSuffixCandidates(normalizedModel),

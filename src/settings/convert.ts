@@ -53,6 +53,7 @@ const NO_FORMAT_STYLE = "v6 无对应设置：侧栏显示所有行，折叠侧�
 const DROPPED: ReadonlyMap<string, string> = new Map(
   Object.entries({
     enabled: "v6 没有独立开关；请在 OpenCode 的插件列表中关闭插件",
+    opencodeMonthlyLimit: "OpenCode Zen 已移除，月度预算设置随之退役",
     tuiCommandDisplay: "TUI 在配额窗口中显示 /quota、/quota_usage 和 /quota_status",
     formatStyle: NO_FORMAT_STYLE,
     toastStyle: '通知使用分组布局；`toast.layout: "detailed"` 是 5.x 的外观',
