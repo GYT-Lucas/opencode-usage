@@ -110,25 +110,36 @@ function shares(width: number, parts: { color: number; share: number; label: str
   ]);
 }
 
-function byType(data: UsageByType, mode: UsageMode, width: number) {
-  return cardShell(
-    cardTitle(1, t(mode === "cost" ? "usage.costByType" : "usage.tokensByType")),
-    undefined,
-    [
-      shares(
-        width,
-        typeShares(data).map(({ type, value, share }, color) => ({
-          color,
-          share,
-          label:
-            t("usage.type." + type) +
-            (type === "output" ? "(含推理)" : "") +
-            " " +
-            amount(mode)(value),
-        })),
-      ),
-    ],
-  );
+/** One bar plus its legend for a by-type slice, sized to the card's inner width. */
+function byTypeSection(title: string, data: UsageByType, mode: UsageMode, inner: number) {
+  return [
+    ui.text(title, { size: 12.5, weight: "semibold" }),
+    shares(
+      inner,
+      typeShares(data).map(({ type, value, share }, color) => ({
+        color,
+        share,
+        label:
+          t("usage.type." + type) +
+          (type === "output" ? "(含推理)" : "") +
+          " " +
+          amount(mode)(value),
+      })),
+    ),
+  ];
+}
+
+/** Cost and token by-type slices share one card: two titled halves with a thin rule. */
+function byTypesCard(cost: UsageByType, tokens: UsageByType, width: number) {
+  const inner = width - 2 * card.pad;
+  const rule =
+    ui.divider?.({ w: "full", color: "border-weak" }) ??
+    ui.box({ w: "full", h: 1, fill: "border-weak" });
+  return ui.col({ ...card, gap: 6 }, [
+    ...byTypeSection(t("usage.costByType"), cost, "cost", inner),
+    rule,
+    ...byTypeSection(t("usage.tokensByType"), tokens, "tokens", inner),
+  ]);
 }
 
 function breakdown(props: ReportProps, by: UsageBreakdown, width: number) {
@@ -184,7 +195,13 @@ function breakdown(props: ReportProps, by: UsageBreakdown, width: number) {
         ui.row(
           { w: "full", h: 5, fill: "surface-2", radius: 3, clip: true },
           row.share > 0
-            ? [ui.box({ w: width * row.share, h: 5, fill: series(row.color ?? 0) })]
+            ? [
+                ui.box({
+                  w: (width - 2 * card.pad) * row.share,
+                  h: 5,
+                  fill: series(row.color ?? 0),
+                }),
+              ]
             : [],
         ),
         ui.text(other + (mode === "cost" ? " Token" : "") + cache, {
@@ -234,8 +251,7 @@ export function usage(props: ReportProps): RuneNode[] {
           ),
         ],
       ),
-      byType(model.tokensByType, "tokens", width),
-      byType(model.costByType, "cost", width),
+      byTypesCard(model.tokensByType, model.costByType, width),
     ];
   }
   const { tokens } = view;
@@ -267,7 +283,7 @@ export function usage(props: ReportProps): RuneNode[] {
       ]),
       figures(stats, width < 560 ? 3 : 6),
       shares(
-        width - 26,
+        width - 2 * card.pad,
         view.providers.map((p) => ({
           color: p.color,
           share: p.share,
@@ -296,6 +312,6 @@ export function usage(props: ReportProps): RuneNode[] {
             width,
           ),
         ]
-      : [byType(view.byType, "cost", width), byType(view.tokensByType, "tokens", width)];
+      : [byTypesCard(view.byType, view.tokensByType, width)];
   return [overview, ...third];
 }

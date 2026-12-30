@@ -177,7 +177,7 @@ describe("Rune usage dialog", () => {
     named(h.status(), "模型").onPress!();
     keyed(h.status(), "breakdown.openai\nsol").onPress!();
     expect(text(h.status())).toMatch(
-      /返回.*sol.*\$666\.67.*缓存命中.*按类型列 Token.*按类型列成本/u,
+      /返回.*sol.*\$666\.67.*缓存命中.*按类型列成本.*按类型列 Token/u,
     );
     named(h.status(), "返回").onPress!();
     expect(text(h.status())).toContain("明细");
