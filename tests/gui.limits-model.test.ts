@@ -308,8 +308,8 @@ describe("GUI reset time", () => {
     const snapshot: QuotaSnapshot = { ...SNAPSHOT, providers: [zhipu] };
     const [card] = limitCards(snapshot, displayOf(snapshot), NOW);
     expect(card?.providerId).toBe("zhipu");
-    // The remaining column stays a bare count; the totals live in the note line only.
+    // The remaining column stays a bare count; the note states facts, no invented daily share.
     expect(card?.rows[0]?.remaining).toBe("83,763");
-    expect(card?.rows[0]?.note).toBe("额度 14万/周 · 日均 2万/天 · 已用 5.6万");
+    expect(card?.rows[0]?.note).toBe("剩 8.4万（额度 14万/周 · 已用 5.6万）");
   });
 });

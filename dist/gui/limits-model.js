@@ -100,16 +100,14 @@ export function limitCards(snapshot, display, nowMs, providerId) {
           }
           if (facts.percent === undefined) return facts;
           const resetsAtMs = Date.parse(item.row.resetsAt ?? "");
-          // A 7-day window with numbers annotates its total, the day share and what was used;
-          // the remaining column itself stays a bare count.
+          // A 7-day window with numbers states the facts: what's left, and the window's total.
+          // There is no daily quota to divide by — the throttle is the window itself.
           let note;
           const total = item.row.limit ? Number(item.row.limit.decimal) : NaN;
           const left = item.row.remaining ? Number(item.row.remaining.decimal) : NaN;
           if (item.row.window === "week" && Number.isFinite(total) && total > 0) {
             const used = Number.isFinite(left) ? Math.max(0, Math.round(total - left)) : undefined;
-            note =
-              `额度 ${wan(total)}/周 · 日均 ${wan(total / 7)}/天` +
-              (used !== undefined ? ` · 已用 ${wan(used)}` : "");
+            note = `剩 ${Number.isFinite(left) ? wan(left) : "?"}（额度 ${wan(total)}/周 · 已用 ${used !== undefined ? wan(used) : "?"}）`;
           }
           return {
             ...facts,

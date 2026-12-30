@@ -3678,9 +3678,7 @@ function limitCards(snapshot, display, nowMs, providerId) {
           const left = item.row.remaining ? Number(item.row.remaining.decimal) : NaN;
           if (item.row.window === "week" && Number.isFinite(total) && total > 0) {
             const used = Number.isFinite(left) ? Math.max(0, Math.round(total - left)) : void 0;
-            note =
-              `额度 ${wan(total)}/周 · 日均 ${wan(total / 7)}/天` +
-              (used !== void 0 ? ` · 已用 ${wan(used)}` : "");
+            note = `剩 ${Number.isFinite(left) ? wan(left) : "?"}（额度 ${wan(total)}/周 · 已用 ${used !== void 0 ? wan(used) : "?"}）`;
           }
           return {
             ...facts,
