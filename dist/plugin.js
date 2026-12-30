@@ -11,6 +11,7 @@ import { quotaAgentTools } from "./agent-tools.js";
 import { snapshotFilePath } from "./core/persist.js";
 import { customRowPrefix, loadProviderSource, loadServerSettings } from "./core/provider-source.js";
 import { safeErrorText } from "./core/redact.js";
+import { sessionStats } from "./core/session-stats.js";
 import { createSnapshotPublisher } from "./core/snapshot-publisher.js";
 import { createQuotaStore, withTimeout } from "./core/store.js";
 import { OLD_USAGE_COMMANDS } from "./core/usage-ranges.js";
@@ -269,6 +270,11 @@ export function createQuotaServerPlugin(options = {}) {
           logRpcFailure("usage", async () => {
             const { range, sessionID, subagents, from, to } = input;
             return { report: await loadUsageReport({ range, sessionID, subagents, from, to }) };
+          }),
+        sessionStats: (input) =>
+          logRpcFailure("sessionStats", async () => {
+            const stats = await sessionStats(input.sessionID);
+            return { stats: stats ?? null };
           }),
         downloadPrices: () => logRpcFailure("downloadPrices", downloadPrices),
         // Read now, so a custom provider changed a moment ago shows as it is before a switch-on.

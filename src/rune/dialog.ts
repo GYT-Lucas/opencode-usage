@@ -1,5 +1,6 @@
 import type { GuiQuota } from "../client/gui-bridge.js";
 import { rpcErrorMessage } from "../client/quota-client.js";
+import type { SessionStats } from "../core/session-stats.js";
 import type { UsageReport } from "../core/usage.js";
 import { en, t } from "../gui/i18n.js";
 import { limitProviders } from "../gui/limits-model.js";
@@ -12,13 +13,14 @@ import {
   type UsageMode,
   type WindowRange,
 } from "../gui/usage-model.js";
+import { formatCount, formatTokens } from "../view/format.js";
 import type { Editors } from "./controls.js";
 import type { RuneColor, RuneNode, RuneServices } from "./host-types.js";
 import { limits } from "./limits.js";
 import type { Scope } from "./rpc-transport.js";
 import type { Screen } from "./surfaces.js";
 import { body, ink, ui } from "./theme.js";
-import { usage, type Detail } from "./usage.js";
+import { usage, card, cardTitle, type Detail } from "./usage.js";
 
 type Answer = { report: UsageReport; label: string };
 type Request =
@@ -30,7 +32,14 @@ type Request =
  * One merged window: the limits block renders from the snapshot, while the usage block below it
  * shows cost and tokens from one report, with a mode pick for the chart and breakdown.
  */
-type Dialog = { request: Request; mode: UsageMode; detail: Detail; day?: string };
+type Dialog = {
+  request: Request;
+  mode: UsageMode;
+  detail: Detail;
+  day?: string;
+  /** The on-screen session's stats; `stats` absent after a failed or empty pull. */
+  session?: { stats?: SessionStats };
+};
 function visible(request: Request) {
   if (request.state === "ready") return request.answer;
   if (request.state === "loading") return request.previous;
@@ -54,6 +63,7 @@ export function createDialog(
     detail: { state: "summary", by: "model" },
   };
   let asked = 0;
+  let statsAsked = 0;
   let provider: string | undefined;
   let limitProvider: string | undefined;
   const choice: UsageChoice = {
@@ -66,9 +76,28 @@ export function createDialog(
   function update() {
     if (active()) invalidate();
   }
+  /** Pulls the on-screen session's stats; a failure hides the session cards silently. */
+  function pullStats() {
+    const sessionID = scope.sessionID;
+    if (!sessionID) return;
+    const id = ++statsAsked;
+    quota.sessionStats(sessionID, scope.directory).then(
+      (stats) => {
+        if (id !== statsAsked || !active()) return;
+        dialog.session = { stats: stats ?? undefined };
+        update();
+      },
+      () => {
+        if (id !== statsAsked || !active()) return;
+        dialog.session = {};
+        update();
+      },
+    );
+  }
   /** Asks the usage report again; `reset` also drops the day pick and the model detail. */
   function ask(reset = true) {
     if (!active()) return;
+    pullStats();
     const id = ++asked;
     const previous = visible(dialog.request);
     const detail: Detail = !reset ? dialog.detail : { state: "summary", by: "model" };
@@ -237,6 +266,73 @@ export function createDialog(
       );
     return nodes;
   }
+  const muted = { ...body, color: "text-weak" };
+  /** Seconds like the reference panel: "8分25秒" for a minute and up, "3.9秒" below. */
+  function secsText(ms: number): string {
+    if (ms >= 3_600_000) {
+      const hours = Math.floor(ms / 3_600_000);
+      const minutes = Math.round((ms % 3_600_000) / 60_000);
+      return minutes ? `${hours}时${minutes}分` : `${hours}时`;
+    }
+    if (ms >= 60_000) {
+      const minutes = Math.floor(ms / 60_000);
+      const seconds = Math.round((ms % 60_000) / 1000);
+      return seconds ? `${minutes}分${seconds}秒` : `${minutes}分`;
+    }
+    return `${(ms / 1000).toFixed(1)}秒`;
+  }
+  const sessionRow = (label: string, value: string) =>
+    ui.row({ w: "full", align: "center", gap: 8 }, [
+      ui.text(label, { ...muted, size: 12 }),
+      ui.box({ grow: 1 }),
+      ui.text(value, { ...body, size: 12, tabular: true }),
+    ]);
+  /** The on-screen session's two cards; hidden without stats (no session, DB, or rows). */
+  function sessionCards(): RuneNode[] {
+    const stats = dialog.session?.stats;
+    if (!stats) return [];
+    const statRows: [string, string][] = [
+      [t("session.modelTime"), secsText(stats.modelMs)],
+      [t("session.toolTime"), secsText(stats.toolMs)],
+      ...(stats.ttftMs !== undefined
+        ? [[t("session.ttft"), secsText(stats.ttftMs)] as [string, string]]
+        : []),
+      ...(stats.tps !== undefined
+        ? [[t("session.tps"), `${Math.round(stats.tps)} tok/s`] as [string, string]]
+        : []),
+    ];
+    const tokenRows: [string, string][] = [
+      ...(stats.cacheHitPct !== undefined
+        ? [[t("session.cacheHit"), `${stats.cacheHitPct}%`] as [string, string]]
+        : []),
+      [t("session.input"), formatCount(stats.tokens.input)],
+      [t("session.cacheRead"), formatCount(stats.tokens.cacheRead)],
+      [t("session.output"), formatCount(stats.tokens.output)],
+    ];
+    const sessionCard = (
+      accent: number,
+      titleKey: string,
+      note: string,
+      rows: [string, string][],
+    ) =>
+      ui.col(card, [
+        ui.row({ w: "full", align: "center", gap: 7, wrap: true }, [
+          ...cardTitle(accent, t(titleKey)),
+          ui.box({ grow: 1 }),
+          ui.text(note, { ...muted, size: 12 }),
+        ]),
+        ...rows.map(([label, value]) => sessionRow(label, value)),
+      ]);
+    return [
+      sessionCard(
+        3,
+        "session.stats",
+        t("session.roundsSteps", { prompts: stats.prompts, steps: stats.steps }),
+        statRows,
+      ),
+      sessionCard(5, "session.tokens", `${formatTokens(stats.tokens.total)} tok`, tokenRows),
+    ];
+  }
   function content(screen: Screen, width: number, i18n: RuneServices["I18n"]): RuneNode[] {
     const title = ink(screen.settings, "title");
     const divider =
@@ -263,6 +359,7 @@ export function createDialog(
     const usageBlock = (room: number): RuneNode[] => [
       ui.row({ align: "center", gap: 8, wrap: true }, [section(t("view.usage"), title)]),
       ...usageNodes(room),
+      ...sessionCards(),
     ];
     // Wide dialogs: live limits stay in a left column, history usage fills the rest.
     // Desktop clamps this dialog's content to 880, so the split starts well below that.

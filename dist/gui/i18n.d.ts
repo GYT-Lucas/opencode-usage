@@ -34,6 +34,17 @@ export declare const en: {
   readonly "view.tokens": "Token";
   readonly "view.limits": "限额";
   readonly "view.usage": "用量";
+  readonly "session.stats": "本会话统计";
+  readonly "session.tokens": "本会话 Token";
+  readonly "session.roundsSteps": "{{prompts}} 轮 {{steps}} 步";
+  readonly "session.modelTime": "模型用时";
+  readonly "session.toolTime": "工具调用用时";
+  readonly "session.ttft": "首 token 平均（TTFT）";
+  readonly "session.tps": "输出速度（TPS）";
+  readonly "session.cacheHit": "缓存命中";
+  readonly "session.input": "未缓存输入";
+  readonly "session.cacheRead": "缓存读取";
+  readonly "session.output": "输出";
   readonly "limits.none": "没有已启用并登录的服务商。";
   readonly "limits.current": "提供当前模型";
   readonly "limits.resetsIn": "{{time}} 后重置";

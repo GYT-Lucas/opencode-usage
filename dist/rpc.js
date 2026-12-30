@@ -158,6 +158,18 @@ export const QuotaRpc = {
         isRecord(value) && isRecord(value.report) ? null : "output must carry a report",
       ),
     },
+    sessionStats: {
+      input: inputSchema((value) =>
+        isRecord(value) && typeof value.sessionID === "string" && value.sessionID
+          ? null
+          : "input must carry a sessionID string",
+      ),
+      output: schema((value) =>
+        isRecord(value) && (value.stats === null || isRecord(value.stats))
+          ? null
+          : "output must carry stats or null",
+      ),
+    },
     downloadPrices: {
       input: inputSchema(checkObjectInput),
       output: schema((value) =>

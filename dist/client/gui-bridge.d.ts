@@ -1,3 +1,4 @@
+import type { SessionStats } from "../core/session-stats.js";
 /**
  * The GUI window's quota data: the quota snapshot through the shared quota client
  * (`quota-client.ts`: newest snapshot wins, `changed` events, a poll every minute), a manual
@@ -82,6 +83,8 @@ export type GuiQuota = {
   ): Promise<void>;
   /** Tokens and cost from OpenCode's history for one range, in a folder (none: the server's own). */
   usage(query: UsageQuery, directory: string | undefined): Promise<UsageReport>;
+  /** One session's prompts, steps, times, TTFT, TPS and tokens; `null` without readable rows. */
+  sessionStats(sessionID: string, directory: string | undefined): Promise<SessionStats | null>;
   settings(): Promise<ClientSettings>;
   /** A patch of settings.jsonc, through the server's settings code; see `QuotaRpc`. */
   saveSettings(input: QuotaRpcSaveSettingsInput): Promise<QuotaRpcSaveSettingsOutput>;

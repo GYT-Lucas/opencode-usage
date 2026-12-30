@@ -19,6 +19,7 @@
  * snapshot. Reads follow the folders: a read of a folder that is added or forgotten runs again.
  */
 
+import type { SessionStats } from "../core/session-stats.js";
 import type { QuotaSnapshot } from "../core/types.js";
 import type { UsageQuery, UsageReport } from "../core/usage.js";
 import type { SignalFactory } from "../lib/signal.js";
@@ -89,6 +90,8 @@ export type GuiQuota = {
   ): Promise<void>;
   /** Tokens and cost from OpenCode's history for one range, in a folder (none: the server's own). */
   usage(query: UsageQuery, directory: string | undefined): Promise<UsageReport>;
+  /** One session's prompts, steps, times, TTFT, TPS and tokens; `null` without readable rows. */
+  sessionStats(sessionID: string, directory: string | undefined): Promise<SessionStats | null>;
   settings(): Promise<ClientSettings>;
   /** A patch of settings.jsonc, through the server's settings code; see `QuotaRpc`. */
   saveSettings(input: QuotaRpcSaveSettingsInput): Promise<QuotaRpcSaveSettingsOutput>;
@@ -237,6 +240,9 @@ export function createGuiQuota(createSignal: SignalFactory, host: GuiQuotaHost):
 
     usage: async (query, directory) =>
       (await call((options) => rpc().usage(query, options), hostFor(directory))).report,
+    sessionStats: async (sessionID, directory) =>
+      (await call((options) => rpc().sessionStats({ sessionID }, options), hostFor(directory)))
+        .stats,
     downloadPrices: () => call((options) => rpc().downloadPrices({}, options)),
     settings: () => call((options) => rpc().settings({}, options)),
     saveSettings: (input) => call((options) => rpc().saveSettings(input, options)),

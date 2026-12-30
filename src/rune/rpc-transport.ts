@@ -94,6 +94,7 @@ export function localClient(
     noticeList: (input, options) => call("noticeList", input, options),
     status: (input, options) => call("status", input, options),
     usage: (input, options) => call("usage", input, options),
+    sessionStats: (input, options) => call("sessionStats", input, options),
     downloadPrices: (input, options) => call("downloadPrices", input, options),
     settings: (input, options) => call("settings", input, options),
     saveSettings: (input, options) => call("saveSettings", input, options),

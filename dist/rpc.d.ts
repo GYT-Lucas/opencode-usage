@@ -7,12 +7,14 @@
  * Methods: `snapshot` (the last known quota, instantly), `refresh`, `notices` (the Home
  * notice line), `noticeList` (the active maintainer notices), `status` (the /quota_status report),
  * `usage` (request count, tokens and cost from OpenCode's history for one range),
+ * `sessionStats` (one session's prompts, steps, model and tool time, TTFT, TPS and tokens),
  * `downloadPrices` (a new price list from models.dev), `settings` (the server settings a client
  * may change), `saveSettings` (a patch of the server settings file, and custom provider
  * switches), `settingsSchema` (every setting's rule, for a client that builds its controls from
  * them, and where settings.jsonc is); the `changed` event carries every new snapshot.
  */
 import type { Rpc } from "@opencode/plugin";
+import type { SessionStats } from "./core/session-stats.js";
 import type { QuotaSnapshot } from "./core/types.js";
 import type { UsageQuery, UsageReport } from "./core/usage.js";
 import type { ClientSettings, CustomSwitch, SettingRule, SettingsIssue } from "./settings/index.js";
@@ -55,6 +57,13 @@ export type QuotaRpcNoticeListOutput = {
 export type QuotaRpcUsageInput = UsageQuery;
 export type QuotaRpcUsageOutput = {
   report: UsageReport;
+};
+export type QuotaRpcSessionStatsInput = {
+  sessionID: string;
+};
+/** `stats` is `null` when the session has no readable rows, so a client hides the block. */
+export type QuotaRpcSessionStatsOutput = {
+  stats: SessionStats | null;
 };
 export type QuotaRpcDownloadPricesInput = Record<string, never>;
 /** `message` says what happened, for a toast. */
@@ -142,6 +151,10 @@ export declare const QuotaRpc: {
     usage: {
       input: QuotaRpcSchema<UsageQuery>;
       output: QuotaRpcSchema<QuotaRpcUsageOutput>;
+    };
+    sessionStats: {
+      input: QuotaRpcSchema<QuotaRpcSessionStatsInput>;
+      output: QuotaRpcSchema<QuotaRpcSessionStatsOutput>;
     };
     downloadPrices: {
       input: QuotaRpcSchema<QuotaRpcDownloadPricesInput>;

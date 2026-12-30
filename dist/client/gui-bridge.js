@@ -135,6 +135,9 @@ export function createGuiQuota(createSignal, host) {
     },
     usage: async (query, directory) =>
       (await call((options) => rpc().usage(query, options), hostFor(directory))).report,
+    sessionStats: async (sessionID, directory) =>
+      (await call((options) => rpc().sessionStats({ sessionID }, options), hostFor(directory)))
+        .stats,
     downloadPrices: () => call((options) => rpc().downloadPrices({}, options)),
     settings: () => call((options) => rpc().settings({}, options)),
     saveSettings: (input) => call((options) => rpc().saveSettings(input, options)),

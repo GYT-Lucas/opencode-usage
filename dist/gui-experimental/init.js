@@ -177,6 +177,18 @@ var QuotaRpc = {
         isRecord(value) && isRecord(value.report) ? null : "output must carry a report",
       ),
     },
+    sessionStats: {
+      input: inputSchema((value) =>
+        isRecord(value) && typeof value.sessionID === "string" && value.sessionID
+          ? null
+          : "input must carry a sessionID string",
+      ),
+      output: schema((value) =>
+        isRecord(value) && (value.stats === null || isRecord(value.stats))
+          ? null
+          : "output must carry stats or null",
+      ),
+    },
     downloadPrices: {
       input: inputSchema(checkObjectInput),
       output: schema((value) =>
@@ -835,6 +847,9 @@ function createGuiQuota(createSignal, host) {
     },
     usage: async (query, directory) =>
       (await call((options) => rpc().usage(query, options), hostFor(directory))).report,
+    sessionStats: async (sessionID, directory) =>
+      (await call((options) => rpc().sessionStats({ sessionID }, options), hostFor(directory)))
+        .stats,
     downloadPrices: () => call((options) => rpc().downloadPrices({}, options)),
     settings: () => call((options) => rpc().settings({}, options)),
     saveSettings: (input) => call((options) => rpc().saveSettings(input, options)),
@@ -881,6 +896,17 @@ var en = {
   "view.tokens": "Token",
   "view.limits": "限额",
   "view.usage": "用量",
+  "session.stats": "本会话统计",
+  "session.tokens": "本会话 Token",
+  "session.roundsSteps": "{{prompts}} 轮 {{steps}} 步",
+  "session.modelTime": "模型用时",
+  "session.toolTime": "工具调用用时",
+  "session.ttft": "首 token 平均（TTFT）",
+  "session.tps": "输出速度（TPS）",
+  "session.cacheHit": "缓存命中",
+  "session.input": "未缓存输入",
+  "session.cacheRead": "缓存读取",
+  "session.output": "输出",
   "limits.none": "没有已启用并登录的服务商。",
   "limits.current": "提供当前模型",
   "limits.resetsIn": "{{time}} 后重置",
@@ -4536,6 +4562,7 @@ var muted = {
   color: "text-weak",
 };
 var amount = (mode) => (mode === "cost" ? formatUsd : formatTokens);
+/** Shared card look: every card in the dialog keeps the same border, radius and padding. */
 var card = {
   w: "full",
   borderWidth: 1,
@@ -5111,6 +5138,7 @@ function createDialog(quota, scope, editors, active, invalidate, settings) {
     },
   };
   let asked = 0;
+  let statsAsked = 0;
   let provider;
   let limitProvider;
   const choice = {
@@ -5123,9 +5151,28 @@ function createDialog(quota, scope, editors, active, invalidate, settings) {
   function update() {
     if (active()) invalidate();
   }
+  /** Pulls the on-screen session's stats; a failure hides the session cards silently. */
+  function pullStats() {
+    const sessionID = scope.sessionID;
+    if (!sessionID) return;
+    const id = ++statsAsked;
+    quota.sessionStats(sessionID, scope.directory).then(
+      (stats) => {
+        if (id !== statsAsked || !active()) return;
+        dialog.session = { stats: stats ?? void 0 };
+        update();
+      },
+      () => {
+        if (id !== statsAsked || !active()) return;
+        dialog.session = {};
+        update();
+      },
+    );
+  }
   /** Asks the usage report again; `reset` also drops the day pick and the model detail. */
   function ask(reset = true) {
     if (!active()) return;
+    pullStats();
     const id = ++asked;
     const previous = visible(dialog.request);
     const detail = !reset
@@ -5336,6 +5383,93 @@ function createDialog(quota, scope, editors, active, invalidate, settings) {
       );
     return nodes;
   }
+  const muted = {
+    ...body,
+    color: "text-weak",
+  };
+  /** Seconds like the reference panel: "8分25秒" for a minute and up, "3.9秒" below. */
+  function secsText(ms) {
+    if (ms >= 36e5) {
+      const hours = Math.floor(ms / 36e5);
+      const minutes = Math.round((ms % 36e5) / 6e4);
+      return minutes ? `${hours}时${minutes}分` : `${hours}时`;
+    }
+    if (ms >= 6e4) {
+      const minutes = Math.floor(ms / 6e4);
+      const seconds = Math.round((ms % 6e4) / 1e3);
+      return seconds ? `${minutes}分${seconds}秒` : `${minutes}分`;
+    }
+    return `${(ms / 1e3).toFixed(1)}秒`;
+  }
+  const sessionRow = (label, value) =>
+    ui.row(
+      {
+        w: "full",
+        align: "center",
+        gap: 8,
+      },
+      [
+        ui.text(label, {
+          ...muted,
+          size: 12,
+        }),
+        ui.box({ grow: 1 }),
+        ui.text(value, {
+          ...body,
+          size: 12,
+          tabular: true,
+        }),
+      ],
+    );
+  /** The on-screen session's two cards; hidden without stats (no session, DB, or rows). */
+  function sessionCards() {
+    const stats = dialog.session?.stats;
+    if (!stats) return [];
+    const statRows = [
+      [t("session.modelTime"), secsText(stats.modelMs)],
+      [t("session.toolTime"), secsText(stats.toolMs)],
+      ...(stats.ttftMs !== void 0 ? [[t("session.ttft"), secsText(stats.ttftMs)]] : []),
+      ...(stats.tps !== void 0 ? [[t("session.tps"), `${Math.round(stats.tps)} tok/s`]] : []),
+    ];
+    const tokenRows = [
+      ...(stats.cacheHitPct !== void 0 ? [[t("session.cacheHit"), `${stats.cacheHitPct}%`]] : []),
+      [t("session.input"), formatCount(stats.tokens.input)],
+      [t("session.cacheRead"), formatCount(stats.tokens.cacheRead)],
+      [t("session.output"), formatCount(stats.tokens.output)],
+    ];
+    const sessionCard = (accent, titleKey, note, rows) =>
+      ui.col(card, [
+        ui.row(
+          {
+            w: "full",
+            align: "center",
+            gap: 7,
+            wrap: true,
+          },
+          [
+            ...cardTitle(accent, t(titleKey)),
+            ui.box({ grow: 1 }),
+            ui.text(note, {
+              ...muted,
+              size: 12,
+            }),
+          ],
+        ),
+        ...rows.map(([label, value]) => sessionRow(label, value)),
+      ]);
+    return [
+      sessionCard(
+        3,
+        "session.stats",
+        t("session.roundsSteps", {
+          prompts: stats.prompts,
+          steps: stats.steps,
+        }),
+        statRows,
+      ),
+      sessionCard(5, "session.tokens", `${formatTokens(stats.tokens.total)} tok`, tokenRows),
+    ];
+  }
   function content(screen, width, i18n) {
     const title = ink(screen.settings, "title");
     const divider =
@@ -5383,6 +5517,7 @@ function createDialog(quota, scope, editors, active, invalidate, settings) {
         [section(t("view.usage"), title)],
       ),
       ...usageNodes(room),
+      ...sessionCards(),
     ];
     const inner = width - 32;
     if (inner >= 760) {
@@ -5555,6 +5690,7 @@ function localClient(server, listen, scope) {
     noticeList: (input, options) => call("noticeList", input, options),
     status: (input, options) => call("status", input, options),
     usage: (input, options) => call("usage", input, options),
+    sessionStats: (input, options) => call("sessionStats", input, options),
     downloadPrices: (input, options) => call("downloadPrices", input, options),
     settings: (input, options) => call("settings", input, options),
     saveSettings: (input, options) => call("saveSettings", input, options),
@@ -5574,191 +5710,6 @@ function localClient(server, listen, scope) {
     },
   };
   return { rpc: () => rpc };
-}
-// src/rune/side-width.ts
-var MIN_SIDE = 320;
-var RAIL = 52;
-var DEFAULT_NAVIGATION = 240;
-function widthStep(held, widths, shows, measured, event = "measure") {
-  if (shows === "compact")
-    return {
-      held: held.state === "expanding" ? held : { state: "compact" },
-      widths,
-    };
-  const width = Math.round(measured);
-  if (!Number.isFinite(width) || width <= RAIL)
-    return {
-      held,
-      widths,
-    };
-  const next = {
-    state: shows,
-    width,
-  };
-  if (held.state === "resizing" && held.tab === shows)
-    return {
-      held: width === held.from && event !== "settled" ? held : next,
-      widths,
-    };
-  if (held.state === "compact" && shows === "quota")
-    return {
-      held: next,
-      widths: {
-        ...widths,
-        quota: width,
-      },
-    };
-  if (held.state === shows) {
-    const delta = Math.abs(held.width - width);
-    if (!delta || event === "viewport" || delta === DEFAULT_NAVIGATION)
-      return {
-        held: next,
-        widths,
-      };
-    return {
-      held: next,
-      widths: {
-        ...widths,
-        [shows]: width,
-      },
-    };
-  }
-  if (held.state === "unseen")
-    widths = {
-      ...widths,
-      other: width,
-    };
-  if (shows === "other" && !widths.other)
-    return {
-      held: next,
-      widths: {
-        ...widths,
-        other: width,
-      },
-    };
-  const target = widths[shows];
-  if (target ? width === target : width <= MIN_SIDE)
-    return {
-      held: next,
-      widths,
-    };
-  return {
-    held: {
-      state: "resizing",
-      tab: shows,
-      from: width,
-    },
-    widths,
-    resize: target,
-  };
-}
-function createSideWidth(plugin, layout) {
-  const sessions = /* @__PURE__ */ new Map();
-  let widths = {
-    quota: 0,
-    other: 0,
-  };
-  let pending;
-  function cancel() {
-    if (!pending) return;
-    clearTimeout(pending.timer);
-    pending.session.held = { state: "hidden" };
-    pending = void 0;
-  }
-  function mode(sessionID, session, visible) {
-    if (layout.Narrow() || layout.RegionOpen?.(sessionID) === false) return;
-    if (visible && session.panel === "compact") return "compact";
-    if (visible && session.panel === "split") return "other";
-    if (
-      layout
-        .StoredPanels?.(sessionID)
-        .some((key) => key !== plugin + ":quota" && layout.PanelState(key, sessionID) === "visible")
-    )
-      return "other";
-    if (visible && session.panel === "side") return "quota";
-  }
-  function schedule(sessionID, session, tab, target) {
-    pending = {
-      session,
-      timer: setTimeout(() => {
-        if (mode(sessionID, session, layout.PanelState("quota", sessionID) === "visible") !== tab) {
-          cancel();
-          return;
-        }
-        layout.ResizeSide?.(target);
-        pending = {
-          session,
-          timer: setTimeout(() => {
-            pending = void 0;
-            const width = layout.SideWidth?.() ?? 0;
-            session.held =
-              Number.isFinite(width) && width > RAIL
-                ? widthStep(session.held, widths, tab, width, "settled").held
-                : { state: "hidden" };
-          }, 1),
-        };
-      }, 0),
-    };
-  }
-  function observe(sessionID, session, visible, source) {
-    if (!layout.SideWidth || !layout.ResizeSide || !layout.StoredPanels) return;
-    const shows = mode(sessionID, session, visible);
-    if (!shows) {
-      cancel();
-      if (session.held.state !== "unseen") session.held = { state: "hidden" };
-      return;
-    }
-    const width = layout.SideWidth();
-    if (source === "panel" && session.viewport !== void 0 && session.held.state === shows) return;
-    const step = widthStep(
-      session.held,
-      widths,
-      shows,
-      width,
-      source === "viewport" ? "viewport" : "measure",
-    );
-    if (step.held === session.held) return;
-    cancel();
-    session.held = step.held;
-    widths = step.widths;
-    if (step.resize !== void 0 && step.held.state === "resizing")
-      schedule(sessionID, session, step.held.tab, step.resize);
-  }
-  return {
-    cancel,
-    toggle(sessionID, compact) {
-      const session = sessions.get(sessionID);
-      if (!session || session.panel === "bottom" || session.panel === "split") return;
-      cancel();
-      session.held = { state: compact ? "compact" : "expanding" };
-      session.panel = "compact";
-    },
-    panel(sessionID, props, compact) {
-      if (!props.active || props.placement === "mobile" || !props.pane) return;
-      const session = sessions.get(sessionID) ?? { held: { state: "unseen" } };
-      session.panel = props.pane === "side" && compact ? "compact" : props.pane;
-      sessions.set(sessionID, session);
-      observe(sessionID, session, true, "panel");
-    },
-    window(sessionID, width) {
-      const visible = layout.PanelState("quota", sessionID) === "visible";
-      const session = sessions.get(sessionID);
-      if (!session?.panel) {
-        if (visible) {
-          layout.SideWidth?.();
-          sessions.set(sessionID, {
-            held: { state: "unseen" },
-            viewport: width,
-          });
-        }
-        return visible;
-      }
-      const resized = session.viewport !== void 0 && width !== void 0 && width !== session.viewport;
-      session.viewport = width;
-      observe(sessionID, session, visible, resized ? "viewport" : "window");
-      return visible;
-    },
-  };
 }
 // src/client/settings-draft.ts
 /**
@@ -6147,6 +6098,163 @@ function createSettingsDraft(createSignal, rpc, initialShape) {
       setChanges({});
       setSwitches({});
       setChangedIds([]);
+    },
+  };
+}
+// src/rune/settings-state.ts
+function createSettingsPageState(data, refresh = () => {}, active = () => true, sessionID) {
+  let page = { state: "idle" };
+  let action = { state: "idle" };
+  let draft;
+  let offered;
+  let request = 0;
+  const invalid = /* @__PURE__ */ new Map();
+  const info = {
+    status: { state: "loading" },
+    notices: { state: "loading" },
+  };
+  const update = () => {
+    if (active()) refresh();
+  };
+  function set(next) {
+    action = next;
+    update();
+  }
+  async function read(key, id) {
+    let reading;
+    try {
+      reading = {
+        state: "ready",
+        text:
+          key === "status"
+            ? await data.status(sessionID)
+            : (await data.notices())
+                .map((n) => [n.message, n.url].filter(Boolean).join(" "))
+                .join("\n") || t("plugin.noNotices"),
+      };
+    } catch (error) {
+      reading = {
+        state: "error",
+        message: t("plugin.loadFailed", { message: rpcErrorMessage(error) }),
+      };
+    }
+    if (active() && request === id) {
+      info[key] = reading;
+      update();
+    }
+  }
+  async function load() {
+    if (!active() || page.state === "loading" || action.state === "saving") return;
+    const id = ++request;
+    page = {
+      state: "loading",
+      id,
+    };
+    update();
+    try {
+      const schema = await data.settingsSchema();
+      if (!active() || id !== request) return;
+      const shape = settingsShape(schema.rules);
+      if (draft) draft.reshape(shape);
+      else draft = createSettingsDraft(createHostSignalFactory(update), data, shape);
+      await draft.load();
+      if (!active() || id !== request) return;
+      page = {
+        state: "ready",
+        draft,
+        schema,
+      };
+      for (const key of ["status", "notices"]) {
+        info[key] = { state: "loading" };
+        read(key, id);
+      }
+    } catch (error) {
+      if (!active() || id !== request) return;
+      page = {
+        state: "error",
+        message: isRpcUnavailable(error)
+          ? t("settings.unavailable")
+          : t("settings.error", { message: rpcErrorMessage(error) }),
+      };
+    }
+    update();
+  }
+  async function save(key, value) {
+    if (!active() || page.state !== "ready" || action.state === "saving") return;
+    if (!key && (invalid.size || !page.draft.dirty())) return;
+    set({
+      state: "saving",
+      key,
+    });
+    try {
+      if (key) await page.draft.saveNow(key, value);
+      else await page.draft.save();
+      if (active())
+        set({
+          state: "success",
+          message: t("settings.saved"),
+        });
+    } catch (error) {
+      if (active())
+        set({
+          state: "error",
+          message: t("settings.saveFailed", { message: rpcErrorMessage(error) }),
+        });
+    }
+  }
+  let prices = { state: "idle" };
+  return {
+    load,
+    save,
+    invalid,
+    info,
+    page: () => page,
+    action: () => action,
+    draft: () => draft,
+    prices: () => prices,
+    async download() {
+      if (!active() || prices.state === "saving") return;
+      prices = { state: "saving" };
+      update();
+      try {
+        const result = await data.downloadPrices();
+        if (active())
+          prices = {
+            state: result.ok ? "success" : "error",
+            message: result.message,
+          };
+      } catch (error) {
+        if (active())
+          prices = {
+            state: "error",
+            message: rpcErrorMessage(error),
+          };
+      }
+      update();
+    },
+    receive(next) {
+      if (!active() || next === offered) return;
+      offered = next;
+      draft?.receive(next);
+    },
+    edit(change) {
+      if (!active() || page.state !== "ready") return;
+      if (action.state !== "saving") action = { state: "idle" };
+      change();
+      update();
+    },
+    discard() {
+      if (!active() || action.state === "saving" || !draft) return;
+      if (action.state !== "confirm") {
+        set({ state: "confirm" });
+        return;
+      }
+      invalid.clear();
+      draft.discard();
+      set({ state: "idle" });
+    },
+    cancel() {
+      if (active() && action.state === "confirm") set({ state: "idle" });
     },
   };
 }
@@ -7064,160 +7172,188 @@ function registerSettings(desktop, editors) {
     },
   };
 }
-// src/rune/settings-state.ts
-function createSettingsPageState(data, refresh = () => {}, active = () => true, sessionID) {
-  let page = { state: "idle" };
-  let action = { state: "idle" };
-  let draft;
-  let offered;
-  let request = 0;
-  const invalid = /* @__PURE__ */ new Map();
-  const info = {
-    status: { state: "loading" },
-    notices: { state: "loading" },
-  };
-  const update = () => {
-    if (active()) refresh();
-  };
-  function set(next) {
-    action = next;
-    update();
-  }
-  async function read(key, id) {
-    let reading;
-    try {
-      reading = {
-        state: "ready",
-        text:
-          key === "status"
-            ? await data.status(sessionID)
-            : (await data.notices())
-                .map((n) => [n.message, n.url].filter(Boolean).join(" "))
-                .join("\n") || t("plugin.noNotices"),
-      };
-    } catch (error) {
-      reading = {
-        state: "error",
-        message: t("plugin.loadFailed", { message: rpcErrorMessage(error) }),
-      };
-    }
-    if (active() && request === id) {
-      info[key] = reading;
-      update();
-    }
-  }
-  async function load() {
-    if (!active() || page.state === "loading" || action.state === "saving") return;
-    const id = ++request;
-    page = {
-      state: "loading",
-      id,
+// src/rune/side-width.ts
+var MIN_SIDE = 320;
+var RAIL = 52;
+var DEFAULT_NAVIGATION = 240;
+function widthStep(held, widths, shows, measured, event = "measure") {
+  if (shows === "compact")
+    return {
+      held: held.state === "expanding" ? held : { state: "compact" },
+      widths,
     };
-    update();
-    try {
-      const schema = await data.settingsSchema();
-      if (!active() || id !== request) return;
-      const shape = settingsShape(schema.rules);
-      if (draft) draft.reshape(shape);
-      else draft = createSettingsDraft(createHostSignalFactory(update), data, shape);
-      await draft.load();
-      if (!active() || id !== request) return;
-      page = {
-        state: "ready",
-        draft,
-        schema,
+  const width = Math.round(measured);
+  if (!Number.isFinite(width) || width <= RAIL)
+    return {
+      held,
+      widths,
+    };
+  const next = {
+    state: shows,
+    width,
+  };
+  if (held.state === "resizing" && held.tab === shows)
+    return {
+      held: width === held.from && event !== "settled" ? held : next,
+      widths,
+    };
+  if (held.state === "compact" && shows === "quota")
+    return {
+      held: next,
+      widths: {
+        ...widths,
+        quota: width,
+      },
+    };
+  if (held.state === shows) {
+    const delta = Math.abs(held.width - width);
+    if (!delta || event === "viewport" || delta === DEFAULT_NAVIGATION)
+      return {
+        held: next,
+        widths,
       };
-      for (const key of ["status", "notices"]) {
-        info[key] = { state: "loading" };
-        read(key, id);
-      }
-    } catch (error) {
-      if (!active() || id !== request) return;
-      page = {
-        state: "error",
-        message: isRpcUnavailable(error)
-          ? t("settings.unavailable")
-          : t("settings.error", { message: rpcErrorMessage(error) }),
-      };
-    }
-    update();
+    return {
+      held: next,
+      widths: {
+        ...widths,
+        [shows]: width,
+      },
+    };
   }
-  async function save(key, value) {
-    if (!active() || page.state !== "ready" || action.state === "saving") return;
-    if (!key && (invalid.size || !page.draft.dirty())) return;
-    set({
-      state: "saving",
-      key,
-    });
-    try {
-      if (key) await page.draft.saveNow(key, value);
-      else await page.draft.save();
-      if (active())
-        set({
-          state: "success",
-          message: t("settings.saved"),
-        });
-    } catch (error) {
-      if (active())
-        set({
-          state: "error",
-          message: t("settings.saveFailed", { message: rpcErrorMessage(error) }),
-        });
-    }
-  }
-  let prices = { state: "idle" };
+  if (held.state === "unseen")
+    widths = {
+      ...widths,
+      other: width,
+    };
+  if (shows === "other" && !widths.other)
+    return {
+      held: next,
+      widths: {
+        ...widths,
+        other: width,
+      },
+    };
+  const target = widths[shows];
+  if (target ? width === target : width <= MIN_SIDE)
+    return {
+      held: next,
+      widths,
+    };
   return {
-    load,
-    save,
-    invalid,
-    info,
-    page: () => page,
-    action: () => action,
-    draft: () => draft,
-    prices: () => prices,
-    async download() {
-      if (!active() || prices.state === "saving") return;
-      prices = { state: "saving" };
-      update();
-      try {
-        const result = await data.downloadPrices();
-        if (active())
-          prices = {
-            state: result.ok ? "success" : "error",
-            message: result.message,
-          };
-      } catch (error) {
-        if (active())
-          prices = {
-            state: "error",
-            message: rpcErrorMessage(error),
-          };
+    held: {
+      state: "resizing",
+      tab: shows,
+      from: width,
+    },
+    widths,
+    resize: target,
+  };
+}
+function createSideWidth(plugin, layout) {
+  const sessions = /* @__PURE__ */ new Map();
+  let widths = {
+    quota: 0,
+    other: 0,
+  };
+  let pending;
+  function cancel() {
+    if (!pending) return;
+    clearTimeout(pending.timer);
+    pending.session.held = { state: "hidden" };
+    pending = void 0;
+  }
+  function mode(sessionID, session, visible) {
+    if (layout.Narrow() || layout.RegionOpen?.(sessionID) === false) return;
+    if (visible && session.panel === "compact") return "compact";
+    if (visible && session.panel === "split") return "other";
+    if (
+      layout
+        .StoredPanels?.(sessionID)
+        .some((key) => key !== plugin + ":quota" && layout.PanelState(key, sessionID) === "visible")
+    )
+      return "other";
+    if (visible && session.panel === "side") return "quota";
+  }
+  function schedule(sessionID, session, tab, target) {
+    pending = {
+      session,
+      timer: setTimeout(() => {
+        if (mode(sessionID, session, layout.PanelState("quota", sessionID) === "visible") !== tab) {
+          cancel();
+          return;
+        }
+        layout.ResizeSide?.(target);
+        pending = {
+          session,
+          timer: setTimeout(() => {
+            pending = void 0;
+            const width = layout.SideWidth?.() ?? 0;
+            session.held =
+              Number.isFinite(width) && width > RAIL
+                ? widthStep(session.held, widths, tab, width, "settled").held
+                : { state: "hidden" };
+          }, 1),
+        };
+      }, 0),
+    };
+  }
+  function observe(sessionID, session, visible, source) {
+    if (!layout.SideWidth || !layout.ResizeSide || !layout.StoredPanels) return;
+    const shows = mode(sessionID, session, visible);
+    if (!shows) {
+      cancel();
+      if (session.held.state !== "unseen") session.held = { state: "hidden" };
+      return;
+    }
+    const width = layout.SideWidth();
+    if (source === "panel" && session.viewport !== void 0 && session.held.state === shows) return;
+    const step = widthStep(
+      session.held,
+      widths,
+      shows,
+      width,
+      source === "viewport" ? "viewport" : "measure",
+    );
+    if (step.held === session.held) return;
+    cancel();
+    session.held = step.held;
+    widths = step.widths;
+    if (step.resize !== void 0 && step.held.state === "resizing")
+      schedule(sessionID, session, step.held.tab, step.resize);
+  }
+  return {
+    cancel,
+    toggle(sessionID, compact) {
+      const session = sessions.get(sessionID);
+      if (!session || session.panel === "bottom" || session.panel === "split") return;
+      cancel();
+      session.held = { state: compact ? "compact" : "expanding" };
+      session.panel = "compact";
+    },
+    panel(sessionID, props, compact) {
+      if (!props.active || props.placement === "mobile" || !props.pane) return;
+      const session = sessions.get(sessionID) ?? { held: { state: "unseen" } };
+      session.panel = props.pane === "side" && compact ? "compact" : props.pane;
+      sessions.set(sessionID, session);
+      observe(sessionID, session, true, "panel");
+    },
+    window(sessionID, width) {
+      const visible = layout.PanelState("quota", sessionID) === "visible";
+      const session = sessions.get(sessionID);
+      if (!session?.panel) {
+        if (visible) {
+          layout.SideWidth?.();
+          sessions.set(sessionID, {
+            held: { state: "unseen" },
+            viewport: width,
+          });
+        }
+        return visible;
       }
-      update();
-    },
-    receive(next) {
-      if (!active() || next === offered) return;
-      offered = next;
-      draft?.receive(next);
-    },
-    edit(change) {
-      if (!active() || page.state !== "ready") return;
-      if (action.state !== "saving") action = { state: "idle" };
-      change();
-      update();
-    },
-    discard() {
-      if (!active() || action.state === "saving" || !draft) return;
-      if (action.state !== "confirm") {
-        set({ state: "confirm" });
-        return;
-      }
-      invalid.clear();
-      draft.discard();
-      set({ state: "idle" });
-    },
-    cancel() {
-      if (active() && action.state === "confirm") set({ state: "idle" });
+      const resized = session.viewport !== void 0 && width !== void 0 && width !== session.viewport;
+      session.viewport = width;
+      observe(sessionID, session, visible, resized ? "viewport" : "window");
+      return visible;
     },
   };
 }

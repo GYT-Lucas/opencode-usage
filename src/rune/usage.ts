@@ -36,7 +36,8 @@ const colors = ["#5489ed", "#36b89a", "#eea640", "#ad81eb", "#eb728a", "#8196aa"
 const series = (index: number) => ui.hex(colors[index]);
 const muted = { ...body, color: "text-weak" };
 const amount = (mode: UsageMode) => (mode === "cost" ? formatUsd : formatTokens);
-const card = {
+/** Shared card look: every card in the dialog keeps the same border, radius and padding. */
+export const card = {
   w: "full",
   borderWidth: 1,
   border: "border-weak",
@@ -47,7 +48,7 @@ const card = {
 } as const;
 
 const dot = (accent: number) => ui.box({ w: 8, h: 8, radius: 4, fill: series(accent) });
-const cardTitle = (accent: number, text: string) => [
+export const cardTitle = (accent: number, text: string) => [
   dot(accent),
   ui.text(text, { size: 13, weight: "semibold" }),
 ];

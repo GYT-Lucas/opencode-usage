@@ -236,4 +236,47 @@ describe("Rune usage dialog", () => {
     expect(text(h.status())).toContain("⚠");
     h.dispose();
   });
+  it("renders the on-screen session's stat and token cards", async () => {
+    const h = await loaded();
+    h.call("sessionStats").reply({
+      stats: {
+        prompts: 7,
+        steps: 35,
+        modelMs: 505_000,
+        toolMs: 37_400,
+        ttftMs: 3_900,
+        tps: 64.2,
+        tokens: {
+          input: 176_648,
+          cacheRead: 1_470_912,
+          cacheWrite: 0,
+          output: 20_526,
+          total: 1_668_086,
+        },
+        cacheHitPct: 89,
+      },
+    });
+    await settle();
+    const body = text(h.status());
+    expect(body).toContain("本会话统计");
+    expect(body).toContain("7 轮 35 步");
+    expect(body).toContain("模型用时");
+    expect(body).toContain("8分25秒");
+    expect(body).toContain("37.4秒");
+    expect(body).toContain("3.9秒");
+    expect(body).toContain("64 tok/s");
+    expect(body).toContain("本会话 Token");
+    expect(body).toContain("89%");
+    expect(body).toContain("1,470,912");
+    expect(body).toContain("1.67M tok");
+    h.dispose();
+  });
+  it("hides the session cards when the session has no readable rows", async () => {
+    const h = await loaded();
+    h.call("sessionStats").reply({ stats: null });
+    await settle();
+    expect(text(h.status())).not.toContain("本会话统计");
+    expect(text(h.status())).not.toContain("本会话 Token");
+    h.dispose();
+  });
 });

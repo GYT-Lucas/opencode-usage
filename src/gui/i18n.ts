@@ -38,6 +38,18 @@ export const en = {
   "view.limits": "限额",
   "view.usage": "用量",
 
+  "session.stats": "本会话统计",
+  "session.tokens": "本会话 Token",
+  "session.roundsSteps": "{{prompts}} 轮 {{steps}} 步",
+  "session.modelTime": "模型用时",
+  "session.toolTime": "工具调用用时",
+  "session.ttft": "首 token 平均（TTFT）",
+  "session.tps": "输出速度（TPS）",
+  "session.cacheHit": "缓存命中",
+  "session.input": "未缓存输入",
+  "session.cacheRead": "缓存读取",
+  "session.output": "输出",
+
   "limits.none": "没有已启用并登录的服务商。",
   "limits.current": "提供当前模型",
   "limits.resetsIn": "{{time}} 后重置",

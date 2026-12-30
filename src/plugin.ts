@@ -16,6 +16,7 @@ import {
   type ProviderSourceHost,
 } from "./core/provider-source.js";
 import { safeErrorText } from "./core/redact.js";
+import { sessionStats } from "./core/session-stats.js";
 import { createSnapshotPublisher } from "./core/snapshot-publisher.js";
 import { createQuotaStore, withTimeout } from "./core/store.js";
 import type { QuotaSnapshot, SessionModel } from "./core/types.js";
@@ -309,6 +310,11 @@ export function createQuotaServerPlugin(
           logRpcFailure("usage", async () => {
             const { range, sessionID, subagents, from, to } = input;
             return { report: await loadUsageReport({ range, sessionID, subagents, from, to }) };
+          }),
+        sessionStats: (input) =>
+          logRpcFailure("sessionStats", async () => {
+            const stats = await sessionStats(input.sessionID);
+            return { stats: stats ?? null };
           }),
         downloadPrices: () => logRpcFailure("downloadPrices", downloadPrices),
         // Read now, so a custom provider changed a moment ago shows as it is before a switch-on.
