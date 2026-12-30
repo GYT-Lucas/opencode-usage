@@ -126,7 +126,7 @@ function pillBg(color: ReturnType<typeof ink>): string {
   );
 }
 
-/** The single-line grid: a percent pill button and reset share one row with the bar. */
+/** The single-line grid: a credits pill button and reset share one row with the bar. */
 export function lineGrid(settings: SurfaceSettings, rows: SurfaceRow[], width: number) {
   let label = 0;
   let pill = 0;
@@ -134,7 +134,10 @@ export function lineGrid(settings: SurfaceSettings, rows: SurfaceRow[], width: n
   for (const row of rows) {
     label = Math.max(label, points(row.name));
     if (row.percent === undefined) continue;
-    pill = Math.max(pill, points(percentText(settings.words, row.percent, false)) + 14);
+    pill = Math.max(
+      pill,
+      points(row.remaining ?? percentText(settings.words, row.percent, false)) + 14,
+    );
     if (row.reset) reset = Math.max(reset, points(row.reset));
   }
   const gaps = 1 + (pill ? 1 : 0) + (reset ? 1 : 0);
@@ -180,8 +183,8 @@ export function quotaLine(
         ? bar
         : ui.row({ w: room, align: "center" }, bar ? [bar] : []),
     );
-    // A small button-like badge showing the percent, tinted by the row's level;
-    // the exact credits live on its hover tooltip.
+    // A small button-like badge showing the credits left, tinted by the row's level;
+    // the percent lives on its hover tooltip.
     if (pill)
       fields.push(
         ui.row(
@@ -192,10 +195,10 @@ export function quotaLine(
             radius: 10,
             align: "center",
             fill: pillBg(ink(settings, "percent", row)),
-            help: row.remaining ? `剩余 ${row.remaining}` : row.value,
+            help: percentText(settings.words, row.percent, false),
           },
           [
-            ui.text(percentText(settings.words, row.percent, false), {
+            ui.text(row.remaining ?? percentText(settings.words, row.percent, false), {
               ...body,
               size: 11,
               weight: "medium",
