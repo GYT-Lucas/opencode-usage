@@ -97,18 +97,22 @@ export function grid(rows: SurfaceRow[], width: number, large = false) {
   let label = 0;
   let value = 0;
   let reset = 0;
+  let remaining = 0;
   for (const row of rows) {
     label = Math.max(label, points(row.name));
     if (row.percent === undefined) continue;
     value = Math.max(value, points(row.value));
     if (!large) reset = Math.max(reset, points(row.reset));
+    // Large cards append the exact credits left ("98% · 27,332"); compact places skip it.
+    if (large && row.remaining) remaining = Math.max(remaining, points("· " + row.remaining));
   }
-  const rest = width - value - reset - (reset ? 3 : 2) * GAP;
+  const gaps = 2 + (reset ? 1 : 0) + (remaining ? 1 : 0);
+  const rest = width - value - reset - remaining - gaps * GAP;
   label = Math.max(0, Math.min(label, Math.floor(width * 0.4), rest - 30));
-  return { label, value, reset, room: Math.max(0, rest - label), large };
+  return { label, value, reset, remaining, room: Math.max(0, rest - label), large };
 }
 
-export type RowPart = "label" | "value" | "bar" | "percent" | "reset" | "runsOut";
+export type RowPart = "label" | "value" | "bar" | "percent" | "remaining" | "reset" | "runsOut";
 export type Decorate = (part: RowPart, node: RuneNode) => RuneNode;
 
 export function quotaRow(
@@ -168,6 +172,19 @@ export function quotaRow(
       }),
     );
     fields.push(number);
+    if (sizes.remaining && row.remaining)
+      fields.push(
+        decorate(
+          "remaining",
+          ui.text("· " + row.remaining, {
+            ...body,
+            w: sizes.remaining,
+            textAlign: "end",
+            noWrap: true,
+            color: ink(settings, "value", row),
+          }),
+        ),
+      );
     if (reset) {
       const joined = joinsPercent(row.reset);
       const time = decorate(

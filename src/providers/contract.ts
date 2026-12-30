@@ -60,6 +60,7 @@ function windowRow(fields: {
   percentRemaining: number;
   used?: Amount;
   limit?: Amount;
+  remaining?: Amount;
   resetsAt?: string;
   windowStartedAt?: string;
 }): ProviderRow {
@@ -74,6 +75,7 @@ function windowRow(fields: {
     percentRemaining: fields.percentRemaining,
     ...(fields.used !== undefined ? { used: fields.used } : {}),
     ...(fields.limit !== undefined ? { limit: fields.limit } : {}),
+    ...(fields.remaining !== undefined ? { remaining: fields.remaining } : {}),
     // An empty reset time means the provider gave none.
     ...(fields.resetsAt ? { resetsAt: fields.resetsAt } : {}),
     ...(fields.windowStartedAt ? { windowStartedAt: fields.windowStartedAt } : {}),
@@ -99,6 +101,8 @@ export type WindowValue = {
   /** The counts a window reports besides the percent, such as the requests a Coding Plan window used. */
   used?: Amount;
   limit?: Amount;
+  /** The exact credits (or requests) still left, when the provider reports them. */
+  remaining?: Amount;
 };
 
 export type Slot = { key: string; label: string; window: QuotaWindow };
@@ -126,6 +130,7 @@ export function windowRows(
         percentRemaining: value.percentRemaining,
         ...(value.used !== undefined ? { used: value.used } : {}),
         ...(value.limit !== undefined ? { limit: value.limit } : {}),
+        ...(value.remaining !== undefined ? { remaining: value.remaining } : {}),
         ...(value.resetTimeIso !== undefined ? { resetsAt: value.resetTimeIso } : {}),
         ...(value.fixedWindow ? { windowStartedAt: value.fixedWindow.startedAtIso } : {}),
       }),

@@ -3,17 +3,7 @@ import { SECTIONS } from "../src/gui/settings-model.js";
 import { clientSettings, defaultSettings, SETTINGS_SCHEMA } from "../src/settings/schema.js";
 import { CHANGED_SINCE_REVIEW } from "../src/settings/shared.js";
 import { quotaRow } from "./helpers/fake-answers.js";
-import {
-  answer,
-  changed,
-  first,
-  host,
-  keyed,
-  named,
-  nodes,
-  props,
-  settle,
-} from "./helpers/rune-host.js";
+import { answer, changed, first, host, keyed, named, nodes, settle } from "./helpers/rune-host.js";
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -44,7 +34,7 @@ async function loaded(values: Record<string, unknown> = {}, file = path) {
   );
   h.calls[0].finish(snapshot);
   await settle();
-  expect(h.page().text).toContain("Loading settings");
+  expect(h.page().text).toContain("正在加载设置");
   await settle();
   h.call("settingsSchema").reply({
     rules: JSON.parse(JSON.stringify(SETTINGS_SCHEMA)),
@@ -59,15 +49,18 @@ async function loaded(values: Record<string, unknown> = {}, file = path) {
   const control = (key: string) =>
     nodes(h.page()).find((node) => node.key === key) ??
     keyed(h.page(key.replace(/\.hex$/u, "")), key);
-  const save = () => named(h.actions(), "Save").onPress!();
+  const save = () => named(h.actions(), "保存").onPress!();
   const patch = () => h.call("saveSettings").input;
   return { ...h, saved, control, save, patch };
 }
 
 describe("Rune settings", () => {
-  it("registers the server schema and reveals host search hits across all sections", async () => {
+  it("opens from the window's 设置 button, registers the server schema and reveals host search hits across all sections", async () => {
     const h = await loaded();
-    h.commands.settings.run();
+    h.title.run();
+    expect(h.open).toHaveBeenCalledWith("quota");
+    named(h.status(), "设置").onPress!();
+    expect(h.close).toHaveBeenCalled();
     expect(h.openSettings).toHaveBeenCalledWith("quota");
     expect(h.settings.id).toBe("quota");
     // The host supplies the search target before looking for its row in the active inspector.
@@ -80,40 +73,29 @@ describe("Rune settings", () => {
       expect(typeof entry.keywords).toBe("string");
       expect(rows.has(entry.id), entry.id).toBe(true);
     }
-    expect(h.settings.entries.find((entry) => entry.id === "editor.toast")?.keywords).toContain(
-      "toast.names",
-    );
-    h.control("provider.openai").onChange!({ checked: false });
-    const key = "providers.openai.codexCliSource";
+    h.control("provider.opencode").onChange!({ checked: false });
+    const key = "providers.opencode.monthlyLimitUsd";
     expect(nodes(h.page()).some((n) => n.id === key)).toBe(false);
     expect(keyed(h.page(key), key)).toBeDefined();
     h.dispose();
   });
-  it("previews unsaved edits and restores them only after a confirmed discard", async () => {
+  it("keeps unsaved edits and restores them only after a confirmed discard", async () => {
     const h = await loaded();
     h.control("collapsed.show").onChange!({ checked: false });
-    expect(h.title.show()).toBeNull();
-    expect(named(h.actions(), "1 unsaved change")).toBeDefined();
-    named(h.actions(), "Discard").onPress!();
-    named(h.actions(), "Cancel").onPress!();
-    expect(h.title.show()).toBeNull();
-    named(h.actions(), "Discard").onPress!();
-    named(h.actions(), "Discard").onPress!();
-    expect(h.title.show()?.label).toContain("OpenAI");
-    expect(named(h.actions(), "Save").disabled).toBe(true);
+    expect(named(h.actions(), "1 项未保存的更改")).toBeDefined();
+    named(h.actions(), "放弃").onPress!();
+    named(h.actions(), "取消").onPress!();
+    expect(named(h.actions(), "1 项未保存的更改")).toBeDefined();
+    named(h.actions(), "放弃").onPress!();
+    named(h.actions(), "放弃").onPress!();
+    expect(named(h.actions(), "保存").disabled).toBe(true);
     h.dispose();
   });
-  it("hides only the bottom strip from Desktop settings and saves its own switch", async () => {
+  it("saves a places switch as its own patch", async () => {
     const h = await loaded();
-    expect(h.strip()).not.toBeNull();
-    expect(h.composer.show(props)?.label).toContain("OpenAI");
-    expect(h.control("statusLine.strip").checked).toBe(true);
-    h.control("statusLine.strip").onChange!({ checked: false });
-    expect(h.strip()).toBeNull();
-    expect(h.composer.show(props)?.label).toContain("OpenAI");
-    expect(JSON.stringify(h.render())).toContain("OpenAI");
+    h.control("collapsed.show").onChange!({ checked: false });
     h.save();
-    expect(h.patch()).toEqual({ patch: { statusLine: { strip: false } } });
+    expect(h.patch()).toEqual({ patch: { collapsed: { show: false } } });
     h.dispose();
   });
   it("preserves an edit made during save, shows refusal and retries only the pending edit", async () => {
@@ -130,50 +112,49 @@ describe("Rune settings", () => {
     });
     await settle();
     expect(h.control("words.percent").value).toBe("left");
-    expect(named(h.actions(), "1 unsaved change")).toBeDefined();
+    expect(named(h.actions(), "1 项未保存的更改")).toBeDefined();
     h.save();
     expect(h.patch()).toEqual({ patch: { words: { percent: "left" } } });
     h.call("saveSettings").fail("write refused");
     await settle();
     expect(JSON.stringify(h.page())).toContain("write refused");
-    expect(named(h.actions(), "Save").disabled).toBe(false);
+    expect(named(h.actions(), "保存").disabled).toBe(false);
     h.dispose();
   });
-  it("retains invalid numbers and colors, previews a corrected swatch and disposes editor subscriptions", async () => {
+  it("retains invalid numbers and colors until corrected, then saves both in one patch", async () => {
     const h = await loaded();
-    const day = h.control("providers.cursor.billingCycleStartDay").editor!;
+    const budget = h.control("providers.opencode.monthlyLimitUsd").editor!;
     const color = h.control("colors.good.hex").editor!;
     const count = h.editors.length;
-    day.type("29");
+    budget.type("0");
     color.type("#abc");
-    day.blur();
+    budget.blur();
     color.blur();
-    expect(h.control("providers.cursor.billingCycleStartDay")).toMatchObject({
+    expect(h.control("providers.opencode.monthlyLimitUsd")).toMatchObject({
       invalid: true,
-      editor: day,
+      editor: budget,
     });
     expect(h.control("colors.good.hex").invalid).toBe(true);
-    expect(day.Text()).toBe("29");
+    expect(budget.Text()).toBe("0");
     expect(color.Text()).toBe("#abc");
-    expect(named(h.actions(), "Save").disabled).toBe(true);
+    expect(named(h.actions(), "保存").disabled).toBe(true);
     h.save();
     expect(h.calls.some((item) => item.method === "saveSettings")).toBe(false);
-    day.type("07");
+    budget.type("$40");
     color.type("#0044ff");
     expect(h.control("colors.good.hex").invalid).toBe(false);
-    expect(day.Text()).toBe("07");
-    expect(JSON.stringify(h.page())).toContain('"hex":"#0044ff"');
-    expect(JSON.stringify(h.render())).toContain("#0044ff");
+    expect(budget.Text()).toBe("$40");
+    expect(h.control("colors.good").value).toBe("#0044ff");
     expect(h.editors).toHaveLength(count);
     h.save();
     expect(h.patch()).toEqual({
-      patch: { providers: { cursor: { billingCycleStartDay: 7 } }, colors: { good: "#0044ff" } },
+      patch: { providers: { opencode: { monthlyLimitUsd: 40 } }, colors: { good: "#0044ff" } },
     });
     h.dispose();
     for (const editor of h.editors)
       expect(editor.Changed.size() + editor.Submitted.size() + editor.FocusChanged.size()).toBe(0);
   });
-  it("bounds editor allocations and subscriptions when quota rows are replaced", async () => {
+  it("keeps a focused editor and bounds editor subscriptions across snapshot revisions", async () => {
     const h = await loaded();
     const focused = h.control("colors.good.hex").editor!;
     focused.type("#123456");
@@ -184,29 +165,14 @@ describe("Rune settings", () => {
           sum + editor.Changed.size() + editor.Submitted.size() + editor.FocusChanged.size(),
         0,
       );
-    for (let revision = 2; revision <= 11; revision++) {
+    for (let revision = 2; revision <= 6; revision++) {
       const snapshot = answer("OpenAI", revision);
       snapshot.settings = h.saved;
-      const id = "openai.row" + revision;
-      snapshot.providers[0].rows[0].id = id;
       h.emit(changed, { snapshot }, { directory: "/one" });
       const page = h.page();
-      expect(keyed(page, "inspect.label." + id).onPress).toBeDefined();
       expect(keyed(page, "colors.good.hex").editor).toBe(focused);
       expect(focused.Focused()).toBe(true);
       expect(focused.Text()).toBe("#123456");
-      expect(h.editors.length).toBeLessThanOrEqual(count + 2);
-      expect(subscriptions()).toBe(nodes(page).filter((node) => node.editor).length * 3);
-    }
-    for (let revision = 12; revision <= 21; revision++) {
-      const snapshot = answer("OpenAI", revision);
-      snapshot.settings = h.saved;
-      const id = "openai.row" + revision;
-      snapshot.providers[0].rows[0].id = id;
-      h.emit(changed, { snapshot }, { directory: "/one" });
-      keyed(h.page(), "inspect.label." + id).onPress!();
-      const page = h.page();
-      expect(keyed(page, "editor.sidebar." + id + ".name").editor).toBeDefined();
       expect(h.editors.length).toBeLessThanOrEqual(count + 2);
       expect(subscriptions()).toBe(nodes(page).filter((node) => node.editor).length * 3);
     }
@@ -250,7 +216,7 @@ describe("Rune settings", () => {
     });
     await settle();
     expect(h.control("system.telemetry").checked).toBe(true);
-    named(h.page(), "Refresh prices").onPress!();
+    named(h.page(), "刷新价格").onPress!();
     h.call("downloadPrices").reply({ ok: true, message: "Prices updated" });
     await settle();
     expect(JSON.stringify(h.page())).toContain("Prices updated");
@@ -261,7 +227,7 @@ describe("Rune settings", () => {
   it("discloses the request and binds the switch to the reviewed definition", async () => {
     const h = await loaded();
     const description = nodes(h.page()).find((n) => n.id === "custom.sample")?.description;
-    expect(description).toMatch(/SAMPLE_KEY.*http:\/\/example.test\/quota.*unencrypted/u);
+    expect(description).toMatch(/SAMPLE_KEY.*http:\/\/example\.test\/quota.*未经加密/u);
     h.control("custom.sample").onChange!({ checked: true });
     const latest = { ...h.saved, custom: [{ ...h.saved.custom[0], fingerprint: "replacement" }] };
     h.emit(
@@ -282,99 +248,55 @@ describe("Rune settings", () => {
     h.call("settings").reply(latest);
     await settle();
     expect(h.control("custom.sample").checked).toBe(false);
-    expect(JSON.stringify(h.page())).toContain("Changed since your review");
+    expect(JSON.stringify(h.page())).toContain("已更改");
     h.dispose();
   });
-  it("moves and hides rows, keeps custom names on reset, picks provider windows and applies presets", async () => {
+  it("applies a words preset and resets a section back to the saved settings", async () => {
     const h = await loaded();
-    h.control("inspect.label.openai.week").onPress!();
-    h.control("editor.sidebar.openai.week.down").onPress!();
-    expect(
-      nodes(h.page())
-        .filter((n) => n.kind === "dragItem" && n.group === "row:openai")
-        .map((n) => "editor.sidebar." + n.data!.slice("row:".length)),
-    ).toEqual(["editor.sidebar.openai.short", "editor.sidebar.openai.week"]);
-    h.control("editor.sidebar.openai.week.name").editor!.type("Weekly cap");
-    h.control("inspect.label.openai.short").onPress!();
-    h.control("editor.sidebar.openai.short").onChange!({ checked: false });
-    expect(h.control("editor.sidebar.openai.short").checked).toBe(false);
-    h.control("reset.sidebar").onPress!();
-    h.control("inspect.label.openai.short").onPress!();
-    expect(h.control("editor.sidebar.openai.short").checked).toBe(true);
-    h.control("flip").onPress!();
-    h.control("inspect.provider.openai").onPress!();
-    h.control("editor.collapsed.openai.window").onChange!({ value: "week" });
-    h.control("surface.statusLine").onPress!();
-    h.control("editor.statusLine.all").onChange!({ value: "five_hour" });
     h.control("preset.words").onChange!({ value: "short" });
     h.save();
     expect(h.patch()).toMatchObject({
-      patch: {
-        sidebar: { names: { "openai.week": "Weekly cap" } },
-        collapsed: { window: { openai: "week" } },
-        statusLine: { window: expect.anything() },
-        words: { percent: "bare" },
-      },
+      patch: { words: { percent: "bare", reset: "compact" } },
     });
     h.dispose();
+    const fresh = await loaded({ "words.percent": "bare" });
+    fresh.control("preset.words").onChange!({ value: "normal" });
+    keyed(fresh.page(), "reset.words").onPress!();
+    fresh.save();
+    expect(fresh.patch()).toEqual({ patch: { words: { percent: null } } });
+    fresh.dispose();
   });
   it("copies validated paths and setup text, displays notices and uses the host's session panel", async () => {
     const h = await loaded();
-    named(h.page(), "Copy path").onPress!();
+    named(h.page(), "复制路径").onPress!();
     expect(h.copy).toHaveBeenCalledWith(path);
-    named(h.page(), "Copy").onPress!();
+    named(h.page(), "复制").onPress!();
     expect(h.copy).toHaveBeenCalledWith("Local setup report");
     expect(JSON.stringify(h.page())).toContain("Current notice");
     h.control("opencode.panel").onChange!({ checked: false });
     expect(h.togglePanel).toHaveBeenCalledWith("quota");
     expect(
       nodes(h.page("opencode.theme")).find((n) => n.id === "opencode.theme")?.description,
-    ).toContain("Appearance");
+    ).toContain("主题");
     h.dispose();
     const bad = await loaded({}, "./settings.jsonc");
-    expect(JSON.stringify(bad.page())).not.toContain("Copy path");
+    expect(JSON.stringify(bad.page())).not.toContain("复制路径");
     bad.dispose();
   });
-  it("previews scroll timing and turn notifications, then reverts both on discard", async () => {
+  it("sends the provider and pricing controls through one typed patch", async () => {
     const h = await loaded();
-    const timers = vi.getTimerCount();
-    h.control("toast.afterReply").onChange!({ value: "always" });
-    expect(vi.getTimerCount()).toBe(timers + 1);
-    h.control("statusLine.autoScrollSeconds").editor!.type("4");
-    expect(vi.getTimerCount()).toBe(timers + 2);
-    h.emit("session.execution.succeeded", { sessionID: "a" });
-    h.call("refresh").finish({ ...answer("OpenAI", 2), settings: h.saved });
-    await settle();
-    expect(h.show).toHaveBeenCalledTimes(1);
-    named(h.actions(), "Discard").onPress!();
-    named(h.actions(), "Discard").onPress!();
-    await vi.advanceTimersByTimeAsync(10000);
-    expect(vi.getTimerCount()).toBe(timers);
-    h.emit("session.execution.succeeded", { sessionID: "a" });
-    h.call("refresh").finish({ ...answer("OpenAI", 3), settings: h.saved });
-    await settle();
-    expect(h.show).toHaveBeenCalledTimes(1);
-    h.dispose();
-  });
-  it("sends the nested provider and pricing controls through one typed patch", async () => {
-    const h = await loaded();
-    h.control("providers.cursor.plan").onChange!({ value: "pro-plus" });
-    h.control("providers.cursor.includedApiUsd").editor!.type("$12.50");
     h.control("providers.opencode.monthlyLimitUsd").editor!.type("40");
-    h.control("providers.openai.codexCliSource").onChange!({ checked: true });
     h.control("providers.pricing.source").onChange!({ value: "runtime" });
     h.control("providers.pricing.autoRefreshDays").editor!.type("3");
     h.control("providers.pricing.refreshConnectedProviders").onChange!({ checked: true });
-    h.control("provider.copilot").onChange!({ checked: false });
+    h.control("provider.deepseek").onChange!({ checked: false });
     h.save();
     expect(h.patch()).toEqual({
       patch: {
         providers: {
-          cursor: { plan: "pro-plus", includedApiUsd: 12.5 },
           opencode: { monthlyLimitUsd: 40 },
-          openai: { codexCliSource: true },
           pricing: { source: "runtime", autoRefreshDays: 3, refreshConnectedProviders: true },
-          off: ["copilot"],
+          off: ["deepseek"],
         },
       },
     });
@@ -391,7 +313,7 @@ describe("Rune settings", () => {
     );
     old.onChange!({ checked: true });
     expect(h.control("custom.sample").checked).toBe(false);
-    expect(named(h.actions(), "Save").disabled).toBe(true);
+    expect(named(h.actions(), "保存").disabled).toBe(true);
     h.dispose();
   });
   it("drops stale schema requests across routes and retries failures", async () => {
@@ -408,7 +330,7 @@ describe("Rune settings", () => {
     await settle();
     expect(JSON.stringify(h.page())).toContain("offline");
     expect(h.calls.some((c) => c.method === "settings")).toBe(false);
-    named(h.page(), "Retry").onPress!();
+    named(h.page(), "重试").onPress!();
     expect(h.call("settingsSchema").options).toMatchObject({ directory: "/two" });
     h.dispose();
   });

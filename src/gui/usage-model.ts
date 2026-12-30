@@ -97,6 +97,8 @@ export type UsageView = {
   providers: ProviderLine[];
   tokens: TokenTotals;
   byType: UsageByType;
+  /** The same split of the token counts, shown next to the cost split. */
+  tokensByType: UsageByType;
   /** Undefined with a provider picked (the report's savings cover every provider). */
   cacheSavingsUsd?: number;
   /** The share of processed tokens without a price. */
@@ -233,6 +235,7 @@ export function usageView(
       output: tokensByType.output,
     },
     byType: mode === "cost" ? costByType : tokensByType,
+    tokensByType,
     ...(providerID === undefined ? { cacheSavingsUsd: report.totals.cacheSavingsUsd } : {}),
     unpricedShare: share(unpriced, processed),
     chart: chartOf(report, models, mode),

@@ -225,6 +225,15 @@ describe("row facts", () => {
     ]).toEqual(["good", "warning", "low", undefined]);
   });
 
+  it("carries a credit row's exact remaining count and leaves other rows without one", () => {
+    const credits = quotaRow("glm.five_hour", {
+      percentRemaining: 95,
+      remaining: { decimal: "11431", unit: { kind: "count", unit: "unit" } },
+    });
+    expect(factsOf(credits).remaining).toBe("11,431");
+    expect(factsOf(quotaRow("x.a", { percentRemaining: 50 })).remaining).toBeUndefined();
+  });
+
   it("says a group's last error in the words of `describeError`, with the group's name", () => {
     const failed = { name: "Claude", error: { code: "network" } } as const;
     expect([errorWords(failed, NOW), errorWords({ name: "Claude" }, NOW)]).toEqual([

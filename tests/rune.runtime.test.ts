@@ -1719,9 +1719,8 @@ it("refreshes the open dialog on every width transition even with the strip hidd
   for (const width of [1280, 640, 1280]) {
     expect(h.strip({ ...props, width })).toBeNull();
     expect(h.strip({ ...props, width })).toBeNull();
-    expect(nodes(h.status()).filter((node) => node.children?.[0]?.pt === 12)).toHaveLength(
-      width === 640 ? 2 : 1,
-    );
+    // The merged limits card re-renders at every width (one shared card, providers as groups).
+    expect(nodes(h.status()).filter((node) => node.pad === 12)).toHaveLength(1);
   }
   expect(h.refreshDialog).toHaveBeenCalledTimes(3);
   h.dispose();

@@ -1,45 +1,42 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 import type { GuiQuota } from "../src/client/gui-bridge.js";
+import {
+  createSettingsDraft,
+  type SettingsDraft,
+  settingsShape,
+} from "../src/client/settings-draft.js";
 import type { QuotaSnapshot } from "../src/core/types.js";
 import { en } from "../src/gui/i18n.js";
 import {
   changedSettings,
   type Control,
   controlFor,
-  desktopSettingsIndex,
   desktopMatches,
+  desktopSettingsIndex,
   editorKeys,
   fileOnlyKeys,
+  HIDDEN_KEYS,
   PROVIDER_KEYS,
   presetNames,
   rangeWords,
   resetKeys,
   SECTIONS,
   type Section,
-  rowGroups,
   sectionRows,
-  SUBHEADINGS,
-  TUI_ONLY,
   typedNumber,
 } from "../src/gui/settings-model.js";
 import { surfaceSettings } from "../src/gui/surface-settings.js";
+import { createHostSignalFactory } from "../src/lib/signal.js";
 import type { QuotaRpcSaveSettingsInput, QuotaRpcSettingsOutput } from "../src/rpc.js";
 import { createSettingsPageState } from "../src/rune/settings-state.js";
-import { settingsFromValues } from "../src/settings/display.js";
+import { surfaceEditor } from "../src/rune/surface-editor.js";
+import { settingsFromValues, SETTINGS_SCHEMA, type SettingRule } from "../src/settings/display.js";
 import {
   checkSetting,
   clientSettings,
   defaultSettings,
   isRecordSetting,
-  SETTINGS_SCHEMA,
-  type SettingRule,
 } from "../src/settings/schema.js";
-import {
-  createSettingsDraft,
-  type SettingsDraft,
-  settingsShape,
-} from "../src/tui/settings-draft.js";
-import { surfaceEditor } from "../src/tui/window/surface-editor.js";
 import { formatDuration, largestUnit } from "../src/view/format.js";
 import { COLOR_ROLES, PRESET_CHOICES, type PresetName, presetChoice } from "../src/view/presets.js";
 import { providerSnapshot, quotaRow as row } from "./helpers/fake-answers.js";
@@ -63,6 +60,7 @@ describe("the Settings page's sections", () => {
       "sidebar.resetCredits",
       "statusLine.resetCredits",
       "system.settingsMenu",
+      ...HIDDEN_KEYS,
     ];
     const editable = Object.entries(SETTINGS_SCHEMA)
       .filter(([key, rule]) => key !== "version" && !("fileOnly" in rule && rule.fileOnly))
@@ -74,12 +72,7 @@ describe("the Settings page's sections", () => {
   });
 
   it("names only settings of the schema", () => {
-    const keys = [
-      ...SECTIONS.flatMap((item) => item.keys),
-      ...TUI_ONLY,
-      ...Object.keys(SUBHEADINGS),
-      ...Object.values(PROVIDER_KEYS).flat(),
-    ];
+    const keys = [...SECTIONS.flatMap((item) => item.keys), ...Object.values(PROVIDER_KEYS).flat()];
     for (const key of keys) expect([key, Object.hasOwn(SETTINGS_SCHEMA, key)]).toEqual([key, true]);
   });
 
@@ -104,7 +97,6 @@ describe("the Settings page's sections", () => {
       }
     }
     for (const key of fileOnlyKeys(RULES)) need(`setting.${key}`);
-    for (const key of Object.values(SUBHEADINGS)) need(key);
 
     expect(missing).toEqual([]);
   });
@@ -123,21 +115,10 @@ describe("the Settings page's sections", () => {
     expect(examples).toEqual(printed);
   });
 
-  it("puts the Providers section's own settings under Cursor and OpenCode Zen, not as rows", () => {
+  it("puts the Providers section's own settings under OpenCode Zen, not as rows", () => {
     expect(sectionRows(section("providers"), RULES).map((item) => item.key)).toEqual(
       Object.values(PROVIDER_KEYS).flat(),
     );
-  });
-
-  it("starts a new card of rows at each row with a heading", () => {
-    const groups = rowGroups(sectionRows(section("colors"), RULES), SUBHEADINGS);
-
-    expect(groups.map((group) => group.heading)).toEqual(Object.values(SUBHEADINGS));
-    expect(groups.flatMap((group) => group.rows)).toEqual(sectionRows(section("colors"), RULES));
-    expect(rowGroups(sectionRows(section("places"), RULES), SUBHEADINGS)).toEqual([
-      { heading: undefined, rows: sectionRows(section("places"), RULES) },
-    ]);
-    expect(rowGroups([], SUBHEADINGS)).toEqual([]);
   });
 
   it("skips a key an older server's rules lack", () => {
@@ -149,12 +130,7 @@ describe("the Settings page's sections", () => {
   });
 
   it("lists the file-only settings and the version from the rules", () => {
-    expect(fileOnlyKeys(RULES)).toEqual([
-      "version",
-      "providers.custom",
-      "providers.anthropic.binaryPath",
-      "system.exportPath",
-    ]);
+    expect(fileOnlyKeys(RULES)).toEqual(["version", "providers.custom", "system.exportPath"]);
   });
 
   it("resets a surface's rows and tree but keeps its row names", () => {
@@ -167,7 +143,8 @@ describe("the Settings page's sections", () => {
       "sidebar.rowOrder",
     ]);
     expect(resetKeys(section("collapsed"), RULES)).toContain("collapsed.window");
-    expect(resetKeys(section("statusLine"), RULES)).toContain("statusLine.strip");
+    expect(resetKeys(section("statusLine"), RULES)).toContain("statusLine.composerPill");
+    expect(resetKeys(section("statusLine"), RULES)).not.toContain("statusLine.strip");
   });
 });
 
@@ -197,8 +174,8 @@ describe("the control each rule makes", () => {
     });
     expect(
       controlFor(
-        "providers.cursor.includedApiUsd",
-        RULES["providers.cursor.includedApiUsd"] as SettingRule,
+        "providers.opencode.monthlyLimitUsd",
+        RULES["providers.opencode.monthlyLimitUsd"] as SettingRule,
       ),
     ).toEqual({ kind: "number", integer: false, above: 0, nullable: true });
   });
@@ -255,7 +232,7 @@ describe("the control each rule makes", () => {
     const number = (key: string) =>
       controlFor(key, RULES[key] as SettingRule) as Extract<Control, { kind: "number" }>;
     const seconds = number("toast.seconds");
-    const budget = number("providers.cursor.includedApiUsd");
+    const budget = number("providers.opencode.monthlyLimitUsd");
 
     expect(typedNumber(seconds, "15")).toBe(15);
     expect(typedNumber(seconds, "0")).toBeUndefined();
@@ -267,7 +244,7 @@ describe("the control each rule makes", () => {
     expect(typedNumber(budget, " ")).toBeNull();
     for (const [key, text] of [
       ["toast.seconds", "15"],
-      ["providers.cursor.includedApiUsd", "25.5"],
+      ["providers.opencode.monthlyLimitUsd", "25.5"],
     ] as const) {
       expect(checkSetting(key, typedNumber(number(key), text)).issues).toEqual([]);
     }
@@ -430,7 +407,11 @@ describe("the draft the Settings page shares with the TUI", () => {
   it("counts its changes, and saves only the changed keys", async () => {
     const defaults = settingsShape(RULES).defaults;
     const server = serverAnswers({ ...defaults, "toast.seconds": 20 }, ["toast.seconds"]);
-    const draft = createSettingsDraft(server.rpc, settingsShape(RULES));
+    const draft = createSettingsDraft(
+      createHostSignalFactory(() => {}),
+      server.rpc,
+      settingsShape(RULES),
+    );
     await draft.load();
 
     draft.set("words.percent", "bare");
@@ -451,7 +432,11 @@ describe("the draft the Settings page shares with the TUI", () => {
   it("removes a reset key from the file, and discards back to the saved settings", async () => {
     const defaults = settingsShape(RULES).defaults;
     const server = serverAnswers({ ...defaults, "toast.seconds": 20 }, ["toast.seconds"]);
-    const draft = createSettingsDraft(server.rpc, settingsShape(RULES));
+    const draft = createSettingsDraft(
+      createHostSignalFactory(() => {}),
+      server.rpc,
+      settingsShape(RULES),
+    );
     await draft.load();
 
     draft.reset("toast.seconds");
@@ -469,7 +454,11 @@ describe("the draft the Settings page shares with the TUI", () => {
   it("keeps its changes over settings the file changed on disk meanwhile", async () => {
     const defaults = settingsShape(RULES).defaults;
     const server = serverAnswers({ ...defaults }, []);
-    const draft = createSettingsDraft(server.rpc, settingsShape(RULES));
+    const draft = createSettingsDraft(
+      createHostSignalFactory(() => {}),
+      server.rpc,
+      settingsShape(RULES),
+    );
     await draft.load();
     draft.set("words.percent", "bare");
 
@@ -488,7 +477,11 @@ describe("the draft the Settings page shares with the TUI", () => {
   it("keeps its saved settings when a snapshot brings the same ones", async () => {
     const defaults = settingsShape(RULES).defaults;
     const server = serverAnswers({ ...defaults, "toast.seconds": 20 }, ["toast.seconds"]);
-    const draft = createSettingsDraft(server.rpc, settingsShape(RULES));
+    const draft = createSettingsDraft(
+      createHostSignalFactory(() => {}),
+      server.rpc,
+      settingsShape(RULES),
+    );
     await draft.load();
     const before = draft.saved();
 
@@ -501,7 +494,11 @@ describe("the draft the Settings page shares with the TUI", () => {
   it("counts a change as saved when a poll with the old settings answers during Save's read", async () => {
     const defaults = settingsShape(RULES).defaults;
     const server = serverAnswers({ ...defaults }, []);
-    const draft = createSettingsDraft(server.rpc, settingsShape(RULES));
+    const draft = createSettingsDraft(
+      createHostSignalFactory(() => {}),
+      server.rpc,
+      settingsShape(RULES),
+    );
     await draft.load();
     const poll = structuredClone(server.settings);
     draft.set("words.percent", "bare");
@@ -523,7 +520,11 @@ describe("the draft the Settings page shares with the TUI", () => {
   it("takes a new shape's defaults and keeps its changes", async () => {
     const defaults = settingsShape(RULES).defaults;
     const server = serverAnswers({ ...defaults, "toast.seconds": 20 }, ["toast.seconds"]);
-    const draft = createSettingsDraft(server.rpc, settingsShape(RULES));
+    const draft = createSettingsDraft(
+      createHostSignalFactory(() => {}),
+      server.rpc,
+      settingsShape(RULES),
+    );
     await draft.load();
     draft.set("words.percent", "bare");
 
@@ -625,6 +626,7 @@ describe("Desktop Settings search", () => {
         { id: "openai", label: "OpenAI" },
         { id: "cursor", label: "Cursor" },
         { id: "anthropic", label: "Anthropic" },
+        { id: "opencode", label: "OpenCode Zen" },
       ],
       custom: [{ id: "gw", label: "Gateway", enabled: false, request: null, fingerprint: "fp" }],
     },
@@ -637,32 +639,27 @@ describe("Desktop Settings search", () => {
     expect(index.map((item) => item.key)).not.toContain("system.settingsMenu");
   });
 
-  it("keeps a nested provider hit with its switch and omits unrelated siblings", () => {
-    const codex = search("providers.openai.codexCliSource");
-    expect([...codex.ids]).toEqual(["providers.openai.codexCliSource", "provider.openai"]);
+  it("keeps a provider switch hit and omits unrelated siblings", () => {
+    const codex = search("providers.opencode.monthlyLimitUsd");
+    expect([...codex.ids]).toEqual(["providers.opencode.monthlyLimitUsd", "provider.opencode"]);
     expect(codex.count).toBe(1);
-    expect(search("OpenAI Codex CLI").ids.has("providers.openai.codexCliSource")).toBe(true);
-    const cursor = search("Cursor Pro+");
-    expect([...cursor.ids]).toEqual(["providers.cursor.plan", "provider.cursor"]);
-    expect(search("cursor").ids.has("providers.cursor.billingCycleStartDay")).toBe(true);
     expect(search("anthropic").ids.has("provider.anthropic")).toBe(true);
     expect(search("gateway").ids.has("custom.gw")).toBe(true);
   });
 
   it("searches translated choices, aliases, descriptions, presets, and config paths", () => {
     const prices = "providers.pricing.refreshConnectedProviders";
-    expect([...search("connected prices").ids][0]).toBe(prices);
+    expect([...search("已连接服务商定价").ids][0]).toBe(prices);
     expect([...search(prices).ids]).toEqual([prices]);
     expect(search("Sidebar runsout").ids.has("sidebar.runsOut")).toBe(true);
-    expect(search("Checking downloaded list").ids.has("providers.pricing.source")).toBe(true);
-    expect(search("grey").ids.has("preset.colors")).toBe(true);
-    expect(search("cache-age").ids.has("system.telemetry")).toBe(true);
-    expect(search("sidebar.names").ids.has("editor.sidebar")).toBe(true);
+    expect(search("已下载定价").ids.has("providers.pricing.source")).toBe(true);
+    expect(search("灰色").ids.has("preset.colors")).toBe(true);
+    expect(search("缓存时间").ids.has("system.telemetry")).toBe(true);
   });
 
   it("filters file-only and OpenCode settings and drops empty sections", () => {
     expect([...search("system.exportPath").ids]).toEqual(["system.exportPath"]);
-    expect(search("theme mode").ids.has("opencode.theme")).toBe(true);
+    expect(search("主题").ids.has("opencode.theme")).toBe(true);
     const panel = search("opencode.panel");
     expect(panel.sections[0].id).toBe("opencode");
     expect([...panel.ids].filter((id) => id.startsWith("opencode."))).toEqual(["opencode.panel"]);

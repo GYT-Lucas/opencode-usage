@@ -6,6 +6,8 @@ import { createEditors } from "./controls.js";
 import { createDialog } from "./dialog.js";
 import type { RuneSession, RuneContribution, RuneProps, RuneContext } from "./host-types.js";
 import { localClient, localEvents, targetServer, type Scope } from "./rpc-transport.js";
+import { createSettingsPageState } from "./settings-state.js";
+import { registerSettings } from "./settings.js";
 import { createSideWidth } from "./side-width.js";
 import { addSurfaces, type Screen, createWindowToasts } from "./surfaces.js";
 
@@ -50,6 +52,7 @@ export default plugin.defineWindow((ctx) => {
   }
 
   const dialogEditors = createEditors(ctx, invalidate);
+  const settingsEditors = createEditors(ctx, invalidate);
   function current(props?: RuneProps) {
     if (windowState.state !== "watching" && windowState.state !== "unavailable") return;
     const session = sessions.Routed();
@@ -74,7 +77,7 @@ export default plugin.defineWindow((ctx) => {
       windowState.state === "watching" || windowState.state === "unavailable"
         ? windowState.read()
         : undefined;
-    const previousTab = previous && dialog.IsOpen("quota") ? previous.dialog.tab() : "limits";
+    const restoreUsage = !!previous && dialog.IsOpen("quota") && previous.dialog.showedUsage();
     if (windowState.state === "watching") windowState.stop();
     const serverKey = targetServer(session ? session.serverId : servers.Current());
     let scope: Scope = { server: serverKey };
@@ -118,11 +121,18 @@ export default plugin.defineWindow((ctx) => {
         onSnapshot(snapshot) {
           if (!active()) return;
           pending = undefined;
+          if (snapshot.settings) preferences.receive(snapshot.settings);
           if (sessionID && !sessions.Routed()?.parentId) toasts.notices(snapshot);
         },
       },
     );
-    const quotaDialog = createDialog(quota, scope, dialogEditors, active, invalidate);
+    const preferences = createSettingsPageState(quota, invalidate, active, sessionID);
+    // The window's 设置 button: close the quota window, then open the host's settings on our page.
+    const openSettings = () => {
+      if (dialog.IsOpen("quota")) dialog.Close();
+      layout.OpenSettings("quota");
+    };
+    const quotaDialog = createDialog(quota, scope, dialogEditors, active, invalidate, openSettings);
     const stopTurns = toasts.watch(scope, quota, listen, active);
     let activity: Screen["activity"] = "idle";
     async function refresh() {
@@ -149,13 +159,14 @@ export default plugin.defineWindow((ctx) => {
         ...scope,
         key,
         dialog: quotaDialog,
+        preferences,
         settings: surfaceSettings(snapshot),
         refresh,
         activity,
         version: JSON.stringify([key, version, theme.Current().id]),
-        open(tab?: "limits" | "cost" | "tokens") {
+        open() {
           if (!active()) return;
-          quotaDialog.ask(tab === "cost" || tab === "tokens" ? tab : "limits");
+          if (!quotaDialog.showedUsage()) quotaDialog.ask();
           dialog.Open("quota");
         },
       };
@@ -191,11 +202,12 @@ export default plugin.defineWindow((ctx) => {
         stopTurns();
         toasts.clearActive();
         dialogEditors.detach();
+        settingsEditors.detach();
       },
     };
     windowState = watch;
     const unwatch = quota.watch(directory, sessionID);
-    if (previousTab !== "limits") quotaDialog.ask(previousTab);
+    if (restoreUsage) quotaDialog.ask(false);
     invalidate();
   }
 
@@ -237,6 +249,7 @@ export default plugin.defineWindow((ctx) => {
       windowState = { state: "disposed" };
       if (previous.state === "watching") previous.stop();
       dialogEditors.dispose();
+      settingsEditors.dispose();
       for (const connection of connections) connection.Disconnect();
       if (dialog.IsOpen("quota")) dialog.Close();
       for (const item of contributions) item.Withdraw();
@@ -244,5 +257,5 @@ export default plugin.defineWindow((ctx) => {
   ];
   connect();
   const desktop = { ctx, layout, current };
-  contributions.push(...addSurfaces(desktop, side));
+  contributions.push(...addSurfaces(desktop, side), registerSettings(desktop, settingsEditors));
 });

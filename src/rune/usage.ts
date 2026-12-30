@@ -35,7 +35,6 @@ type ReportProps = {
 const colors = ["#5489ed", "#36b89a", "#eea640", "#ad81eb", "#eb728a", "#8196aa"];
 const series = (index: number) => ui.hex(colors[index]);
 const muted = { ...body, color: "text-weak" };
-const heading = (text: string) => ui.text(text, { weight: "semibold", size: 14 });
 const amount = (mode: UsageMode) => (mode === "cost" ? formatUsd : formatTokens);
 const card = {
   w: "full",
@@ -47,28 +46,60 @@ const card = {
   gap: 10,
 } as const;
 
-function figures(items: [string, string][]) {
-  return ui.row(
-    { ...card, wrap: true, gap: 16 },
-    items.map(([label, text]) =>
-      ui.col({ grow: 1, gap: 3 }, [
-        ui.text(label, muted),
-        ui.text(text, { size: 16, weight: "semibold", tabular: true }),
-      ]),
-    ),
-  );
+const dot = (accent: number) => ui.box({ w: 8, h: 8, radius: 4, fill: series(accent) });
+const cardTitle = (accent: number, text: string) => [
+  dot(accent),
+  ui.text(text, { size: 13, weight: "semibold" }),
+];
+/** A titled card: accent dot, title, optional top-right note, then the body. */
+function cardShell(title: RuneNode[], note: RuneNode | undefined, body: RuneNode[]) {
+  return ui.col(card, [
+    ui.row({ w: "full", align: "center", gap: 7, wrap: true }, [
+      ...title,
+      ui.box({ grow: 1 }),
+      ...(note ? [note] : []),
+    ]),
+    ...body,
+  ]);
+}
+
+/** Big numbers over small labels, chunked into fixed rows so narrow widths can't overlap. */
+function figures(items: [string, string][], perRow?: number) {
+  const rule = () =>
+    ui.divider?.({ vertical: true }) ?? ui.box({ w: 1, h: 26, fill: "border-weak" });
+  const row = (cells: [string, string][]) => {
+    const nodes: RuneNode[] = [];
+    for (const [label, text] of cells) {
+      if (nodes.length) nodes.push(rule());
+      nodes.push(
+        ui.col({ grow: 1, gap: 2 }, [
+          ui.text(text, { size: 18, weight: "semibold", tabular: true }),
+          ui.text(label, { ...muted, size: 11.5 }),
+        ]),
+      );
+    }
+    return ui.row({ w: "full", gap: 14, align: "center" }, nodes);
+  };
+  const chunk = perRow ?? (items.length <= 4 ? items.length : 6);
+  const rows: RuneNode[] = [];
+  for (let index = 0; index < items.length; index += chunk)
+    rows.push(row(items.slice(index, index + chunk)));
+  return rows.length > 1 ? ui.col({ w: "full", gap: 12 }, rows) : (rows[0] as RuneNode);
 }
 
 function shares(width: number, parts: { color: number; share: number; label: string }[]) {
+  const filled = parts.filter((p) => p.share > 0);
   return ui.col({ w: "full", gap: 7 }, [
-    ui.row(
-      { w: width, h: 8, radius: 4, clip: true, fill: "surface-2" },
-      parts
-        .filter((p) => p.share > 0)
-        .map((part) =>
-          ui.box({ fill: series(part.color), h: 8, w: width * part.share, help: part.label }),
-        ),
-    ),
+    ...(filled.length
+      ? [
+          ui.row(
+            { w: width, h: 8, radius: 4, clip: true, fill: "surface-2" },
+            filled.map((part) =>
+              ui.box({ fill: series(part.color), h: 8, w: width * part.share, help: part.label }),
+            ),
+          ),
+        ]
+      : []),
     ui.row(
       { wrap: true, gap: 12 },
       parts.map((part) =>
@@ -82,21 +113,24 @@ function shares(width: number, parts: { color: number; share: number; label: str
 }
 
 function byType(data: UsageByType, mode: UsageMode, width: number) {
-  return ui.col({ gap: 8 }, [
-    heading(t(mode === "cost" ? "usage.costByType" : "usage.tokensByType")),
-    shares(
-      width,
-      typeShares(data).map(({ type, value, share }, color) => ({
-        color,
-        share,
-        label:
-          t("usage.type." + type) +
-          (type === "output" ? "(含推理)" : "") +
-          " " +
-          amount(mode)(value),
-      })),
-    ),
-  ]);
+  return cardShell(
+    cardTitle(1, t(mode === "cost" ? "usage.costByType" : "usage.tokensByType")),
+    undefined,
+    [
+      shares(
+        width,
+        typeShares(data).map(({ type, value, share }, color) => ({
+          color,
+          share,
+          label:
+            t("usage.type." + type) +
+            (type === "output" ? "(含推理)" : "") +
+            " " +
+            amount(mode)(value),
+        })),
+      ),
+    ],
+  );
 }
 
 const months = "1月 2月 3月 4月 5月 6月 7月 8月 9月 10月 11月 12月".split(" ");
@@ -115,9 +149,9 @@ function dailyCost(value: number) {
 // hit width, while short ranges expand to fill the measured dialog.
 function daily(chart: ChartData, { day, mode, width, selectDay }: ReportProps) {
   const { dates, series: lines } = chart;
-  const title = heading(t(mode === "cost" ? "usage.dailyCost" : "usage.dailyTokens"));
+  const title = t(mode === "cost" ? "usage.dailyCost" : "usage.dailyTokens");
   if (dates.length < 2)
-    return ui.col({ gap: 6 }, [title, ui.text(t("usage.chartNeedsDays"), muted)]);
+    return cardShell(cardTitle(4, title), undefined, [ui.text(t("usage.chartNeedsDays"), muted)]);
   const top = niceMax(chartMax(chart));
   const height = 132;
   const plot = Math.max(50, width - 78);
@@ -156,8 +190,8 @@ function daily(chart: ChartData, { day, mode, width, selectDay }: ReportProps) {
     );
   });
   const selected = day ? dates.indexOf(day) : -1;
-  return ui.col({ gap: 6, w: "full" }, [
-    title,
+  const total = lines.reduce((sum, line) => sum + line.values.reduce((a, v) => a + v, 0), 0);
+  return cardShell(cardTitle(4, title), ui.text(t("usage.total") + " " + exact(total), muted), [
     ui.row({ gap: 6, w: "full", align: "start" }, [
       ui.col(
         { w: 68, h: height, justify: "between" },
@@ -180,72 +214,80 @@ function daily(chart: ChartData, { day, mode, width, selectDay }: ReportProps) {
   ]);
 }
 
-function breakdown(props: ReportProps, by: UsageBreakdown) {
-  const { report, provider, mode, width, show } = props;
+function breakdown(props: ReportProps, by: UsageBreakdown, width: number) {
+  const { report, provider, mode, show } = props;
   const rows = breakdownRows(report, mode, by, provider).slice(0, 40);
   const choices: UsageBreakdown[] = ["model", "provider", "day"];
-  return ui.col({ gap: 10, w: "full" }, [
-    ui.row({ align: "center", gap: 6, wrap: true }, [
-      heading(t("usage.breakdown")),
-      ...choices.map((value) =>
-        ui.pill({
-          key: "by." + value,
-          text: t("usage.by." + value),
-          pressed: by === value,
-          onPress: () => show({ state: "summary", by: value }),
-        }),
-      ),
-    ]),
-    ...rows.map((row) => {
-      const value = mode === "cost" && !row.priced ? "—" : amount(mode)(row.value);
-      const other =
-        mode === "cost" ? formatTokens(row.tokens) : row.priced ? formatUsd(row.costUsd) : "—";
-      const cache = row.cache
-        ? " · " +
-          t("usage.column.cache") +
-          " " +
-          row.cache.text +
-          (row.cache.low ? " " + LOW_CACHE_MARK : "")
-        : "";
-      return ui.col(
-        {
-          key: "breakdown." + row.key,
-          label: row.name,
-          w: "full",
-          gap: 5,
-          onPress: by === "model" ? () => show({ state: "model", key: row.key }) : undefined,
-        },
-        [
-          ui.row({ w: "full", gap: 8, wrap: true, justify: "between" }, [
-            ui.text(row.name, {
-              ...body,
-              weight: "medium",
-              truncate: true,
-              shrink: true,
-              minW: 0,
-              help: row.name,
-            }),
-            ui.text(value + " · " + formatShare(row.share), {
-              ...body,
-              textAlign: "end",
-              weight: "semibold",
-            }),
-          ]),
-          ui.row(
-            { w: "full", h: 5, fill: "surface-2", radius: 3, clip: true },
-            row.share > 0
-              ? [ui.box({ w: width * row.share, h: 5, fill: series(row.color ?? 0) })]
-              : [],
-          ),
-          ui.text(other + (mode === "cost" ? " Token" : "") + cache, {
-            ...muted,
-            w: "full",
-            textAlign: "end",
-            color: row.cache?.low ? "status-warning" : "text-weak",
+  const picker = ui.row(
+    { key: "by.picker", gap: 4, wrap: true },
+    choices.map((value) =>
+      ui.pill({
+        key: "by." + value,
+        text: t("usage.by." + value),
+        pressed: by === value,
+        onPress: () => show({ state: "summary", by: value }),
+      }),
+    ),
+  );
+  const list = rows.map((row) => {
+    const value = mode === "cost" && !row.priced ? "—" : amount(mode)(row.value);
+    const other =
+      mode === "cost" ? formatTokens(row.tokens) : row.priced ? formatUsd(row.costUsd) : "—";
+    const cache = row.cache
+      ? " · " +
+        t("usage.column.cache") +
+        " " +
+        row.cache.text +
+        (row.cache.low ? " " + LOW_CACHE_MARK : "")
+      : "";
+    return ui.col(
+      {
+        key: "breakdown." + row.key,
+        label: row.name,
+        w: "full",
+        gap: 5,
+        onPress: by === "model" ? () => show({ state: "model", key: row.key }) : undefined,
+      },
+      [
+        ui.row({ w: "full", gap: 8, wrap: true, justify: "between" }, [
+          ui.text(row.name, {
+            ...body,
+            weight: "medium",
+            truncate: true,
+            shrink: true,
+            minW: 0,
+            help: row.name,
           }),
-        ],
-      );
-    }),
+          ui.text(value + " · " + formatShare(row.share), {
+            ...body,
+            textAlign: "end",
+            weight: "semibold",
+          }),
+        ]),
+        ui.row(
+          { w: "full", h: 5, fill: "surface-2", radius: 3, clip: true },
+          row.share > 0
+            ? [ui.box({ w: width * row.share, h: 5, fill: series(row.color ?? 0) })]
+            : [],
+        ),
+        ui.text(other + (mode === "cost" ? " Token" : "") + cache, {
+          ...muted,
+          w: "full",
+          textAlign: "end",
+          color: row.cache?.low ? "status-warning" : "text-weak",
+        }),
+      ],
+    );
+  });
+  return cardShell(cardTitle(2, t("usage.breakdown")), picker, list);
+}
+
+/** Two blocks side by side; each keeps its own stack at half the row's width. */
+function twoColumns(width: number, left: RuneNode[], right: RuneNode[]) {
+  const half = Math.max(220, Math.floor((width - 12) / 2));
+  return ui.row({ gap: 12, align: "start", w: "full" }, [
+    ui.col({ gap: 8, w: half }, left),
+    ui.col({ gap: 10, w: half, minW: 0 }, right),
   ]);
 }
 
@@ -258,28 +300,40 @@ export function usage(props: ReportProps): RuneNode[] {
   if (selected) {
     const { model, cache, perMillionUsd } = selected;
     return [
-      ui.row({ align: "center", gap: 8, wrap: true }, [
-        ui.button({
-          text: "返回",
-          size: "small",
-          variant: "ghost",
-          onPress: () => show({ state: "summary", by: "model" }),
-        }),
-        heading(selected.name),
+      cardShell(
+        [
+          ui.button({
+            text: "返回",
+            size: "small",
+            variant: "ghost",
+            onPress: () => show({ state: "summary", by: "model" }),
+          }),
+          ...cardTitle(0, selected.name),
+        ],
         ui.text(selected.providerName + " · " + formatShare(selected.share), muted),
-      ]),
-      figures([
-        [t("model.cost"), model.priced ? formatUsd(model.costUsd) : t("usage.noPrice")],
-        [t("model.tokens"), formatTokens(model.tokens)],
-        [t("model.perMillion"), perMillionUsd === undefined ? "—" : formatUsd(perMillionUsd)],
-        [t("model.cacheHit"), (cache?.text ?? "—") + (cache?.low ? " " + LOW_CACHE_MARK : "")],
-      ]),
+        [
+          figures(
+            [
+              [t("model.cost"), model.priced ? formatUsd(model.costUsd) : t("usage.noPrice")],
+              [t("model.tokens"), formatTokens(model.tokens)],
+              [t("model.perMillion"), perMillionUsd === undefined ? "—" : formatUsd(perMillionUsd)],
+              [
+                t("model.cacheHit"),
+                (cache?.text ?? "—") + (cache?.low ? " " + LOW_CACHE_MARK : ""),
+              ],
+            ],
+            width < 560 ? 2 : 4,
+          ),
+        ],
+      ),
       daily(selected.chart, props),
-      byType(model.tokensByType, "tokens", width),
-      byType(model.costByType, "cost", width),
+      twoColumns(
+        width,
+        [byType(model.tokensByType, "tokens", width)],
+        [byType(model.costByType, "cost", width)],
+      ),
     ];
   }
-  const cost = mode === "cost";
   const { tokens } = view;
   const stats: [string, string][] = [
     [t("usage.requests"), formatCount(view.requests)],
@@ -290,44 +344,51 @@ export function usage(props: ReportProps): RuneNode[] {
   ];
   if (view.cacheSavingsUsd !== undefined)
     stats.push([t("usage.cacheSavings"), formatUsd(view.cacheSavingsUsd)]);
-  return [
-    ui.col(card, [
-      ui.row({ gap: 12, align: "center", wrap: true }, [
-        ui.text(amount(mode)(view.total), { size: 26, tabular: true, weight: "semibold" }),
-        ui.text(t(cost ? "usage.apiEstimate" : "usage.processed"), muted),
-        ui.text(
-          t(view.sessions === 1 ? "usage.sessions.one" : "usage.sessions.other", {
-            count: view.sessions,
-          }),
-          muted,
-        ),
+  const overview = cardShell(
+    cardTitle(0, t("usage.overview")),
+    ui.text(
+      t("usage.apiEstimate") +
+        " · " +
+        t(view.sessions === 1 ? "usage.sessions.one" : "usage.sessions.other", {
+          count: view.sessions,
+        }),
+      muted,
+    ),
+    [
+      // Cost leads; the token total sits beside it so no mode switch is needed.
+      ui.row({ gap: 12, align: "start", wrap: true }, [
+        ui.text(formatUsd(view.costUsd), { size: 26, tabular: true, weight: "semibold" }),
+        ui.text(formatTokens(tokens.processed), { size: 16, tabular: true, weight: "medium" }),
+        ui.text(t("usage.processed"), muted),
       ]),
+      figures(stats, width < 560 ? 3 : 6),
       shares(
         width - 26,
         view.providers.map((p) => ({
           color: p.color,
           share: p.share,
-          label:
-            p.name +
-            " " +
-            (cost ? formatUsd(p.costUsd) : formatTokens(p.tokens)) +
-            " · " +
-            formatShare(p.share),
+          label: p.name + " " + formatUsd(p.costUsd) + " · " + formatShare(p.share),
         })),
       ),
-    ]),
-    ...(view.unpricedShare > 0
-      ? [
-          ui.text(t("usage.unpriced", { share: formatShare(view.unpricedShare) }), {
-            ...body,
-            wrap: true,
-            color: "status-warning",
-          }),
-        ]
-      : []),
+      ...(view.unpricedShare > 0
+        ? [
+            ui.text(t("usage.unpriced", { share: formatShare(view.unpricedShare) }), {
+              ...body,
+              wrap: true,
+              color: "status-warning",
+            }),
+          ]
+        : []),
+    ],
+  );
+  return [
+    overview,
     daily(view.chart, props),
-    figures(stats),
-    byType(view.byType, mode, width),
-    breakdown(props, detail.state === "summary" ? detail.by : "model"),
+    twoColumns(
+      width,
+      [byType(view.byType, "cost", width)],
+      [byType(view.tokensByType, "tokens", width)],
+    ),
+    breakdown({ ...props, mode: "cost" }, detail.state === "summary" ? detail.by : "model", width),
   ];
 }

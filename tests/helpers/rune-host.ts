@@ -396,7 +396,7 @@ export function host(
       settingsOpen = false;
     },
     visibility,
-    actions: () => keyed(settings.render(view, {}) as Tree, "studio.actions"),
+    actions: () => keyed(settings.render(view, {}) as Tree, "actions.controls"),
     call(method: string) {
       const call = calls.filter((item) => item.method === method).at(-1);
       if (!call) throw new Error("Missing RPC " + method);

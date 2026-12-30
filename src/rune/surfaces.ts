@@ -18,6 +18,7 @@ import type { RuneProps, RuneServices, RuneContext } from "./host-types.js";
 import { addPanel } from "./panel.js";
 import { details } from "./rows.js";
 import { targetServer, type Scope, type localEvents } from "./rpc-transport.js";
+import type { SettingsState } from "./settings-state.js";
 import type { createSideWidth } from "./side-width.js";
 import { createToasts } from "./toasts.js";
 import { listenForTurns } from "./turn-events.js";
@@ -26,8 +27,10 @@ export type Screen = Scope & {
   key: string;
   version: string;
   settings: SurfaceSettings;
+  /** The settings page's state for the window's route (drafts, saves, the schema). */
+  preferences: SettingsState;
   dialog: QuotaDialog;
-  open(tab?: "limits" | "cost" | "tokens"): void;
+  open(): void;
   refresh(): void;
   activity: "idle" | "refreshing";
 } & (
@@ -191,7 +194,7 @@ export function addSurfaces(desktop: Desktop, side: ReturnType<typeof createSide
         return null;
       },
     }),
-    ctx.AddCommand({ id: "usage", title: "配额用量", run: () => current()?.open("cost") }),
+    ctx.AddCommand({ id: "usage", title: "配额用量", run: open }),
     ctx.AddCommand({ id: "quota", title: en["command.quota"], run: open }),
     ctx.AddCommand({
       id: "refresh",

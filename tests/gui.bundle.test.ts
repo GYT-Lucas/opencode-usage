@@ -11,7 +11,7 @@ describe("Rune Desktop bundle", () => {
     expect(readdirSync(folder).sort()).toEqual(["init.js", "plugin.toml"]);
     expect(readFileSync(new URL("plugin.toml", folder), "utf8").trim().split(/\r?\n/u)).toEqual([
       'id = "opencode-quota"',
-      'name = "OpenCode Quota"',
+      'name = "OpenCode 用量"',
       `version = "${pkg.version}"`,
       'contract = "1.21"',
       'entry = "init.js"',

@@ -13,7 +13,7 @@ import { grid, quotaRow } from "./rows.js";
 import type { Screen } from "./surfaces.js";
 import { body, ink, ui } from "./theme.js";
 
-const raised = { border: "border-weak", borderWidth: 1, radius: 12, fill: "surface-1", px: 14 };
+const raised = { border: "border-weak", borderWidth: 1, radius: 12, fill: "surface-1", pad: 12 };
 
 function legend(display: GuiDisplay, settings: SurfaceSettings) {
   const { colors, words } = display;
@@ -25,31 +25,39 @@ function legend(display: GuiDisplay, settings: SurfaceSettings) {
   const pace = colors.levelBy === "pace";
   const warning = en[pace ? "legend.warningPace" : "legend.warning"];
   const low = en[pace ? "legend.lowPace" : "legend.low"];
-  return ui.row({ w: "full", wrap: true, gap: 12 }, [
-    ui.text("● " + en["legend.good"], { ...body, color: ink(settings, "good") }),
+  return ui.row({ w: "full", wrap: true, gap: 10 }, [
+    ui.text("● " + en["legend.good"], { ...body, size: 11.5, color: ink(settings, "good") }),
     ui.text("▲ " + warning.replace("{{limit}}", limit(colors.warningBelow)), {
       ...body,
+      size: 11.5,
       color: ink(settings, "warning"),
     }),
     ui.text("■ " + low.replace("{{limit}}", limit(colors.lowBelow)), {
       ...body,
+      size: 11.5,
       color: ink(settings, "low"),
     }),
     ...(display.evenUse && settings.layout.bar !== "none"
-      ? [ui.text("┃ " + en["legend.evenUse"], { ...body, color: ink(settings, "label") })]
+      ? [
+          ui.text("┃ " + en["legend.evenUse"], {
+            ...body,
+            size: 11.5,
+            color: ink(settings, "label"),
+          }),
+        ]
       : []),
   ]);
 }
 
-function cardView(
+/** One provider's group inside the shared limits card: name row, then its quota rows. */
+function group(
   card: LimitCard,
   settings: SurfaceSettings,
-  width: number,
+  inner: number,
   i18n: RuneServices["I18n"],
 ) {
-  const inner = width - 2 * raised.px;
   const heading = [
-    ui.text(card.name, { size: 14, weight: "semibold", color: ink(settings, "provider") }),
+    ui.text(card.name, { size: 13, weight: "semibold", color: ink(settings, "provider") }),
   ];
   if (card.account)
     heading.push(
@@ -70,12 +78,14 @@ function cardView(
         ui.text("当前", { size: 11, weight: "medium", color: "text-interactive" }),
       ]),
     );
-  const nodes = [ui.row({ align: "center", wrap: true, gap: 6 }, heading)];
-  if (card.error)
-    nodes.push(ui.text(card.error, { ...body, wrap: true, color: ink(settings, "error") }));
+  const nodes: RuneNode[] = [
+    ui.row({ w: "full", align: "center", wrap: true, gap: 6 }, heading),
+    ...(card.error
+      ? [ui.text(card.error, { ...body, wrap: true, color: ink(settings, "error") })]
+      : []),
+  ];
   const sizes = grid(card.rows, inner, true);
-  for (const [index, row] of card.rows.entries()) {
-    if (index) nodes.push(ui.box({ w: "full", h: 1, fill: "border-weak" }));
+  for (const row of card.rows) {
     const when =
       row.resetsAtMs !== undefined && row.reset
         ? en["limits.resetsIn"].replace("{{time}}", row.reset) +
@@ -84,7 +94,7 @@ function cardView(
         : undefined;
     nodes.push(quotaRow(settings, row, sizes, when));
   }
-  return ui.col({ ...raised, w: width, pt: 12, pb: 8, gap: 12, shrink: true, minW: 0 }, nodes);
+  return nodes;
 }
 
 export function limits(
@@ -106,7 +116,7 @@ export function limits(
     const totals = sessionStrip(snapshot, display.words);
     if (totals)
       content.push(
-        ui.row({ ...raised, w: "full", py: 8, gap: 16, wrap: true }, [
+        ui.row({ w: "full", wrap: true, gap: 14, align: "center" }, [
           ui.text(en[totals.tree ? "limits.sessionTree" : "limits.session"], {
             ...body,
             color: "text-weak",
@@ -118,18 +128,15 @@ export function limits(
       );
     const cards = limitCards(snapshot, display, Date.now(), provider);
     if (!cards.length) content.push(ui.text(en["limits.none"], { color: "text-weak" }));
-    const room = width - 32;
-    const columns = room >= 2 * 380 + 12 && cards.length > 1 ? 2 : 1;
-    const cardWidth = Math.floor((room - (columns - 1) * 12) / columns);
-    for (let index = 0; index < cards.length; index += columns) {
-      content.push(
-        ui.row(
-          { w: "full", gap: 12, align: "start" },
-          cards
-            .slice(index, index + columns)
-            .map((card) => cardView(card, settings, cardWidth, i18n)),
-        ),
-      );
+    else {
+      // One shared card; each provider is a group separated by a thin rule.
+      const inner = width - 32 - 2 * raised.pad - 2;
+      const body: RuneNode[] = [];
+      for (const card of cards) {
+        if (body.length) body.push(ui.box({ w: "full", h: 1, fill: "border-weak" }));
+        body.push(...group(card, settings, inner, i18n));
+      }
+      content.push(ui.col({ ...raised, w: "full", gap: 12, shrink: true, minW: 0 }, body));
     }
     if (cards.length) content.push(legend(display, settings));
   }

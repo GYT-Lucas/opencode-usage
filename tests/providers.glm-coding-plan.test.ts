@@ -108,6 +108,23 @@ describe.each(VENDORS)("$label coding plan", (vendor) => {
     expect(fetched.rows.map((row) => row.percentRemaining)).toEqual([expected]);
   });
 
+  it("carries the exact credits left of a credit limit, and none for the other limits", async () => {
+    const { fetched } = await fetchWithKey(
+      limitsReply([
+        { type: "TOKENS_LIMIT", unit: 3, percentage: 4 },
+        credit({ usage: 12_000, percentage: 4 }),
+        { ...credit({ usage: 20_000, currentValue: 200, percentage: 1 }), unit: 6 },
+        // A later limit of a window wins: this one is the 5h row the reply keeps.
+        credit({ usage: 12_000, currentValue: 569, percentage: 4 }),
+      ]),
+    );
+
+    expect(fetched.rows.map((row) => row.remaining)).toEqual([
+      { decimal: "11431", unit: { kind: "count", unit: "unit" } },
+      { decimal: "19800", unit: { kind: "count", unit: "unit" } },
+    ]);
+  });
+
   const CUSTOMER_INFO_URL = new URL("/api/biz/customer/getCustomerInfo", vendor.url).href;
   const TEAM_URL = `${vendor.url}?type=2`;
   /** The personal path's answer to a Team Plan key. */

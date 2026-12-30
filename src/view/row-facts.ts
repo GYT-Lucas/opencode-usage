@@ -65,6 +65,8 @@ export type RowFacts = {
   reset: string;
   /** The same in the short style ("2h", "4d 12h"), for a place short of room. */
   shortReset: string;
+  /** The exact credits still left ("27,332"), for large places; undefined when not reported. */
+  remaining?: string;
   /** Where even use would be (the percent it would leave now), when the place draws the mark. */
   evenLeft?: number;
   /** The pace words the place shows; `fast` when the row is used faster than it refills. */
@@ -178,6 +180,7 @@ export function rowFacts(item: VisibleRow, group: Pick<Group, "rows">, place: Pl
     value: budget ?? percentText(words, percent, withWord),
     reset,
     shortReset: resetIn("short"),
+    ...(row.remaining !== undefined ? { remaining: amountText(row.remaining) } : {}),
     ...(place.evenUse && pace ? { evenLeft: pace.evenLeft } : {}),
     ...(pace && showsPace(pace, place.pace)
       ? {
