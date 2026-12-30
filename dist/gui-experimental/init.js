@@ -4822,34 +4822,6 @@ function breakdown(props, by, width) {
   });
   return cardShell(cardTitle(2, t("usage.breakdown")), picker, list);
 }
-/** Two blocks side by side; each keeps its own stack at half the row's width. */
-function twoColumns(width, left, right) {
-  const half = Math.max(220, Math.floor((width - 10) / 2));
-  return ui.row(
-    {
-      gap: 10,
-      align: "start",
-      w: "full",
-    },
-    [
-      ui.col(
-        {
-          gap: 7,
-          w: half,
-        },
-        left,
-      ),
-      ui.col(
-        {
-          gap: 7,
-          w: half,
-          minW: 0,
-        },
-        right,
-      ),
-    ],
-  );
-}
 function usage(props) {
   const { report, mode, detail, provider, width, show, slice } = props;
   const view = usageView(report, mode, provider);
@@ -4886,11 +4858,8 @@ function usage(props) {
           ),
         ],
       ),
-      twoColumns(
-        width,
-        [byType(model.tokensByType, "tokens", width)],
-        [byType(model.costByType, "cost", width)],
-      ),
+      byType(model.tokensByType, "tokens", width),
+      byType(model.costByType, "cost", width),
     ];
   }
   const { tokens } = view;
@@ -4966,13 +4935,7 @@ function usage(props) {
             width,
           ),
         ]
-      : [
-          twoColumns(
-            width,
-            [byType(view.byType, "cost", width)],
-            [byType(view.tokensByType, "tokens", width)],
-          ),
-        ]),
+      : [byType(view.byType, "cost", width), byType(view.tokensByType, "tokens", width)]),
   ];
 }
 // src/rune/dialog.ts
