@@ -49,14 +49,16 @@ function legend(display: GuiDisplay, settings: SurfaceSettings) {
   ]);
 }
 
-/** One window on one line: a countdown, and for long windows the reset's clock time. */
+/** One window on one line: a countdown in whole days plus the reset's clock time. */
 function resetTextOf(row: LimitRow): string {
   if (row.percent === undefined) return "";
   if (row.resetsAtMs === undefined) return row.reset;
   const dayMs = 24 * 60 * 60 * 1000;
-  if (row.resetsAtMs - Date.now() <= dayMs) return `${row.reset} 重置`;
-  const at = new Date(row.resetsAtMs);
-  return `${row.reset} ${at.getHours()}:${String(at.getMinutes()).padStart(2, "0")} 重置`;
+  const left = row.resetsAtMs - Date.now();
+  if (left <= dayMs) return `${row.reset} 重置`;
+  const clock = new Date(row.resetsAtMs);
+  const time = `${clock.getHours()}:${String(clock.getMinutes()).padStart(2, "0")}`;
+  return `${Math.floor(left / dayMs)}d ${time} 重置`;
 }
 
 /** One provider's group inside the shared limits card: name row, then its quota rows. */
