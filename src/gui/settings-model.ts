@@ -43,9 +43,7 @@ export type Section = {
 type SurfaceEditor = "sidebar" | "collapsed" | "statusLine" | "toast";
 
 /** The provider settings the Providers section nests under each provider's switch. */
-export const PROVIDER_KEYS: Readonly<Record<string, readonly string[]>> = {
-  opencode: ["providers.opencode.monthlyLimitUsd"],
-};
+export const PROVIDER_KEYS: Readonly<Record<string, readonly string[]>> = {};
 
 const colorKeys = (roles: readonly string[]) => roles.map((role) => `colors.${role}`);
 

@@ -3,16 +3,20 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { CNY_PER_USD, cnyFromUsdPerMillion } from "../src/lib/official-cny-pricing.js";
 import { SHIPPED_PRICE_LIST as SHIPPED } from "./helpers/shipped-price-list.js";
+
+/** 人民币结算后 lookupCost 输出的是 CNY（元/百万 tokens），USD 样本断言一律折算。 */
+const CNY = CNY_PER_USD;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const HOUR_MS = 60 * 60 * 1000;
 const SHIPPED_AT = SHIPPED._meta.generatedAt;
 /** Four days after the shipped list was made: stale after 3 days, fresh with 7. */
 const NOW = SHIPPED_AT + 4 * DAY_MS;
-const SHIPPED_MINI = SHIPPED.providers.openai["gpt-4o-mini"];
+const SHIPPED_MINI = SHIPPED.providers.zai["glm-5.3-flash"];
 /** A model the fake models.dev reply leaves out, as models.dev does with retired ones. */
-const SHIPPED_GPT_4O = SHIPPED.providers.openai["gpt-4o"];
+const SHIPPED_GLM = SHIPPED.providers.zai["glm-5.3"];
 
 type Settings = {
   source: "auto" | "bundled" | "runtime";
@@ -21,17 +25,17 @@ type Settings = {
 };
 const STALE: Settings = { source: "auto", autoRefreshDays: 3 };
 
-/** A downloaded list made at `generatedAt`: openai/gpt-4o-mini at `input`, plus `models`. */
+/** A downloaded list made at `generatedAt`: glm-5.3-flash at `input`, plus `models`. */
 function downloadedList(generatedAt: number, input: number, models: object = {}) {
   return {
-    _meta: { source: "test", generatedAt, providers: ["openai"], units: "USD per 1M tokens" },
-    providers: { openai: { "gpt-4o-mini": { input, output: input * 4 }, ...models } },
+    _meta: { source: "test", generatedAt, providers: ["zai"], units: "USD per 1M tokens" },
+    providers: { zai: { "glm-5.3-flash": { input, output: input * 4 }, ...models } },
   };
 }
 
-/** A models.dev reply listing only openai/gpt-4o-mini. */
+/** A models.dev reply listing only glm-5.3-flash. */
 function modelsDevReply(cost: Record<string, number>, headers: Record<string, string> = {}) {
-  return new Response(JSON.stringify({ openai: { models: { "gpt-4o-mini": { cost } } } }), {
+  return new Response(JSON.stringify({ zai: { models: { "glm-5.3-flash": { cost } } } }), {
     headers,
   });
 }
@@ -134,21 +138,21 @@ describe("the price list lookups use", () => {
     if (at !== null) await writeDownloaded(downloadedList(at, 9.99));
 
     expect(pricing.activePriceList()).toMatchObject({ selection: source, source: uses });
-    const input = uses === "runtime" ? 9.99 : SHIPPED_MINI.input;
-    expect(pricing.lookupCost("openai", "gpt-4o-mini")?.input).toBe(input);
+    const input = (uses === "runtime" ? 9.99 : SHIPPED_MINI.input) * CNY;
+    expect(pricing.lookupCost("zai", "glm-5.3-flash")?.input).toBe(input);
     // A download saved before retired models were kept gets them from the shipped list.
-    expect(pricing.lookupCost("openai", "gpt-4o")).toEqual(SHIPPED_GPT_4O);
+    expect(pricing.lookupCost("zai", "glm-5.3")).toEqual(cnyFromUsdPerMillion(SHIPPED_GLM));
   });
 
   it("follows a settings change at the next lookup, with nothing to call in between", async () => {
     const settings: Settings = { source: "bundled", autoRefreshDays: 7 };
     const { pricing, writeDownloaded } = await start(settings);
     await writeDownloaded(downloadedList(NOW, 9.99));
-    expect(pricing.lookupCost("openai", "gpt-4o-mini")?.input).toBe(SHIPPED_MINI.input);
+    expect(pricing.lookupCost("zai", "glm-5.3-flash")?.input).toBe(SHIPPED_MINI.input * CNY);
 
     settings.source = "runtime";
 
-    expect(pricing.lookupCost("openai", "gpt-4o-mini")?.input).toBe(9.99);
+    expect(pricing.lookupCost("zai", "glm-5.3-flash")?.input).toBe(9.99 * CNY);
     expect(pricing.activePriceList().selection).toBe("runtime");
   });
 });
@@ -173,8 +177,11 @@ describe("refreshPricesIfDue", () => {
 
     await pricing.refreshPricesIfDue();
 
-    expect(pricing.lookupCost("mistral", "mistral-large")).toEqual({ input: 2, output: 6 });
-    expect(pricing.lookupCost("openai", "gpt-4o")).toEqual(SHIPPED_GPT_4O);
+    expect(pricing.lookupCost("mistral", "mistral-large")).toEqual({
+      input: 2 * CNY,
+      output: 6 * CNY,
+    });
+    expect(pricing.lookupCost("zai", "glm-5.3")).toEqual(cnyFromUsdPerMillion(SHIPPED_GLM));
     expect(pricing.hasProvider("unrelated")).toBe(false);
     expect(pricing.lookupCost("unrelated", "other")).toBeNull();
     expect(new Headers(fetch.mock.calls[0]?.[1]?.headers).has("if-none-match")).toBe(false);
@@ -186,10 +193,10 @@ describe("refreshPricesIfDue", () => {
   });
 
   it.each([
-    { label: "a missing model", providerIds: ["openai"], missingModels: true },
+    { label: "a missing model", providerIds: ["zai"], missingModels: true },
     {
       label: "a private provider",
-      providerIds: ["openai", "private-provider"],
+      providerIds: ["zai", "private-provider"],
       missingModels: false,
     },
   ])(
@@ -292,7 +299,7 @@ describe("refreshPricesIfDue", () => {
 
     await pricing.refreshPricesIfDue();
 
-    expect(pricing.lookupCost("mistral", "retired")).toEqual({ input: 2, output: 6 });
+    expect(pricing.lookupCost("mistral", "retired")).toEqual({ input: 2 * CNY, output: 6 * CNY });
   });
 
   it("isolates connected prices from local estimates, Cursor and disabled Usage", async () => {
@@ -309,7 +316,7 @@ describe("refreshPricesIfDue", () => {
     const connectedPrices = pricing.connectedUsagePrices();
     expect(priceMessage(source, tokens, { connectedPrices })).toMatchObject({
       kind: "priced",
-      usd: 2,
+      usd: 2 * CNY,
     });
     expect(priceMessage(source, tokens, { modelMap: { demo: "mistral/demo" } }).kind).toBe(
       "unknown",
@@ -335,7 +342,7 @@ describe("refreshPricesIfDue", () => {
       tiers: [{ tier: { type: "context", size: 272_000 }, input: 10, output: 45, cache_read: 1 }],
     };
     const models = { demo: { cost } };
-    first.fetch.mockResolvedValue(Response.json({ gateway: { models }, openai: { models } }));
+    first.fetch.mockResolvedValue(Response.json({ gateway: { models }, zai: { models } }));
     await first.pricing.refreshPricesIfDue();
 
     for (const pricing of [first.pricing, (await start(settings, { root: first.root })).pricing]) {
@@ -343,16 +350,18 @@ describe("refreshPricesIfDue", () => {
       const source = { providerID: "gateway", modelID: "demo" };
       const tokens = { input: 272_000, output: 2_000, cache_read: 0, cache_write: 0, reasoning: 0 };
       const options = { connectedPrices: pricing.connectedUsagePrices() };
-      expect(priceMessage(source, tokens, options)).toMatchObject({ usd: expect.closeTo(1.42, 8) });
+      expect(priceMessage(source, tokens, options)).toMatchObject({
+        usd: expect.closeTo(1.42 * CNY, 8),
+      });
       expect(priceMessage(source, { ...tokens, input: 300_000 }, options)).toMatchObject({
-        usd: expect.closeTo(3.09, 8),
+        usd: expect.closeTo(3.09 * CNY, 8),
       });
       expect(
         priceMessage(source, { ...tokens, input: 271_001, cache_read: 1_000 }, options),
       ).toMatchObject({
-        usd: expect.closeTo(2.80101, 8),
+        usd: expect.closeTo(2.80101 * CNY, 8),
       });
-      expect(pricing.lookupBaselineCost("openai", "demo")).toEqual(base);
+      expect(pricing.lookupBaselineCost("zai", "demo")).toEqual(cnyFromUsdPerMillion(base));
     }
   });
 
@@ -379,7 +388,7 @@ describe("refreshPricesIfDue", () => {
     const tokens = { input: 198, output: 0, cache_read: 2, cache_write: 5, reasoning: 1 };
     const connectedPrices = pricing.connectedUsagePrices();
     expect(priceMessage(source, tokens, { connectedPrices })).toMatchObject({
-      usd: expect.closeTo((203 * 10 + 2 + 4) / 1_000_000, 10),
+      usd: expect.closeTo(((203 * 10 + 2 + 4) / 1_000_000) * CNY, 10),
     });
     const free = { input: 0, output: 0, reasoning: 0, cache_read: 0, cache_write: 0 };
     const configuredPrices = { providers: { gateway: { demo: [free] } }, fingerprint: "" };
@@ -408,7 +417,7 @@ describe("refreshPricesIfDue", () => {
       refreshConnectedProviders: true,
     });
     let missingModels = false;
-    pricing.usePricingProviders(async () => ({ providerIds: ["openai"], missingModels }));
+    pricing.usePricingProviders(async () => ({ providerIds: ["zai"], missingModels }));
     await pricing.refreshPricesIfDue();
     expect(fetch).not.toHaveBeenCalled();
     missingModels = true;
@@ -450,7 +459,7 @@ describe("refreshPricesIfDue", () => {
     await pricing.refreshPricesIfDue();
 
     expect(fetch).toHaveBeenCalledOnce();
-    expect(pricing.lookupCost("openai", "gpt-4o-mini")).toEqual({ input: 1 });
+    expect(pricing.lookupCost("zai", "glm-5.3-flash")).toEqual({ input: CNY });
   });
 
   it.each([
@@ -492,7 +501,7 @@ describe("refreshPricesIfDue", () => {
   it("saves new prices of the known kinds and keeps dropped models, the last download's price first", async () => {
     const { pricing, fetch, writeDownloaded, readDownloaded, refreshState } = await start(STALE);
     const lastPrice = { input: 5, output: 6 };
-    await writeDownloaded(downloadedList(SHIPPED_AT - DAY_MS, 9.99, { "gpt-4o": lastPrice }));
+    await writeDownloaded(downloadedList(SHIPPED_AT - DAY_MS, 9.99, { "glm-5.3": lastPrice }));
     const cost = { input: 0.123, output: 0.456, cache_read: 0.01, reasoning: 999, x: 1 };
     fetch.mockResolvedValue(modelsDevReply(cost, { etag: "etag-1" }));
 
@@ -500,15 +509,15 @@ describe("refreshPricesIfDue", () => {
 
     const saved = await readDownloaded();
     expect(saved._meta.generatedAt).toBe(NOW);
-    expect(saved.providers.openai["gpt-4o-mini"]).toEqual({
+    expect(saved.providers.zai["glm-5.3-flash"]).toEqual({
       input: 0.123,
       output: 0.456,
       cache_read: 0.01,
     });
-    expect(saved.providers.openai["gpt-4o"]).toEqual(lastPrice);
-    expect(saved.providers.openai["gpt-4.1"]).toEqual(SHIPPED.providers.openai["gpt-4.1"]);
+    expect(saved.providers.zai["glm-5.3"]).toEqual(lastPrice);
+    expect(saved.providers.zai["glm-5.3-flashx"]).toEqual(SHIPPED.providers.zai["glm-5.3-flashx"]);
     expect(pricing.activePriceList().source).toBe("runtime");
-    expect(pricing.lookupCost("openai", "gpt-4o-mini")?.input).toBe(0.123);
+    expect(pricing.lookupCost("zai", "glm-5.3-flash")?.input).toBe(0.123 * CNY);
     expect(await refreshState()).toMatchObject({
       lastResult: "success",
       lastSuccessAt: NOW,
@@ -532,7 +541,7 @@ describe("refreshPricesIfDue", () => {
     expect(new Headers(fetch.mock.calls[0]?.[1]?.headers).get("if-none-match")).toBe("etag-0");
     const saved = await readDownloaded();
     expect(saved._meta.generatedAt).toBe(NOW);
-    expect(saved.providers.openai["gpt-4o-mini"]).toEqual(SHIPPED_MINI);
+    expect(saved.providers.zai["glm-5.3-flash"]).toEqual(SHIPPED_MINI);
     expect(pricing.activePriceList()).toMatchObject({
       source: "runtime",
       meta: { generatedAt: NOW },
@@ -545,7 +554,9 @@ describe("refreshPricesIfDue", () => {
 
     await first.pricing.refreshPricesIfDue();
 
-    expect(first.pricing.lookupCost("openai", "gpt-4o-mini")).toEqual(SHIPPED_MINI);
+    expect(first.pricing.lookupCost("zai", "glm-5.3-flash")).toEqual(
+      cnyFromUsdPerMillion(SHIPPED_MINI),
+    );
     expect(await first.refreshState()).toMatchObject({
       lastResult: "failed",
       lastFailureAt: NOW,
@@ -602,7 +613,7 @@ describe("refreshPricesIfDue", () => {
     );
     expect(signal?.aborted).toBe(true);
     expect(fetch).toHaveBeenCalledOnce();
-    expect(pricing.lookupCost("openai", "gpt-4o-mini")).toEqual(SHIPPED_MINI);
+    expect(pricing.lookupCost("zai", "glm-5.3-flash")).toEqual(cnyFromUsdPerMillion(SHIPPED_MINI));
   });
 });
 
@@ -613,7 +624,7 @@ describe("downloadPrices", () => {
       source: "auto",
       reply: async () => modelsDevReply({ input: 0.222 }),
       answer: { ok: true, message: "Downloaded new prices from models.dev." },
-      uses: 0.222,
+      uses: 0.222 * CNY,
     },
     {
       name: "saves new prices but keeps the shipped list the settings choose",
@@ -624,7 +635,7 @@ describe("downloadPrices", () => {
         message:
           "Downloaded new prices. Usage keeps the built-in prices: the pricing source setting is bundled.",
       },
-      uses: SHIPPED_MINI.input,
+      uses: SHIPPED_MINI.input * CNY,
     },
     {
       name: "says why a download failed",
@@ -633,7 +644,7 @@ describe("downloadPrices", () => {
         throw new Error("network down");
       },
       answer: { ok: false, message: "Couldn't download new prices: network down." },
-      uses: SHIPPED_MINI.input,
+      uses: SHIPPED_MINI.input * CNY,
     },
   ] as const)("$name", async ({ source, reply, answer, uses }) => {
     const { pricing, fetch, readDownloaded } = await start({ source, autoRefreshDays: 7 });
@@ -641,9 +652,9 @@ describe("downloadPrices", () => {
 
     await expect(pricing.downloadPrices()).resolves.toEqual(answer);
 
-    expect(pricing.lookupCost("openai", "gpt-4o-mini")?.input).toBe(uses);
+    expect(pricing.lookupCost("zai", "glm-5.3-flash")?.input).toBe(uses);
     if (answer.ok) {
-      expect((await readDownloaded()).providers.openai["gpt-4o-mini"].input).toBe(0.222);
+      expect((await readDownloaded()).providers.zai["glm-5.3-flash"].input).toBe(0.222);
     }
   });
 
@@ -659,6 +670,6 @@ describe("downloadPrices", () => {
     await check;
 
     expect(fetch).toHaveBeenCalledOnce();
-    expect(pricing.lookupCost("openai", "gpt-4o-mini")?.input).toBe(0.222);
+    expect(pricing.lookupCost("zai", "glm-5.3-flash")?.input).toBe(0.222 * CNY);
   });
 });

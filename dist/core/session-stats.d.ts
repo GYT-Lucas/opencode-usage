@@ -18,7 +18,7 @@ export type SessionStats = {
   toolMs: number;
   /** Mean time to the first streamed token; absent without such samples. */
   ttftMs?: number;
-  /** Mean output rate in tok/s; absent without streamed samples. */
+  /** Mean generation rate in tok/s, output + reasoning over Σ(streamed − firstToken); absent without streamed samples. */
   tps?: number;
   /** Cache-hit share of all input, floored like the reference panel; absent without input. */
   cacheHitPct?: number;

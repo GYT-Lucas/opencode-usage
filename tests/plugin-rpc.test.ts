@@ -247,7 +247,7 @@ describe("server quota RPC", () => {
       clock: "23:59:59",
       now: new Date(2026, 9, 10, 23, 59, 59),
       today: [
-        ["claude-sonnet-4-5", true],
+        ["glm-5.3-flash", true],
         ["mystery-1", false],
       ],
     },
@@ -270,8 +270,8 @@ describe("server quota RPC", () => {
           sessionID: "ses_root",
           created: now - 60_000,
           completed: now - 59_000,
-          providerID: "anthropic",
-          modelID: "claude-sonnet-4-5",
+          providerID: "zai",
+          modelID: "glm-5.3-flash",
           tokens: { input: 1_000 },
         },
         {
@@ -302,7 +302,7 @@ describe("server quota RPC", () => {
     expect(day.report.totals).toMatchObject({ sessions: 1, unpricedTokens: 500 });
     expect(day.report.totals.costUsd).toBeGreaterThan(0);
     expect(day.report.models.map((model) => [model.modelID, model.priced])).toEqual([
-      ["claude-sonnet-4-5", true],
+      ["glm-5.3-flash", true],
       ["mystery-1", false],
     ]);
 
@@ -1120,8 +1120,13 @@ describe("server quota RPC", () => {
     await expect(call("downloadPrices", {})).resolves.toMatchObject({ ok: true });
 
     const { lookupCost } = await import("../src/lib/modelsdev-pricing.js");
+    const { CNY_PER_USD } = await import("../src/lib/official-cny-pricing.js");
     expect(list).toHaveBeenCalledOnce();
-    expect(lookupCost("mistral", "mistral-large")).toEqual({ input: 2, output: 6 });
+    // 人民币结算：models.dev 的美元价统一折算（USD × CNY_PER_USD，元/百万 tokens）。
+    expect(lookupCost("mistral", "mistral-large")).toEqual({
+      input: 2 * CNY_PER_USD,
+      output: 6 * CNY_PER_USD,
+    });
   });
 
   it("prefers configured prices over discovered prices and keeps private details local", async () => {
@@ -1177,7 +1182,11 @@ describe("server quota RPC", () => {
     await setPrice([]);
     expect(await usage()).toMatchObject({ costUsd: 0, unpricedTokens: 1_000_000 });
     await setPrice(undefined);
-    expect(await usage()).toMatchObject({ costUsd: 2, unpricedTokens: 0 });
+    // discovered 价是 models.dev 的 USD，折算后（×CNY_PER_USD）进成本。
+    expect(await usage()).toMatchObject({
+      costUsd: 2 * (await import("../src/lib/official-cny-pricing.js")).CNY_PER_USD,
+      unpricedTokens: 0,
+    });
     expect(fetch).toHaveBeenCalledOnce();
     const [url, init] = fetch.mock.calls[0]!;
     expect(url).toBe("https://models.dev/api.json");

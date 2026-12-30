@@ -34,7 +34,7 @@ describe("Rune usage dialog", () => {
   it("renders one merged view where cost and tokens show together without a mode switch", async () => {
     const h = await loaded();
     // Cost leads the overview and the token total sits beside it.
-    expect(text(h.status())).toMatch(/\$8\.00\s+5\.00K/u);
+    expect(text(h.status())).toMatch(/¥8\.00\s+5\.00K/u);
     // Both by-type cards render at once, and no mode pills remain.
     expect(text(h.status())).toContain("按类型列成本");
     expect(text(h.status())).toContain("按类型列 Token");
@@ -71,12 +71,12 @@ describe("Rune usage dialog", () => {
       options: { directory: "/one", server: "local" },
     });
     expect(text(h.status())).toMatch(
-      /总览.*API 估算 · 5 个会话.*\$8\.00.*1,234 请求数.*\$1\.50 缓存节省.*20\.0% 的 Token 没有定价/u,
+      /总览.*API 估算 · 5 个会话.*¥8\.00.*1,234 请求数.*¥1\.50 缓存节省.*20\.0% 的 Token 没有定价/u,
     );
     named(h.status(), "刷新").onPress!();
     expect(h.call("refresh").input).toEqual({ sessionID: "a", reason: "manual" });
     expect(h.calls.filter((c) => c.method === "usage")).toHaveLength(2);
-    expect(text(h.status())).toMatch(/正在读取 OpenCode.*7 天.*\$8\.00/u);
+    expect(text(h.status())).toMatch(/正在读取 OpenCode.*7 天.*¥8\.00/u);
     h.call("usage").fail("history unavailable");
     await settle();
     expect(text(h.status())).toContain("history unavailable");
@@ -146,7 +146,7 @@ describe("Rune usage dialog", () => {
     to.type("");
     request.reply({ report: REPORT });
     await settle();
-    expect(text(h.status())).not.toContain("$8.00");
+    expect(text(h.status())).not.toContain("¥8.00");
     expect(h.editors).toHaveLength(2);
     h.dispose();
   });
@@ -167,7 +167,7 @@ describe("Rune usage dialog", () => {
   it("filters provider totals and opens a model's detail with token and cost bars, cache hit and per-million price", async () => {
     const h = await loaded();
     keyed(h.status(), "provider.pick").onChange!({ value: "openai" });
-    expect(text(h.status())).toMatch(/总览.*API 估算 · 4 个会话.*\$2\.00.*234 请求数/u);
+    expect(text(h.status())).toMatch(/总览.*API 估算 · 4 个会话.*¥2\.00.*234 请求数/u);
     expect(text(h.status())).not.toContain("缓存节省");
     named(h.status(), "明细").onPress!();
     named(h.status(), "服务商").onPress!();
@@ -177,7 +177,7 @@ describe("Rune usage dialog", () => {
     named(h.status(), "模型").onPress!();
     keyed(h.status(), "breakdown.openai\nsol").onPress!();
     expect(text(h.status())).toMatch(
-      /返回.*sol.*\$666\.67.*缓存命中.*按类型列成本.*按类型列 Token/u,
+      /返回.*sol.*¥666\.67.*缓存命中.*按类型列成本.*按类型列 Token/u,
     );
     named(h.status(), "返回").onPress!();
     expect(text(h.status())).toContain("明细");

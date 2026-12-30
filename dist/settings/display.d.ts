@@ -448,13 +448,6 @@ export declare const SETTINGS_SCHEMA: {
     readonly default: readonly [];
     readonly fileOnly: true;
   };
-  readonly "providers.opencode.monthlyLimitUsd": {
-    readonly kind: "number";
-    readonly integer: false;
-    readonly above: 0;
-    readonly nullable: true;
-    readonly default: null;
-  };
   readonly "providers.checking.minIntervalMs": {
     readonly kind: "number";
     readonly integer: false;

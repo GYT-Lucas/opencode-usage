@@ -22,13 +22,13 @@ function roundDigits(digits, keep) {
 function sign(value) {
   return value < 0 || Object.is(value, -0) ? "-" : "";
 }
-/** "$1,234.56", "$0.00", and "<$0.01" for an amount above 0 that would show as $0.00. */
+/** 人民币结算：¥1,234.56、¥0.00，以及大额精确度的 <¥0.01。 */
 export function formatUsd(usd) {
-  const prefix = sign(usd) + "$";
+  const prefix = sign(usd) + "¥";
   if (!Number.isFinite(usd)) return prefix + (Number.isNaN(usd) ? "NaN" : "∞");
   const [integer, fraction] = decimalParts(usd);
   const cents = roundDigits(integer + fraction.padEnd(2, "0"), integer.length + 2);
-  if (usd > 0 && cents === "000") return "<$0.01";
+  if (usd > 0 && cents === "000") return "<¥0.01";
   return prefix + groupDigits(cents.slice(0, -2)) + "." + cents.slice(-2);
 }
 /** Whole below 1,000, then always three significant digits: "950", "12.3K", "8.00M", "13.4B". */

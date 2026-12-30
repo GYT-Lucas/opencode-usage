@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { CNY_PER_USD as CNY } from "../src/lib/official-cny-pricing.js";
 
 import {
   sessionUsage,
@@ -652,7 +653,7 @@ describe("usage report sessions", () => {
         expect(report.totals.tokens.processed).toBe(item.tokens);
         expect(report.totals.requests).toBe(item.requests);
         expect(report.totals.sessions).toBe(item.sessions);
-        expect(report.totals.costUsd).toBeCloseTo((item.tokens * 10) / M, 10);
+        expect(report.totals.costUsd).toBeCloseTo(((item.tokens * 10) / M) * CNY, 10);
       },
     );
   });
@@ -772,7 +773,7 @@ describe("usage report compactions", () => {
         message({ type: "compaction", created: at(0, 9), tokens: { input: 5 * M, output: M } }),
       ],
       tokens: 7 * M,
-      models: [["anthropic", "claude-test", 2 + 10 + 10, 7 * M]],
+      models: [["anthropic", "claude-test", (2 + 10 + 10) * CNY, 7 * M]],
     },
     {
       // It names no model, so its tokens stay unpriced: no guess from the messages before it.
@@ -791,8 +792,8 @@ describe("usage report compactions", () => {
       ],
       tokens: 5 * M,
       models: [
-        ["anthropic", "claude-test", 2, M],
-        ["anthropic", "claude-plain", 1, M],
+        ["anthropic", "claude-test", 2 * CNY, M],
+        ["anthropic", "claude-plain", CNY, M],
         ["unknown", "unknown", null, 3 * M],
       ],
     },
@@ -839,26 +840,31 @@ describe("usage report cost", () => {
     const report = await usageReport({ range: "today" }, NOW);
 
     expect(report.totals).toMatchObject({
-      costUsd: expect.closeTo(12, 10),
+      costUsd: expect.closeTo(12 * CNY, 10),
       sessions: 1,
       unpricedTokens: 3 * M,
       unpricedShare: 0.6,
     });
     const row = (costUsd: number, tokens: number, unpricedTokens: number) => ({
       costUsd: expect.closeTo(costUsd, 10),
-      costShare: expect.closeTo(costUsd / 12, 10),
+      costShare: expect.closeTo(costUsd / (12 * CNY), 10),
       tokens,
       tokenShare: tokens / (5 * M),
       unpricedTokens,
     });
     expect(report.providers).toEqual([
-      { providerID: "github-copilot", sessions: 1, requests: 1, ...row(10, M, 0) },
-      { providerID: "anthropic", sessions: 1, requests: 1, ...row(2, M, 0) },
+      { providerID: "github-copilot", sessions: 1, requests: 1, ...row(10 * CNY, M, 0) },
+      { providerID: "anthropic", sessions: 1, requests: 1, ...row(2 * CNY, M, 0) },
       { providerID: "acme", sessions: 1, requests: 1, ...row(0, 3 * M, 3 * M) },
     ]);
     expect(report.models).toMatchObject([
-      { providerID: "github-copilot", modelID: "claude-test", priced: true, ...row(10, M, 0) },
-      { providerID: "anthropic", modelID: "claude-test", priced: true, ...row(2, M, 0) },
+      {
+        providerID: "github-copilot",
+        modelID: "claude-test",
+        priced: true,
+        ...row(10 * CNY, M, 0),
+      },
+      { providerID: "anthropic", modelID: "claude-test", priced: true, ...row(2 * CNY, M, 0) },
       { providerID: "acme", modelID: "mystery-1", priced: false, ...row(0, 3 * M, 3 * M) },
     ]);
     // Plain JSON: the report travels over the RPC as it is.
@@ -871,14 +877,19 @@ describe("usage report cost", () => {
     {
       providerID: "anthropic",
       modelID: "claude-test",
-      costByType: { input: 2, cacheRead: 0.2, cacheWrite: 2.5, output: 10 + 10 },
-      cacheSavingsUsd: 2 - 0.2,
+      costByType: {
+        input: 2 * CNY,
+        cacheRead: 0.2 * CNY,
+        cacheWrite: 2.5 * CNY,
+        output: (10 + 10) * CNY,
+      },
+      cacheSavingsUsd: (2 - 0.2) * CNY,
     },
     // Without cache rates, cache tokens cost as plain input, so the cache saves nothing.
     {
       providerID: "anthropic",
       modelID: "claude-plain",
-      costByType: { input: 1, cacheRead: 1, cacheWrite: 1, output: 4 + 4 },
+      costByType: { input: CNY, cacheRead: CNY, cacheWrite: CNY, output: (4 + 4) * CNY },
       cacheSavingsUsd: 0,
     },
     {
@@ -936,12 +947,12 @@ describe("usage report cost", () => {
     expect(models[0]?.tokensByType).toEqual({ input: 0, cacheRead: M, cacheWrite: 0, output: M });
     expect(models[0]?.costByType).toEqual({
       input: 0,
-      cacheRead: expect.closeTo(0.2, 10),
+      cacheRead: expect.closeTo(0.2 * CNY, 10),
       cacheWrite: 0,
-      output: expect.closeTo(10, 10),
+      output: expect.closeTo(10 * CNY, 10),
     });
     // Read from the cache at 0.2 instead of 2 per 1M input tokens.
-    expect(totals.cacheSavingsUsd).toBeCloseTo(2 - 0.2, 10);
+    expect(totals.cacheSavingsUsd).toBeCloseTo((2 - 0.2) * CNY, 10);
   });
 
   it("lists each model's own days with usage", async () => {
@@ -958,13 +969,18 @@ describe("usage report cost", () => {
       [
         "claude-test",
         [
-          { date: "2026-03-12", costUsd: expect.closeTo(2, 10), tokens: M, priced: true },
-          { date: "2026-03-15", costUsd: expect.closeTo(2 + 10, 10), tokens: 2 * M, priced: true },
+          { date: "2026-03-12", costUsd: expect.closeTo(2 * CNY, 10), tokens: M, priced: true },
+          {
+            date: "2026-03-15",
+            costUsd: expect.closeTo((2 + 10) * CNY, 10),
+            tokens: 2 * M,
+            priced: true,
+          },
         ],
       ],
       [
         "claude-plain",
-        [{ date: "2026-03-14", costUsd: expect.closeTo(1, 10), tokens: M, priced: true }],
+        [{ date: "2026-03-14", costUsd: expect.closeTo(CNY, 10), tokens: M, priced: true }],
       ],
     ]);
   });
@@ -1179,7 +1195,7 @@ describe("usage report price list", () => {
     const runtime = await usageReport({ range: "today" }, NOW);
 
     expect(bundled.totals).toMatchObject({ costUsd: 0, unpricedTokens: M });
-    expect(runtime.totals).toMatchObject({ costUsd: 2, unpricedTokens: 0 });
+    expect(runtime.totals).toMatchObject({ costUsd: 2 * CNY, unpricedTokens: 0 });
   });
 });
 

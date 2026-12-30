@@ -73,10 +73,7 @@ describe("Rune settings", () => {
       expect(typeof entry.keywords).toBe("string");
       expect(rows.has(entry.id), entry.id).toBe(true);
     }
-    h.control("provider.opencode").onChange!({ checked: false });
-    const key = "providers.opencode.monthlyLimitUsd";
-    expect(nodes(h.page()).some((n) => n.id === key)).toBe(false);
-    expect(keyed(h.page(key), key)).toBeDefined();
+    h.control("provider.deepseek").onChange!({ checked: false });
     h.dispose();
   });
   it("keeps unsaved edits and restores them only after a confirmed discard", async () => {
@@ -123,14 +120,14 @@ describe("Rune settings", () => {
   });
   it("retains invalid numbers and colors until corrected, then saves both in one patch", async () => {
     const h = await loaded();
-    const budget = h.control("providers.opencode.monthlyLimitUsd").editor!;
+    const budget = h.control("providers.pricing.autoRefreshDays").editor!;
     const color = h.control("colors.good.hex").editor!;
     const count = h.editors.length;
     budget.type("0");
     color.type("#abc");
     budget.blur();
     color.blur();
-    expect(h.control("providers.opencode.monthlyLimitUsd")).toMatchObject({
+    expect(h.control("providers.pricing.autoRefreshDays")).toMatchObject({
       invalid: true,
       editor: budget,
     });
@@ -140,15 +137,15 @@ describe("Rune settings", () => {
     expect(named(h.actions(), "保存").disabled).toBe(true);
     h.save();
     expect(h.calls.some((item) => item.method === "saveSettings")).toBe(false);
-    budget.type("$40");
+    budget.type("5");
     color.type("#0044ff");
     expect(h.control("colors.good.hex").invalid).toBe(false);
-    expect(budget.Text()).toBe("$40");
+    expect(budget.Text()).toBe("5");
     expect(h.control("colors.good").value).toBe("#0044ff");
     expect(h.editors).toHaveLength(count);
     h.save();
     expect(h.patch()).toEqual({
-      patch: { providers: { opencode: { monthlyLimitUsd: 40 } }, colors: { good: "#0044ff" } },
+      patch: { providers: { pricing: { autoRefreshDays: 5 } }, colors: { good: "#0044ff" } },
     });
     h.dispose();
     for (const editor of h.editors)
@@ -285,16 +282,14 @@ describe("Rune settings", () => {
   });
   it("sends the provider and pricing controls through one typed patch", async () => {
     const h = await loaded();
-    h.control("providers.opencode.monthlyLimitUsd").editor!.type("40");
-    h.control("providers.pricing.source").onChange!({ value: "runtime" });
     h.control("providers.pricing.autoRefreshDays").editor!.type("3");
+    h.control("providers.pricing.source").onChange!({ value: "runtime" });
     h.control("providers.pricing.refreshConnectedProviders").onChange!({ checked: true });
     h.control("provider.deepseek").onChange!({ checked: false });
     h.save();
     expect(h.patch()).toEqual({
       patch: {
         providers: {
-          opencode: { monthlyLimitUsd: 40 },
           pricing: { source: "runtime", autoRefreshDays: 3, refreshConnectedProviders: true },
           off: ["deepseek"],
         },

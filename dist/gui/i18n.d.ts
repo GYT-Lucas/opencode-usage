@@ -40,7 +40,7 @@ export declare const en: {
   readonly "session.modelTime": "模型用时";
   readonly "session.toolTime": "工具调用用时";
   readonly "session.ttft": "首 token 平均（TTFT）";
-  readonly "session.tps": "输出速度（TPS）";
+  readonly "session.tps": "生成速度（TPS，含推理）";
   readonly "session.cacheHit": "缓存命中";
   readonly "session.input": "未缓存输入";
   readonly "session.cacheRead": "缓存读取";

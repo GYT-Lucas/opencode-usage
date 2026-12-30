@@ -9,6 +9,7 @@ import {
   listProvidersForModelId,
   lookupBaselineCost,
 } from "./modelsdev-pricing.js";
+import { cnyFromUsdPerMillion } from "./official-cny-pricing.js";
 function normalizeModelId(raw) {
   let s = raw.trim();
   // routing prefixes
@@ -399,9 +400,10 @@ export function priceMessage(source, tokens, options = {}) {
         const base = prices[source.modelID];
         const tier =
           base.tiers && contextRate(base.tiers, promptTokens, (candidate) => candidate.tier.size);
+        // models.dev 下载的价是 USD，统一折算人民币；configured（用户自配）按人民币原样用。
         return pricedMessage(
           { provider: source.providerID, model: source.modelID },
-          tier ?? base,
+          cnyFromUsdPerMillion(tier ?? base),
           tokens,
         );
       }

@@ -6,7 +6,6 @@ const resetFormats = ["off", "count", "compact", "expiry", "countdown", "detaile
 const choice = (values, value) => ({ kind: "choice", values, default: value });
 const above0 = (value) => ({ kind: "number", integer: false, above: 0, default: value });
 const whole = (min, max) => ({ kind: "number", integer: true, min, max });
-const USD = { kind: "number", integer: false, above: 0, nullable: true, default: null };
 export const SIDEBAR_DIVIDER_ID = "---";
 /** Every setting by its dotted key with its default, in the order a new file lists them. */
 export const SETTINGS_SCHEMA = {
@@ -122,7 +121,6 @@ export const SETTINGS_SCHEMA = {
   "words.sessionTokens": choice(["current", "tree"], "current"),
   "providers.off": { kind: "providers", default: [] },
   "providers.custom": { kind: "customProviders", default: [], fileOnly: true },
-  "providers.opencode.monthlyLimitUsd": USD,
   "providers.checking.minIntervalMs": above0(300_000),
   "providers.checking.requestTimeoutMs": above0(5_000),
   "providers.checking.waitForQuotaReset": bool(true),

@@ -223,9 +223,6 @@ export declare const defaultSettings: () => {
     };
     custom: QuotaProviderDefinition[];
     off: string[];
-    opencode: {
-      monthlyLimitUsd: number | null;
-    };
     pricing: {
       autoRefreshDays: number;
       refreshConnectedProviders: boolean;

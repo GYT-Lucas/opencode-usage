@@ -10,22 +10,14 @@ import {
 } from "../lib/provider-registration.js";
 import { deepseekProvider } from "./deepseek.js";
 import { zaiProvider, zhipuProvider } from "./glm-coding-plan.js";
-import {
-  minimaxChinaCodingPlanProvider,
-  minimaxCodingPlanProvider,
-} from "./minimax-coding-plan.js";
 import { opencodeGoProvider } from "./opencode-go.js";
-import { opencodeZenProvider } from "./opencode-zen.js";
 import { quotaProvidersProvider } from "./quota-providers.js";
 
 const PROVIDERS_BY_ID = {
   zai: zaiProvider,
   zhipu: zhipuProvider,
-  "minimax-coding-plan": minimaxCodingPlanProvider,
-  "minimax-china-coding-plan": minimaxChinaCodingPlanProvider,
   deepseek: deepseekProvider,
   "opencode-go": opencodeGoProvider,
-  opencode: opencodeZenProvider,
   "quota-providers": quotaProvidersProvider,
 } satisfies Record<CanonicalQuotaProviderId, QuotaProvider>;
 

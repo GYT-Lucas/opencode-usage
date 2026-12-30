@@ -10,6 +10,7 @@ import { join } from "node:path";
 import type { Settings } from "../settings/schema.js";
 import { writeJsonAtomic } from "./atomic-json.js";
 import { fetchWithTimeout } from "./http.js";
+import { cnyFromUsdPerMillion, officialCnyCost } from "./official-cny-pricing.js";
 import { getOpencodeRuntimeDirs } from "./opencode-runtime-paths.js";
 
 type PricingSettings = Omit<Settings["providers"]["pricing"], "refreshConnectedProviders"> & {
@@ -536,6 +537,9 @@ async function refresh(force: boolean): Promise<RefreshResult> {
  * so it never keeps the process running.
  */
 export async function refreshPricesIfDue(): Promise<void> {
+  // 官方人民币牌价（official-cny-pricing.ts）优先于本清单，本 fork 实际接的三家（zai/zhipu、
+  // deepseek、本地 oMLX）的模型全部被官方表覆盖，因此这里的 models.dev 拉取只服务
+  // 手动下载与自定义 provider 的 connected 价目，不影响人民币结算口径。
   const refreshed = refreshOnce(false).catch(() => undefined);
   let timer: ReturnType<typeof setTimeout> | undefined;
   const waited = new Promise<void>((resolve) => {
@@ -598,14 +602,30 @@ export async function describePriceList(): Promise<PriceListDescription> {
 
 /** A model's prices; own keys only, so "constructor" or "__proto__" is never a model. */
 export function lookupCost(providerId: string, modelId: string): CostBuckets | null {
+  // 官方牌价未覆盖的模型：models.dev 美元价折算人民币（估算口径，见 official-cny-pricing.ts）。
+  return cny(lookupUsdCost(providerId, modelId));
+}
+
+/** models.dev 原始美元价（USD per 1M tokens），人民币改造前的 lookupCost。 */
+function lookupUsdCost(providerId: string, modelId: string): CostBuckets | null {
   const { providers } = activeList().snapshot;
   if (!Object.hasOwn(providers, providerId)) return null;
   const models = providers[providerId]!;
   return Object.hasOwn(models, modelId) ? models[modelId]! : null;
 }
 
+/** USD per 1M tokens → CNY per 1M tokens（人民币结算统一口径）。 */
+function cny(cost: CostBuckets | null): CostBuckets | null {
+  if (!cost) return null;
+  return cnyFromUsdPerMillion(cost);
+}
+
 /** Keep extra providers out of cross-provider matching, local budgets and Cursor estimates. */
 export function lookupBaselineCost(providerId: string, modelId: string): CostBuckets | null {
+  // 本 fork 以人民币结算：官方牌价（元/百万 tokens）优先，命中即返回，不看 models.dev。
+  const official = officialCnyCost(providerId, modelId);
+  if (official) return official;
+  // lookupCost 已折算 CNY，这里只做 baseline 白名单过滤，不再折算。
   return DEFAULT_MODELSDEV_PROVIDERS.includes(providerId) ? lookupCost(providerId, modelId) : null;
 }
 

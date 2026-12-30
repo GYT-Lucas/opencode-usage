@@ -31,7 +31,6 @@ const choice = <const V extends readonly string[]>(values: V, value: V[number]) 
 const above0 = (value: number) =>
   ({ kind: "number", integer: false, above: 0, default: value }) as const;
 const whole = (min: number, max?: number) => ({ kind: "number", integer: true, min, max }) as const;
-const USD = { kind: "number", integer: false, above: 0, nullable: true, default: null } as const;
 
 export const SIDEBAR_DIVIDER_ID = "---";
 
@@ -149,7 +148,6 @@ export const SETTINGS_SCHEMA = {
   "words.sessionTokens": choice(["current", "tree"], "current"),
   "providers.off": { kind: "providers", default: [] },
   "providers.custom": { kind: "customProviders", default: [], fileOnly: true },
-  "providers.opencode.monthlyLimitUsd": USD,
   "providers.checking.minIntervalMs": above0(300_000),
   "providers.checking.requestTimeoutMs": above0(5_000),
   "providers.checking.waitForQuotaReset": bool(true),

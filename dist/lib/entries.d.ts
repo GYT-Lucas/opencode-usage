@@ -30,7 +30,6 @@ export interface QuotaProviderContext {
    */
   locationDirectory: string;
   config: {
-    opencodeMonthlyLimit?: number;
     requestTimeoutMs?: number;
     /** True when the settings file sets providers.checking.requestTimeoutMs (not its default). */
     requestTimeoutMsConfigured?: boolean;

@@ -172,12 +172,6 @@ describe("the control each rule makes", () => {
       min: 1,
       max: 30,
     });
-    expect(
-      controlFor(
-        "providers.opencode.monthlyLimitUsd",
-        RULES["providers.opencode.monthlyLimitUsd"] as SettingRule,
-      ),
-    ).toEqual({ kind: "number", integer: false, above: 0, nullable: true });
   });
 
   it("offers a few check intervals, and the file's own value too", () => {
@@ -232,19 +226,25 @@ describe("the control each rule makes", () => {
     const number = (key: string) =>
       controlFor(key, RULES[key] as SettingRule) as Extract<Control, { kind: "number" }>;
     const seconds = number("toast.seconds");
-    const budget = number("providers.opencode.monthlyLimitUsd");
+    // 人民币金额这类可空小数数字（原来 zen 的月限额已删）：above 0、nullable、可带 ¥ 词头。
+    const budget = controlFor("x.cnyAmount", {
+      kind: "number",
+      integer: false,
+      above: 0,
+      nullable: true,
+    } as SettingRule) as Extract<Control, { kind: "number" }>;
 
     expect(typedNumber(seconds, "15")).toBe(15);
     expect(typedNumber(seconds, "0")).toBeUndefined();
     expect(typedNumber(seconds, "121")).toBeUndefined();
     expect(typedNumber(seconds, "2.5")).toBeUndefined();
     expect(typedNumber(seconds, "")).toBeUndefined();
-    expect(typedNumber(budget, "$25.5")).toBe(25.5);
+    expect(typedNumber(budget, "25.5")).toBe(25.5);
     expect(typedNumber(budget, "0")).toBeUndefined();
     expect(typedNumber(budget, " ")).toBeNull();
     for (const [key, text] of [
       ["toast.seconds", "15"],
-      ["providers.opencode.monthlyLimitUsd", "25.5"],
+      ["providers.pricing.autoRefreshDays", "25"],
     ] as const) {
       expect(checkSetting(key, typedNumber(number(key), text)).issues).toEqual([]);
     }
@@ -259,10 +259,6 @@ describe("the control each rule makes", () => {
     expect(range("toast.seconds")).toEqual({
       key: "settings.range.between",
       params: { min: 1, max: 120 },
-    });
-    expect(range("providers.opencode.monthlyLimitUsd")).toEqual({
-      key: "settings.range.above",
-      params: { min: 0 },
     });
     expect(range("providers.pricing.autoRefreshDays")).toEqual({
       key: "settings.range.atLeast",
@@ -640,9 +636,8 @@ describe("Desktop Settings search", () => {
   });
 
   it("keeps a provider switch hit and omits unrelated siblings", () => {
-    const codex = search("providers.opencode.monthlyLimitUsd");
-    expect([...codex.ids]).toEqual(["providers.opencode.monthlyLimitUsd", "provider.opencode"]);
-    expect(codex.count).toBe(1);
+    const cursor = search("cursor");
+    expect([...cursor.ids]).toEqual(["provider.cursor"]);
     expect(search("anthropic").ids.has("provider.anthropic")).toBe(true);
     expect(search("gateway").ids.has("custom.gw")).toBe(true);
   });

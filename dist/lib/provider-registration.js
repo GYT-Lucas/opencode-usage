@@ -30,44 +30,6 @@ export const QUOTA_PROVIDER_REGISTRATION_SOURCE = [
     },
   },
   {
-    id: "minimax-coding-plan",
-    label: "MiniMax Token Plan",
-    runtimeIds: ["minimax-coding-plan", "minimax"],
-    synonyms: ["minimax"],
-    rowKeys: ["five_hour", "weekly"],
-    apiKey: {
-      displayName: "MiniMax",
-      envVars: ["MINIMAX_CODING_PLAN_API_KEY", "MINIMAX_API_KEY"],
-      providerKeys: ["minimax-coding-plan", "minimax"],
-      authKeys: ["minimax-coding-plan"],
-    },
-  },
-  {
-    id: "minimax-china-coding-plan",
-    label: "MiniMax Token Plan (CN)",
-    labelAliases: ["minimax-cn-coding-plan"],
-    runtimeIds: [
-      "minimax-china-coding-plan",
-      "minimax-cn-coding-plan",
-      "minimax-cn",
-      "minimax-china",
-    ],
-    synonyms: ["minimax-cn", "minimax-china", "minimax-cn-coding-plan"],
-    groupBrands: ["MiniMax Token Plan (CN)", "MiniMax Token Plan"],
-    rowKeys: ["five_hour", "weekly"],
-    apiKey: {
-      displayName: "MiniMax",
-      envVars: ["MINIMAX_CHINA_CODING_PLAN_API_KEY"],
-      providerKeys: [
-        "minimax-china-coding-plan",
-        "minimax-cn-coding-plan",
-        "minimax-cn",
-        "minimax-china",
-      ],
-      authKeys: ["minimax-china-coding-plan", "minimax-cn-coding-plan"],
-    },
-  },
-  {
     id: "deepseek",
     label: "DeepSeek",
     runtimeIds: ["deepseek"],
@@ -94,13 +56,6 @@ export const QUOTA_PROVIDER_REGISTRATION_SOURCE = [
       keyLoginsOnly: true,
       unsupportedTypeError: "OpenCode Go auth entry has unsupported type",
     },
-  },
-  {
-    id: "opencode",
-    label: "OpenCode Zen",
-    runtimeIds: ["opencode", "opencode-zen"],
-    synonyms: ["opencode-zen"],
-    rowKeys: ["monthly", "balance", "auto_reload"],
   },
   {
     id: "quota-providers",

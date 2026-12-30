@@ -4,9 +4,7 @@ import { THEME_COLOR_NAMES } from "../settings/shared.js";
 import { PRESET_CHOICES } from "../view/presets.js";
 import { en } from "./i18n.js";
 /** The provider settings the Providers section nests under each provider's switch. */
-export const PROVIDER_KEYS = {
-  opencode: ["providers.opencode.monthlyLimitUsd"],
-};
+export const PROVIDER_KEYS = {};
 const colorKeys = (roles) => roles.map((role) => `colors.${role}`);
 /** Every section, in page order. */
 export const SECTIONS = [

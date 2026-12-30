@@ -58,7 +58,7 @@ import type { CredentialSourceDiagnostics, CredentialSourceKind } from "./openco
 import { getOpenCodeDbPath } from "./opencode-db-path.js";
 import { getOpencodeRuntimeDirs } from "./opencode-runtime-paths.js";
 import { getOpenCodeDbStats } from "./opencode-storage.js";
-import { MEMBER_BUDGET_NOTE } from "./opencode-zen.js";
+/** zen 的成员预算注记，随 zen 探测移除后在此内联（quota_status 校验仍引用）。 */
 import {
   type CanonicalQuotaProviderId,
   getQuotaProviderDisplayLabel,
@@ -837,8 +837,6 @@ function each(rule: DebugRule, ...keys: readonly string[]): DebugRules {
   return Object.fromEntries(keys.map((key) => [key, rule]));
 }
 
-const bool: DebugRule = oneOf("true", "false");
-
 /** An error or message key: that it is set, never its words. */
 const present: DebugRule = () => "(文本未显示)";
 
@@ -979,8 +977,6 @@ const CONSOLE_AUTH_STATES = ["none", "configured", "expired", "invalid"] as cons
 const DEBUG_DETAILS = {
   zai: {},
   zhipu: {},
-  "minimax-coding-plan": { api_endpoint: oneOf("international", "china") },
-  "minimax-china-coding-plan": { api_endpoint: oneOf("international", "china") },
   deepseek: {},
   "opencode-go": {
     console_auth_state: oneOf(...CONSOLE_AUTH_STATES),
@@ -988,12 +984,6 @@ const DEBUG_DETAILS = {
     go_source: oneOf("console", "legacy_key"),
     opencode_go_state: oneOf("not_subscribed"),
     selected_windows: listOf(["rolling", "weekly", "monthly"]),
-  },
-  opencode: {
-    console_auth_state: oneOf(...CONSOLE_AUTH_STATES),
-    budget_source: oneOf("member_budget", "credit_limit"),
-    member_budget_note: oneOf(MEMBER_BUDGET_NOTE),
-    auto_reload: bool,
   },
   "quota-providers": {},
 } satisfies Record<CanonicalQuotaProviderId, DebugRules>;

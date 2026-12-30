@@ -106,23 +106,6 @@ const EXPECTED_API_KEY_VENDORS: Record<string, ApiKeyLoginSpec> = {
     providerKeys: ["kimi-code-plan-cn", "kimi-for-coding", "kimi-code", "kimi"],
     authKeys: ["kimi-code-plan-cn", "kimi-for-coding", "kimi-code", "kimi"],
   },
-  "minimax-coding-plan": {
-    displayName: "MiniMax",
-    envVars: ["MINIMAX_CODING_PLAN_API_KEY", "MINIMAX_API_KEY"],
-    providerKeys: ["minimax-coding-plan", "minimax"],
-    authKeys: ["minimax-coding-plan"],
-  },
-  "minimax-china-coding-plan": {
-    displayName: "MiniMax",
-    envVars: ["MINIMAX_CHINA_CODING_PLAN_API_KEY"],
-    providerKeys: [
-      "minimax-china-coding-plan",
-      "minimax-cn-coding-plan",
-      "minimax-cn",
-      "minimax-china",
-    ],
-    authKeys: ["minimax-china-coding-plan", "minimax-cn-coding-plan"],
-  },
 };
 
 // Each case: [vendor id, expected contract (test inputs), production spec (called)].

@@ -328,11 +328,11 @@ function columnsIn(text: string): number {
 
 describe("number formats", () => {
   it.each([
-    [formatUsd, 0, "$0.00"],
-    [formatUsd, 0.004, "<$0.01"],
-    [formatUsd, 0.005, "$0.01"],
-    [formatUsd, 1234.5, "$1,234.50"],
-    [formatUsd, 49_636.93, "$49,636.93"],
+    [formatUsd, 0, "¥0.00"],
+    [formatUsd, 0.004, "<¥0.01"],
+    [formatUsd, 0.005, "¥0.01"],
+    [formatUsd, 1234.5, "¥1,234.50"],
+    [formatUsd, 49_636.93, "¥49,636.93"],
     [formatTokens, 12, "12"],
     [formatTokens, 950, "950"],
     [formatTokens, 12_345, "12.3K"],
@@ -387,7 +387,7 @@ describe("usageView", () => {
     );
     const rows = lines.slice(1).map(textOf);
     expect(rows.map(columnsIn)).toEqual([67, 67, 67]);
-    expect(rows[1]).toMatch(/^1 {2}● 模型-超长的名字-专业版-二零二六 +\$2\.00 /u);
+    expect(rows[1]).toMatch(/^1 {2}● 模型-超长的名字-专业版-二零二六 +¥2\.00 /u);
     const emojiName = lines[3].find((part) => part.role === "text")?.text ?? "";
     expect(emojiName).toMatch(/^(👍🏽)+… *$/u);
   });
@@ -400,7 +400,7 @@ describe("usageView", () => {
     "puts the chart beside the total when it gets 32 columns there ($width: $beside)",
     ({ width, beside }) => {
       const totalLine = render(skewedReport(), { mode: "cost", breakdown: "model", width })[0];
-      expect(totalLine.startsWith("$5,415.41  636 sessions · API estimate")).toBe(true);
+      expect(totalLine.startsWith("¥5,415.41  636 sessions · API estimate")).toBe(true);
       expect(/Daily cost|Cost per \d+ days/.test(totalLine)).toBe(beside);
     },
   );
@@ -410,22 +410,22 @@ describe("usageView", () => {
       mode: "cost" as const,
       total: [
         [
-          { text: "$5,415.41", role: "title" },
+          { text: "¥5,415.41", role: "title" },
           { text: "  636 sessions · API estimate", role: "muted" },
         ],
       ],
       header: /^Provider +Cost {2}Share {2}Tokens$/,
-      anthropic: /^● Anthropic +\$5,011\.00 {2}92\.5% {3}12\.9B$/,
+      anthropic: /^● Anthropic +¥5,011\.00 {2}92\.5% {3}12\.9B$/,
     },
     {
       mode: "tokens" as const,
       // Too wide for the list's 48 columns on one line.
       total: [
         [{ text: "13.4B tokens", role: "title" }],
-        [{ text: "636 sessions · $5,415.41 API estimate", role: "muted" }],
+        [{ text: "636 sessions · ¥5,415.41 API estimate", role: "muted" }],
       ],
       header: /^Provider +Tokens {2}Share {7}Cost$/,
-      anthropic: /^● Anthropic +12\.9B {2}96\.3% {2}\$5,011\.00$/,
+      anthropic: /^● Anthropic +12\.9B {2}96\.3% {2}¥5,011\.00$/,
     },
   ])(
     "$mode mode: the total, then the providers as a table, the mode's amount first",
@@ -469,7 +469,7 @@ describe("usageView", () => {
     for (const part of rows.flatMap((row) => row.slice(1))) {
       expect(part.role === "bar" || (part.role === "muted" && !part.text.trim())).toBe(true);
     }
-    expect(rows[0][0]).toEqual({ text: "$1,232.63 ", role: "muted" });
+    expect(rows[0][0]).toEqual({ text: "¥1,232.63 ", role: "muted" });
     expect(rows.slice(1).map((row) => row[0].text.trim())).toEqual(["", "", "", "", ""]);
     // Only the Sep 26 spike reaches the top row; Sep 11 and Sep 15 cost nothing, so no block.
     expect(bars(rows[0]).trim()).toMatch(/^█+$/);
@@ -627,7 +627,7 @@ describe("usageView", () => {
       }),
     },
     {
-      name: "the top label is wider than the total's (<$0.01 vs $0.01)",
+      name: "the top label is wider than the total's (<¥0.01 vs ¥0.01)",
       mode: "cost" as const,
       days: Array.from({ length: 54 }, (_, index): Amounts => [index === 0 ? 0.004 : 0.0001, 1000]),
     },
@@ -672,7 +672,7 @@ describe("usageView", () => {
       ["13.2B", "value"],
       ["146M", "value"],
       ["50.0M", "value"],
-      ["$49,636.93", "value"],
+      ["¥49,636.93", "value"],
     ]);
   });
 
@@ -697,7 +697,7 @@ describe("usageView", () => {
         "part:output": 580.29,
       },
       legend:
-        "━━ Input $369.53   ━━ Cache read $2,749.39   ━━ Cache write $1,716.20   ━━ Output $580.29",
+        "━━ Input ¥369.53   ━━ Cache read ¥2,749.39   ━━ Cache write ¥1,716.20   ━━ Output ¥580.29",
     },
     {
       mode: "tokens" as const,
@@ -746,8 +746,8 @@ describe("usageView", () => {
       // These models have no cache numbers: "—" under Cache.
       header: /^# {2}Model +Cost {2}Share {2}Tokens {2}Cache {2}$/,
       rows: [
-        /^1 {2}● claude-opus-5-5 {3}━+ {2}\$4,410\.41 {2}81\.4% {3}12\.5B {6}— ▸$/u,
-        /^2 {2}● composer-2 {8}━+ +\$353\.05 {3}6\.5% {4}368M {6}— ▸$/u,
+        /^1 {2}● claude-opus-5-5 {3}━+ {2}¥4,410\.41 {2}81\.4% {3}12\.5B {6}— ▸$/u,
+        /^2 {2}● composer-2 {8}━+ +¥353\.05 {3}6\.5% {4}368M {6}— ▸$/u,
       ],
     },
     {
@@ -755,7 +755,7 @@ describe("usageView", () => {
       options: { mode: "tokens" as const, breakdown: "model" as const },
       header: /^# {2}Model +Tokens {2}Share {7}Cost {2}Cache {2}$/,
       rows: [
-        /^1 {2}● claude-opus-5-5 {3}━+ {3}12\.5B {2}93\.3% {2}\$4,410\.41 {6}— ▸$/u,
+        /^1 {2}● claude-opus-5-5 {3}━+ {3}12\.5B {2}93\.3% {2}¥4,410\.41 {6}— ▸$/u,
         /^2 {2}● composer-2 {8}━+ +368M/u,
       ],
     },
@@ -763,7 +763,7 @@ describe("usageView", () => {
       name: "cost by day",
       options: { mode: "cost" as const, breakdown: "day" as const },
       header: /^ # {2}Day +Cost {2}Share {2}Tokens$/,
-      rows: [/^ 1 {2}Sat, Oct 10 {2}━+ +\$903\.35 {2}16\.7% {3}2\.48B$/u, /^ 2 {2}Fri, Oct 9 /],
+      rows: [/^ 1 {2}Sat, Oct 10 {2}━+ +¥903\.35 {2}16\.7% {3}2\.48B$/u, /^ 2 {2}Fri, Oct 9 /],
     },
   ])(
     "breakdown, $name: a bar of each amount, right-aligned numbers, the mode's amount first",
@@ -783,7 +783,7 @@ describe("usageView", () => {
     );
     const full = bars[0];
     expect(full).toBeGreaterThan(20);
-    // composer-2: $353.05 of the top model's $4,410.41.
+    // composer-2: ¥353.05 of the top model's ¥4,410.41.
     expect(bars[1]).toBe(Math.round((353.05 / 4410.41) * full));
     // exo-free has no price, so no cost and no bar.
     expect(bars.at(-1)).toBe(0);
@@ -803,7 +803,7 @@ describe("usageView", () => {
     expect(from(lines, "exo-free")[0]).toContainEqual({ text: "   no price", role: "muted" });
   });
 
-  it("breakdown by day: newest first, used days only, $0.00 for free models, no price for unpriced", () => {
+  it("breakdown by day: newest first, used days only, ¥0.00 for free models, no price for unpriced", () => {
     const lines = section(
       usageView(unpricedReport(), { mode: "cost", breakdown: "day", width: 64 }).lines,
       "Breakdown",
@@ -811,8 +811,8 @@ describe("usageView", () => {
     const cells = (line: UsageLine) => textOf(line).replace(/━+/g, "").replace(/ {2,}/g, " | ");
     expect(lines.slice(2).map(cells)).toEqual([
       "1 | Thu, Oct 8 | no price | 0% | 1.00M",
-      "2 | Wed, Oct 7 | $0.00 | 0% | 1.00M",
-      "3 | Tue, Oct 6 | $1.50 | 100.0% | 3.00M",
+      "2 | Wed, Oct 7 | ¥0.00 | 0% | 1.00M",
+      "3 | Tue, Oct 6 | ¥1.50 | 100.0% | 3.00M",
     ]);
   });
 
@@ -1037,11 +1037,11 @@ describe("usageText", () => {
     const lines = text.split("\n");
     expect(lines.slice(0, 2)).toEqual([
       "Usage · 30 days",
-      "$5,415.41  636 sessions · API estimate",
+      "¥5,415.41  636 sessions · API estimate",
     ]);
     for (const line of lines) expect(line.length).toBeLessThanOrEqual(64);
     expect(text).not.toMatch(/Daily cost|[▁▂▃▄▅▆▇]/);
-    expect(text).toContain("▒ Input $369.53   ░ Cache read $2,749.39");
+    expect(text).toContain("▒ Input ¥369.53   ░ Cache read ¥2,749.39");
     expect(lines.filter((line) => /^ ?\d+ {2}\w{3}, /.test(line))).toHaveLength(10);
     expect(lines.slice(-3)).toEqual([
       "and 18 more",
@@ -1120,7 +1120,7 @@ describe("modelDetailView", () => {
     expect(cells(lines[3])).toEqual(["Cost", "Tokens", "Per 1M tokens", "Cache hit"]);
     // Cache hit: cache reads ÷ all input tokens (input, cache reads and cache writes), 97.67%
     // rounded down.
-    expect(cells(lines[4])).toEqual(["$4,410.41", "12.5B", "$0.35", "97.6%"]);
+    expect(cells(lines[4])).toEqual(["¥4,410.41", "12.5B", "¥0.35", "97.6%"]);
     const chart = from(lines, "Daily cost");
     // The model's days are its provider's part, so its chart is in its provider's color.
     const blocks = chart
@@ -1131,7 +1131,7 @@ describe("modelDetailView", () => {
     const byType = from(lines, "Cost by type");
     expect(textOf(byType[0])).toMatch(/^Cost by type +Tokens by type$/);
     expect(textOf(byType[2])).toMatch(
-      /^━━ Input \$0\.52 {3}━━ Cache read \$2,436\.00 +━━ Input 146K/u,
+      /^━━ Input ¥0\.52 {3}━━ Cache read ¥2,436\.00 +━━ Input 146K/u,
     );
   });
 
@@ -1149,7 +1149,7 @@ describe("modelDetailView", () => {
       model: "claude-opus-5-5",
       mode: "tokens" as const,
       share: "Anthropic · 93.3% of tokens",
-      numbers: ["$4,410.41", "12.5B", "$0.35", "97.6%"],
+      numbers: ["¥4,410.41", "12.5B", "¥0.35", "97.6%"],
       headings: ["Daily tokens", "Cost by type   Tokens by type"],
     },
   ])("model $name", ({ model, mode, share, numbers, headings }) => {

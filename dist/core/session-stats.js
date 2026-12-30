@@ -4,7 +4,8 @@ import { existsSync } from "node:fs";
  * 口径对齐 Rune 内置会话统计面板（2026-12-30 用面板数字反向验证）：
  * - 轮 = 顶层 user 提示数（parentID 为空）；步 = assistant 消息数
  * - 模型用时 = Σ(assistant completed − created)；工具用时 = Σ(tool part completed − ran)
- * - TTFT = 平均(firstToken − created)；TPS = Σoutput ÷ Σ(streamed − firstToken)
+ * - TTFT = 平均(firstToken − created)；TPS = Σ(输出+推理) ÷ Σ(streamed − firstToken)
+ *   （流窗口时长含推理的生成时间，分子必须把 reasoning 算上，否则推理模型的生成速度被严重低估）
  * - Token 总量 = 未缓存输入 + 缓存读取 + 输出；缓存命中 = 缓存读取 ÷ 全部输入
  * 只统计该会话自身的消息行，不含子代理会话；fork 带来的父会话拷贝不计。
  */
@@ -32,6 +33,7 @@ const MESSAGE_COLUMNS = [
   guardedScalar("$.time.completed") + " AS time_completed",
   guardedScalar("$.tokens.input") + " AS tokens_input",
   guardedScalar("$.tokens.output") + " AS tokens_output",
+  guardedScalar("$.tokens.reasoning") + " AS tokens_reasoning",
   guardedScalar("$.tokens.cache.read") + " AS tokens_cache_read",
   guardedScalar("$.tokens.cache.write") + " AS tokens_cache_write",
 ].join(", ");
@@ -80,6 +82,7 @@ export async function sessionStats(sessionID, dbPath = getOpenCodeDbPath()) {
     let ttftTotalMs = 0;
     let ttftSamples = 0;
     let streamedMs = 0;
+    let reasoningTokens = 0;
     const tokens = { input: 0, cacheRead: 0, cacheWrite: 0, output: 0 };
     for (const row of messageRows) {
       const created = finite(row.time_created);
@@ -102,6 +105,7 @@ export async function sessionStats(sessionID, dbPath = getOpenCodeDbPath()) {
       if (stream !== undefined) streamedMs += stream;
       tokens.input += finite(row.tokens_input) ?? 0;
       tokens.output += finite(row.tokens_output) ?? 0;
+      reasoningTokens += finite(row.tokens_reasoning) ?? 0;
       tokens.cacheRead += finite(row.tokens_cache_read) ?? 0;
       tokens.cacheWrite += finite(row.tokens_cache_write) ?? 0;
     }
@@ -111,13 +115,16 @@ export async function sessionStats(sessionID, dbPath = getOpenCodeDbPath()) {
     }
     const total = tokens.input + tokens.cacheRead + tokens.output;
     const allInput = tokens.input + tokens.cacheRead + tokens.cacheWrite;
+    // The streamed window includes the reasoning a model generated before its answer, so the
+    // rate must count reasoning tokens too — output alone made reasoning models look ~4× slower.
+    const generated = tokens.output + reasoningTokens;
     return {
       prompts,
       steps,
       modelMs,
       toolMs,
       ...(ttftSamples > 0 ? { ttftMs: ttftTotalMs / ttftSamples } : {}),
-      ...(streamedMs > 0 && tokens.output > 0 ? { tps: tokens.output / (streamedMs / 1000) } : {}),
+      ...(streamedMs > 0 && generated > 0 ? { tps: generated / (streamedMs / 1000) } : {}),
       tokens: { ...tokens, total },
       ...(allInput > 0 && tokens.cacheRead > 0
         ? { cacheHitPct: Math.floor((tokens.cacheRead * 100) / allInput) }

@@ -5,7 +5,7 @@ import { columnsOf, fallbackGraphemes, sliceColumns } from "../src/view/columns.
 import { formatCount, formatTokens, formatUsd } from "../src/view/format.js";
 
 describe("headless display", () => {
-  const currency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+  const currency = new Intl.NumberFormat("zh-CN", { style: "currency", currency: "CNY" });
   const compact = new Intl.NumberFormat("en-US", {
     notation: "compact",
     minimumSignificantDigits: 3,
@@ -41,10 +41,10 @@ describe("headless display", () => {
     }
   }
 
-  it("matches US dollars including decimal ties and the sub-cent marker", () => {
+  it("matches CNY amounts including decimal ties and the sub-cent marker", () => {
     for (const value of values) {
       const text = currency.format(value);
-      expect(formatUsd(value), String(value)).toBe(value > 0 && text === "$0.00" ? "<$0.01" : text);
+      expect(formatUsd(value), String(value)).toBe(value > 0 && text === "¥0.00" ? "<¥0.01" : text);
     }
   });
 

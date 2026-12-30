@@ -15,7 +15,6 @@ import {
 } from "../src/lib/resolved-auth-identity.js";
 import * as windowsAcl from "../src/lib/windows-identity-acl.js";
 import type { ProviderFetchResult } from "../src/providers/contract.js";
-import { minimaxChinaCodingPlanProvider } from "../src/providers/minimax-coding-plan.js";
 import { defaultSettings } from "../src/settings/index.js";
 import { answer, percentRow, quotaRow } from "./helpers/fake-answers.js";
 import { useOpencodeFolders } from "./helpers/opencode-folders.js";
@@ -184,41 +183,6 @@ describe("provider source logins", () => {
     settings.opencode.monthlyLimitUsd = 42;
     await changedOnly("opencode");
   });
-
-  it.each([
-    { runtimeId: "minimax", expected: [] },
-    { runtimeId: "minimax-china-coding-plan", expected: ["minimax-china-coding-plan"] },
-  ])(
-    "discovers and matches MiniMax China with default settings for $runtimeId",
-    async ({ runtimeId, expected }) => {
-      vi.stubEnv("MINIMAX_CHINA_CODING_PLAN_API_KEY", "china-key");
-      registry.providers = [minimaxChinaCodingPlanProvider];
-      const loaded = {
-        path: "settings.jsonc",
-        exists: true,
-        settings: defaultSettings(),
-        issues: [],
-        fromFile: [],
-        notRead: [],
-      };
-      const host = {
-        listProviderIds: async () => [runtimeId],
-        workspaceRoot: runtime.root,
-        locationDirectory: runtime.root,
-        settings: () => loaded,
-        providers: () => registry.providers,
-      };
-
-      const source = await loadProviderSource(host);
-
-      expect(loaded.settings.providers.off).toEqual([]);
-      expect(source.providers.map(({ id }) => id)).toEqual(expected);
-      expect(source.providerIdsForModel?.({ id: "MiniMax-M2.7", providerID: runtimeId })).toEqual(
-        expected,
-      );
-      expect(source.providerIdsForModel?.({ id: `${runtimeId}/MiniMax-M2.7` })).toEqual(expected);
-    },
-  );
 
   it.runIf(POSIX_IDENTITY_STORAGE)(
     "keys logins with the install's protected key, so a saved login can't be matched to an email",

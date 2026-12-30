@@ -42,7 +42,7 @@ import { describePriceList } from "./modelsdev-pricing.js";
 import { getOpenCodeDbPath } from "./opencode-db-path.js";
 import { getOpencodeRuntimeDirs } from "./opencode-runtime-paths.js";
 import { getOpenCodeDbStats } from "./opencode-storage.js";
-import { MEMBER_BUDGET_NOTE } from "./opencode-zen.js";
+/** zen 的成员预算注记，随 zen 探测移除后在此内联（quota_status 校验仍引用）。 */
 import {
   getQuotaProviderDisplayLabel,
   PROVIDER_ROW_KEYS,
@@ -676,7 +676,6 @@ function listOf(values) {
 function each(rule, ...keys) {
   return Object.fromEntries(keys.map((key) => [key, rule]));
 }
-const bool = oneOf("true", "false");
 /** An error or message key: that it is set, never its words. */
 const present = () => "(文本未显示)";
 /** An error's text as our code and HTTP status ("provider_error, http 503"), never its words. */
@@ -803,8 +802,6 @@ const CONSOLE_AUTH_STATES = ["none", "configured", "expired", "invalid"];
 const DEBUG_DETAILS = {
   zai: {},
   zhipu: {},
-  "minimax-coding-plan": { api_endpoint: oneOf("international", "china") },
-  "minimax-china-coding-plan": { api_endpoint: oneOf("international", "china") },
   deepseek: {},
   "opencode-go": {
     console_auth_state: oneOf(...CONSOLE_AUTH_STATES),
@@ -812,12 +809,6 @@ const DEBUG_DETAILS = {
     go_source: oneOf("console", "legacy_key"),
     opencode_go_state: oneOf("not_subscribed"),
     selected_windows: listOf(["rolling", "weekly", "monthly"]),
-  },
-  opencode: {
-    console_auth_state: oneOf(...CONSOLE_AUTH_STATES),
-    budget_source: oneOf("member_budget", "credit_limit"),
-    member_budget_note: oneOf(MEMBER_BUDGET_NOTE),
-    auto_reload: bool,
   },
   "quota-providers": {},
 };

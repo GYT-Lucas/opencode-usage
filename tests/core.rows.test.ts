@@ -395,9 +395,9 @@ describe("rowsFromProviderResult: the custom providers", () => {
           percentRemaining: -8,
           resetTimeIso: RESET,
         },
-        { kind: "value", name: "Balance", resultType: "balance", value: "$12.00" },
+        { kind: "value", name: "Balance", resultType: "balance", value: "¥12.00" },
         { kind: "percent", name: "Requests", resultType: "rate_limit", percentRemaining: 40 },
-        { kind: "value", name: "Spent", resultType: "spend", value: "$3.00" },
+        { kind: "value", name: "Spent", resultType: "spend", value: "¥3.00" },
       ],
     });
     const result = customRows(definition, rows);
@@ -421,7 +421,7 @@ describe("rowsFromProviderResult: the custom providers", () => {
       percentRemaining: -8,
       resetsAt: RESET,
     });
-    expect(result.rows[1]?.text).toBe("$12.00");
+    expect(result.rows[1]?.text).toBe("¥12.00");
     expect(result.rowLogins).toEqual(["source-one", "source-one", "source-one", "source-one"]);
     expect(result.debug).toEqual([]);
   });

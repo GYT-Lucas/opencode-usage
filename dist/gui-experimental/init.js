@@ -915,7 +915,7 @@ var en = {
   "session.modelTime": "模型用时",
   "session.toolTime": "工具调用用时",
   "session.ttft": "首 token 平均（TTFT）",
-  "session.tps": "输出速度（TPS）",
+  "session.tps": "生成速度（TPS，含推理）",
   "session.cacheHit": "缓存命中",
   "session.input": "未缓存输入",
   "session.cacheRead": "缓存读取",
@@ -1413,13 +1413,6 @@ var whole = (min, max) => ({
   min,
   max,
 });
-var USD = {
-  kind: "number",
-  integer: false,
-  above: 0,
-  nullable: true,
-  default: null,
-};
 /** Every setting by its dotted key with its default, in the order a new file lists them. */
 var SETTINGS_SCHEMA = {
   version: {
@@ -1667,7 +1660,6 @@ var SETTINGS_SCHEMA = {
     default: [],
     fileOnly: true,
   },
-  "providers.opencode.monthlyLimitUsd": USD,
   "providers.checking.minIntervalMs": above0(3e5),
   "providers.checking.requestTimeoutMs": above0(5e3),
   "providers.checking.waitForQuotaReset": bool(true),
@@ -1947,13 +1939,13 @@ function roundDigits(digits, keep) {
 function sign(value) {
   return value < 0 || Object.is(value, -0) ? "-" : "";
 }
-/** "$1,234.56", "$0.00", and "<$0.01" for an amount above 0 that would show as $0.00. */
+/** 人民币结算：¥1,234.56、¥0.00，以及大额精确度的 <¥0.01。 */
 function formatUsd(usd) {
-  const prefix = sign(usd) + "$";
+  const prefix = sign(usd) + "¥";
   if (!Number.isFinite(usd)) return prefix + (Number.isNaN(usd) ? "NaN" : "∞");
   const [integer, fraction] = decimalParts(usd);
   const cents = roundDigits(integer + fraction.padEnd(2, "0"), integer.length + 2);
-  if (usd > 0 && cents === "000") return "<$0.01";
+  if (usd > 0 && cents === "000") return "<¥0.01";
   return prefix + groupDigits(cents.slice(0, -2)) + "." + cents.slice(-2);
 }
 /** Whole below 1,000, then always three significant digits: "950", "12.3K", "8.00M", "13.4B". */
@@ -3733,44 +3725,6 @@ var REGISTRATIONS = [
     },
   },
   {
-    id: "minimax-coding-plan",
-    label: "MiniMax Token Plan",
-    runtimeIds: ["minimax-coding-plan", "minimax"],
-    synonyms: ["minimax"],
-    rowKeys: ["five_hour", "weekly"],
-    apiKey: {
-      displayName: "MiniMax",
-      envVars: ["MINIMAX_CODING_PLAN_API_KEY", "MINIMAX_API_KEY"],
-      providerKeys: ["minimax-coding-plan", "minimax"],
-      authKeys: ["minimax-coding-plan"],
-    },
-  },
-  {
-    id: "minimax-china-coding-plan",
-    label: "MiniMax Token Plan (CN)",
-    labelAliases: ["minimax-cn-coding-plan"],
-    runtimeIds: [
-      "minimax-china-coding-plan",
-      "minimax-cn-coding-plan",
-      "minimax-cn",
-      "minimax-china",
-    ],
-    synonyms: ["minimax-cn", "minimax-china", "minimax-cn-coding-plan"],
-    groupBrands: ["MiniMax Token Plan (CN)", "MiniMax Token Plan"],
-    rowKeys: ["five_hour", "weekly"],
-    apiKey: {
-      displayName: "MiniMax",
-      envVars: ["MINIMAX_CHINA_CODING_PLAN_API_KEY"],
-      providerKeys: [
-        "minimax-china-coding-plan",
-        "minimax-cn-coding-plan",
-        "minimax-cn",
-        "minimax-china",
-      ],
-      authKeys: ["minimax-china-coding-plan", "minimax-cn-coding-plan"],
-    },
-  },
-  {
     id: "deepseek",
     label: "DeepSeek",
     runtimeIds: ["deepseek"],
@@ -3794,13 +3748,6 @@ var REGISTRATIONS = [
       keyLoginsOnly: true,
       unsupportedTypeError: "OpenCode Go auth entry has unsupported type",
     },
-  },
-  {
-    id: "opencode",
-    label: "OpenCode Zen",
-    runtimeIds: ["opencode", "opencode-zen"],
-    synonyms: ["opencode-zen"],
-    rowKeys: ["monthly", "balance", "auto_reload"],
   },
   {
     id: "quota-providers",
@@ -6522,7 +6469,7 @@ function presetChoice(name, value) {
 }
 // src/gui/settings-model.ts
 /** The provider settings the Providers section nests under each provider's switch. */
-var PROVIDER_KEYS = { opencode: ["providers.opencode.monthlyLimitUsd"] };
+var PROVIDER_KEYS = {};
 var colorKeys = (roles) => roles.map((role) => `colors.${role}`);
 /** Every section, in page order. */
 var SECTIONS = [
@@ -7681,14 +7628,9 @@ var railLabels = {
   "google-agy": "AGY",
   "google-agy-acp": "ACP",
   "google-ai-plan": "GAI",
-  "minimax-coding-plan": "MM",
-  "minimax-china-coding-plan": "MM CN",
-  "kimi-code-plan-global": "Kimi",
-  "kimi-code-plan-cn": "K CN",
   deepseek: "DS",
   xiaomi: "MiMo",
   "opencode-go": "Go",
-  opencode: "Zen",
   "ollama-cloud": "Oll",
   "quota-providers": "Ext",
 };

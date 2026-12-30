@@ -38,13 +38,11 @@ function registryProviderIds(providers, off) {
 /** What every provider reads from the settings when it checks its quota. */
 export function providerContext(host, loaded = host.settings(), model) {
   const { settings, fromFile } = loaded;
-  const { opencode } = settings.providers;
   return {
     resolveRuntimeProviderIds: createRuntimeProviderIdResolver(host.listProviderIds),
     workspaceRoot: host.workspaceRoot,
     locationDirectory: host.locationDirectory,
     config: {
-      opencodeMonthlyLimit: opencode.monthlyLimitUsd ?? undefined,
       requestTimeoutMs: settings.providers.checking.requestTimeoutMs,
       requestTimeoutMsConfigured: fromFile.includes("providers.checking.requestTimeoutMs"),
       enabledProviders: registryProviderIds(registeredProviders(host), settings.providers.off),
@@ -139,8 +137,6 @@ export async function keyedLogins(providerId, logins) {
 /** Only settings that change this provider's answer may separate checks of the same login. */
 function providerSettingsKey(id, config, definition) {
   switch (id) {
-    case "opencode":
-      return JSON.stringify([config.opencodeMonthlyLimit]);
     case QUOTA_PROVIDERS_AGGREGATE_ID:
       return JSON.stringify(definition ?? config.quotaProviders ?? []);
     default:

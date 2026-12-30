@@ -7,7 +7,7 @@
 import type { Pace } from "../core/pace.js";
 import type { Amount, QuotaRow, SessionTokens, Words } from "../core/types.js";
 import type { Settings } from "../settings/schema.js";
-/** "$1,234.56", "$0.00", and "<$0.01" for an amount above 0 that would show as $0.00. */
+/** 人民币结算：¥1,234.56、¥0.00，以及大额精确度的 <¥0.01。 */
 export declare function formatUsd(usd: number): string;
 /** Whole below 1,000, then always three significant digits: "950", "12.3K", "8.00M", "13.4B". */
 export declare function formatTokens(count: number): string;

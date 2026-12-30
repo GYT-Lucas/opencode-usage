@@ -63,44 +63,6 @@ export declare const QUOTA_PROVIDER_REGISTRATION_SOURCE: readonly [
     };
   },
   {
-    readonly id: "minimax-coding-plan";
-    readonly label: "MiniMax Token Plan";
-    readonly runtimeIds: readonly ["minimax-coding-plan", "minimax"];
-    readonly synonyms: readonly ["minimax"];
-    readonly rowKeys: readonly ["five_hour", "weekly"];
-    readonly apiKey: {
-      readonly displayName: "MiniMax";
-      readonly envVars: readonly ["MINIMAX_CODING_PLAN_API_KEY", "MINIMAX_API_KEY"];
-      readonly providerKeys: readonly ["minimax-coding-plan", "minimax"];
-      readonly authKeys: readonly ["minimax-coding-plan"];
-    };
-  },
-  {
-    readonly id: "minimax-china-coding-plan";
-    readonly label: "MiniMax Token Plan (CN)";
-    readonly labelAliases: readonly ["minimax-cn-coding-plan"];
-    readonly runtimeIds: readonly [
-      "minimax-china-coding-plan",
-      "minimax-cn-coding-plan",
-      "minimax-cn",
-      "minimax-china",
-    ];
-    readonly synonyms: readonly ["minimax-cn", "minimax-china", "minimax-cn-coding-plan"];
-    readonly groupBrands: readonly ["MiniMax Token Plan (CN)", "MiniMax Token Plan"];
-    readonly rowKeys: readonly ["five_hour", "weekly"];
-    readonly apiKey: {
-      readonly displayName: "MiniMax";
-      readonly envVars: readonly ["MINIMAX_CHINA_CODING_PLAN_API_KEY"];
-      readonly providerKeys: readonly [
-        "minimax-china-coding-plan",
-        "minimax-cn-coding-plan",
-        "minimax-cn",
-        "minimax-china",
-      ];
-      readonly authKeys: readonly ["minimax-china-coding-plan", "minimax-cn-coding-plan"];
-    };
-  },
-  {
     readonly id: "deepseek";
     readonly label: "DeepSeek";
     readonly runtimeIds: readonly ["deepseek"];
@@ -129,13 +91,6 @@ export declare const QUOTA_PROVIDER_REGISTRATION_SOURCE: readonly [
       readonly keyLoginsOnly: true;
       readonly unsupportedTypeError: "OpenCode Go auth entry has unsupported type";
     };
-  },
-  {
-    readonly id: "opencode";
-    readonly label: "OpenCode Zen";
-    readonly runtimeIds: readonly ["opencode", "opencode-zen"];
-    readonly synonyms: readonly ["opencode-zen"];
-    readonly rowKeys: readonly ["monthly", "balance", "auto_reload"];
   },
   {
     readonly id: "quota-providers";
