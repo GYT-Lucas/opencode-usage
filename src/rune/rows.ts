@@ -2,7 +2,7 @@ import { en } from "../gui/i18n.js";
 import { barPositions, type PickedGroup, type SurfaceRow } from "../gui/surfaces-model.js";
 import type { SurfaceSettings } from "../settings/display.js";
 import { columnsOf } from "../view/columns.js";
-import { roundedBar } from "../view/format.js";
+import { percentText, roundedBar } from "../view/format.js";
 import { joinsPercent } from "../view/row-facts.js";
 import type { RuneNode } from "./host-types.js";
 import { body, ink, ui } from "./theme.js";
@@ -112,31 +112,45 @@ export function grid(rows: SurfaceRow[], width: number, large = false) {
   return { label, value, reset, remaining, room: Math.max(0, rest - label), large };
 }
 
-/** The single-line grid: the colored remaining count and reset share one row with the bar. */
-export function lineGrid(rows: SurfaceRow[], width: number) {
+/** The tinted background that matches a level color; themed text colors have -bg twins. */
+function pillBg(color: ReturnType<typeof ink>): string {
+  return (
+    (typeof color === "string" &&
+      {
+        "status-success": "status-success-bg",
+        "status-warning": "status-warning-bg",
+        "status-danger-strong": "status-danger-bg",
+        "status-info": "status-info-bg",
+      }[color]) ||
+    "surface-2"
+  );
+}
+
+/** The single-line grid: a percent pill button and reset share one row with the bar. */
+export function lineGrid(settings: SurfaceSettings, rows: SurfaceRow[], width: number) {
   let label = 0;
-  let remaining = 0;
+  let pill = 0;
   let reset = 0;
   for (const row of rows) {
     label = Math.max(label, points(row.name));
     if (row.percent === undefined) continue;
-    if (row.remaining) remaining = Math.max(remaining, points("剩余 " + row.remaining));
+    pill = Math.max(pill, points(percentText(settings.words, row.percent, false)) + 14);
     if (row.reset) reset = Math.max(reset, points(row.reset));
   }
-  const gaps = 1 + (remaining ? 1 : 0) + (reset ? 1 : 0);
-  const rest = width - remaining - reset - gaps * GAP;
+  const gaps = 1 + (pill ? 1 : 0) + (reset ? 1 : 0);
+  const rest = width - pill - reset - gaps * GAP;
   label = Math.max(0, Math.min(label, Math.floor(width * 0.3), rest - 30));
   const room = Math.max(0, rest - label);
-  return { label, remaining, reset, room };
+  return { label, pill, reset, room };
 }
 
-/** One window on one line: label, bar, then the remaining count colored by level, then reset. */
+/** One window on one line: label, bar (the slider track), then the percent pill, then reset. */
 export function quotaLine(
   settings: SurfaceSettings,
   row: SurfaceRow,
   sizes: ReturnType<typeof lineGrid>,
 ) {
-  const { label, room, remaining, reset } = sizes;
+  const { label, room, pill, reset } = sizes;
   const fields = [
     ui.text(row.name, {
       ...body,
@@ -166,16 +180,32 @@ export function quotaLine(
         ? bar
         : ui.row({ w: room, align: "center" }, bar ? [bar] : []),
     );
-    // The credits carry the level color the percent used to have; no percent text at all.
-    if (remaining && row.remaining)
+    // A small button-like badge showing the percent, tinted by the row's level;
+    // the exact credits live on its hover tooltip.
+    if (pill)
       fields.push(
-        ui.text("剩余 " + row.remaining, {
-          ...body,
-          w: remaining,
-          textAlign: "end",
-          noWrap: true,
-          color: ink(settings, "percent", row),
-        }),
+        ui.row(
+          {
+            w: pill,
+            px: 7,
+            py: 1,
+            radius: 10,
+            align: "center",
+            fill: pillBg(ink(settings, "percent", row)),
+            help: row.remaining ? `剩余 ${row.remaining}` : row.value,
+          },
+          [
+            ui.text(percentText(settings.words, row.percent, false), {
+              ...body,
+              size: 11,
+              weight: "medium",
+              w: pill - 14,
+              textAlign: "center",
+              noWrap: true,
+              color: ink(settings, "percent", row),
+            }),
+          ],
+        ),
       );
     if (reset && row.reset)
       fields.push(

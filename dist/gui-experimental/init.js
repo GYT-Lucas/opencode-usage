@@ -4214,31 +4214,44 @@ function grid(rows, width, large = false) {
     large,
   };
 }
-/** The single-line grid: the colored remaining count and reset share one row with the bar. */
-function lineGrid(rows, width) {
+/** The tinted background that matches a level color; themed text colors have -bg twins. */
+function pillBg(color) {
+  return (
+    (typeof color === "string" &&
+      {
+        "status-success": "status-success-bg",
+        "status-warning": "status-warning-bg",
+        "status-danger-strong": "status-danger-bg",
+        "status-info": "status-info-bg",
+      }[color]) ||
+    "surface-2"
+  );
+}
+/** The single-line grid: a percent pill button and reset share one row with the bar. */
+function lineGrid(settings, rows, width) {
   let label = 0;
-  let remaining = 0;
+  let pill = 0;
   let reset = 0;
   for (const row of rows) {
     label = Math.max(label, points(row.name));
     if (row.percent === void 0) continue;
-    if (row.remaining) remaining = Math.max(remaining, points("剩余 " + row.remaining));
+    pill = Math.max(pill, points(percentText(settings.words, row.percent, false)) + 14);
     if (row.reset) reset = Math.max(reset, points(row.reset));
   }
-  const gaps = 1 + (remaining ? 1 : 0) + (reset ? 1 : 0);
-  const rest = width - remaining - reset - gaps * GAP;
+  const gaps = 1 + (pill ? 1 : 0) + (reset ? 1 : 0);
+  const rest = width - pill - reset - gaps * GAP;
   label = Math.max(0, Math.min(label, Math.floor(width * 0.3), rest - 30));
   const room = Math.max(0, rest - label);
   return {
     label,
-    remaining,
+    pill,
     reset,
     room,
   };
 }
-/** One window on one line: label, bar, then the remaining count colored by level, then reset. */
+/** One window on one line: label, bar (the slider track), then the percent pill, then reset. */
 function quotaLine(settings, row, sizes) {
-  const { label, room, remaining, reset } = sizes;
+  const { label, room, pill, reset } = sizes;
   const fields = [
     ui.text(row.name, {
       ...body,
@@ -4274,15 +4287,30 @@ function quotaLine(settings, row, sizes) {
             bar ? [bar] : [],
           ),
     );
-    if (remaining && row.remaining)
+    if (pill)
       fields.push(
-        ui.text("剩余 " + row.remaining, {
-          ...body,
-          w: remaining,
-          textAlign: "end",
-          noWrap: true,
-          color: ink(settings, "percent", row),
-        }),
+        ui.row(
+          {
+            w: pill,
+            px: 7,
+            py: 1,
+            radius: 10,
+            align: "center",
+            fill: pillBg(ink(settings, "percent", row)),
+            help: row.remaining ? `剩余 ${row.remaining}` : row.value,
+          },
+          [
+            ui.text(percentText(settings.words, row.percent, false), {
+              ...body,
+              size: 11,
+              weight: "medium",
+              w: pill - 14,
+              textAlign: "center",
+              noWrap: true,
+              color: ink(settings, "percent", row),
+            }),
+          ],
+        ),
       );
     if (reset && row.reset)
       fields.push(
@@ -4583,6 +4611,7 @@ function group(card, settings, inner) {
     return nodes;
   }
   const sizes = lineGrid(
+    settings,
     card.rows.map((row) => ({
       ...row,
       reset: resetTextOf(row),
