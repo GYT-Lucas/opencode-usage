@@ -3673,13 +3673,8 @@ function limitCards(snapshot, display, nowMs, providerId) {
             ];
           if (facts.percent === void 0) return facts;
           const resetsAtMs = Date.parse(item.row.resetsAt ?? "");
-          const limitAmount = item.row.limit;
-          const remainingText =
-            limitAmount && facts.remaining !== void 0
-              ? `${facts.remaining} / ${amountText(limitAmount).replace(/\.00$/u, "")}`
-              : facts.remaining;
           let note;
-          const total = limitAmount ? Number(limitAmount.decimal) : NaN;
+          const total = item.row.limit ? Number(item.row.limit.decimal) : NaN;
           const left = item.row.remaining ? Number(item.row.remaining.decimal) : NaN;
           if (item.row.window === "week" && Number.isFinite(total) && total > 0) {
             const used = Number.isFinite(left) ? Math.max(0, Math.round(total - left)) : void 0;
@@ -3689,7 +3684,6 @@ function limitCards(snapshot, display, nowMs, providerId) {
           }
           return {
             ...facts,
-            ...(remainingText === facts.remaining ? {} : { remaining: remainingText }),
             level: barLevel(display.colors, facts.percent, facts.paceLevel),
             ...(Number.isFinite(resetsAtMs) ? { resetsAtMs } : {}),
             ...(note ? { note } : {}),

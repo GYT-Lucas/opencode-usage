@@ -171,15 +171,10 @@ export function limitCards(
           }
           if (facts.percent === undefined) return facts;
           const resetsAtMs = Date.parse(item.row.resetsAt ?? "");
-          // With a known total, the remaining column reads "left / total".
-          const limitAmount = item.row.limit;
-          const remainingText =
-            limitAmount && facts.remaining !== undefined
-              ? `${facts.remaining} / ${amountText(limitAmount).replace(/\.00$/u, "")}`
-              : facts.remaining;
-          // A 7-day window with numbers annotates its total, the day share and what was used.
+          // A 7-day window with numbers annotates its total, the day share and what was used;
+          // the remaining column itself stays a bare count.
           let note: string | undefined;
-          const total = limitAmount ? Number(limitAmount.decimal) : NaN;
+          const total = item.row.limit ? Number(item.row.limit.decimal) : NaN;
           const left = item.row.remaining ? Number(item.row.remaining.decimal) : NaN;
           if (item.row.window === "week" && Number.isFinite(total) && total > 0) {
             const used = Number.isFinite(left) ? Math.max(0, Math.round(total - left)) : undefined;
@@ -189,7 +184,6 @@ export function limitCards(
           }
           return {
             ...facts,
-            ...(remainingText === facts.remaining ? {} : { remaining: remainingText }),
             level: barLevel(display.colors, facts.percent, facts.paceLevel),
             ...(Number.isFinite(resetsAtMs) ? { resetsAtMs } : {}),
             ...(note ? { note } : {}),
