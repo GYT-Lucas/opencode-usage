@@ -4107,7 +4107,7 @@ function trackWidth(settings, room) {
   const cap = settings.layout.barWidth;
   return cap === "fill" ? room : Math.min(room, cap * 8);
 }
-function track(settings, row, room, large = false) {
+function track(settings, row, room, large = false, extras = []) {
   const w = trackWidth(settings, room);
   const shape = settings.layout.bar;
   if (w < 4 || row.percent === void 0 || shape === "none") return null;
@@ -4185,7 +4185,7 @@ function track(settings, row, room, large = false) {
           radius,
           fill: empty,
         },
-    layers,
+    [...layers, ...extras],
   );
 }
 var GAP = 6;
@@ -4227,34 +4227,69 @@ function pillBg(color) {
     "surface-2"
   );
 }
-/** The single-line grid: a credits pill button and reset share one row with the bar. */
-function lineGrid(settings, rows, width) {
+/** The single-line grid: label and reset are columns; the bar takes whatever is left. */
+function lineGrid(rows, width) {
   let label = 0;
-  let pill = 0;
   let reset = 0;
   for (const row of rows) {
     label = Math.max(label, points(row.name));
     if (row.percent === void 0) continue;
-    pill = Math.max(
-      pill,
-      points(row.remaining ?? percentText(settings.words, row.percent, false)) + 14,
-    );
     if (row.reset) reset = Math.max(reset, points(row.reset));
   }
-  const gaps = 1 + (pill ? 1 : 0) + (reset ? 1 : 0);
-  const rest = width - pill - reset - gaps * GAP;
+  const gaps = 1 + (reset ? 1 : 0);
+  const rest = width - reset - gaps * GAP;
   label = Math.max(0, Math.min(label, Math.floor(width * 0.3), rest - 30));
   const room = Math.max(0, rest - label);
   return {
     label,
-    pill,
     reset,
     room,
   };
 }
-/** One window on one line: label, bar (the slider track), then the percent pill, then reset. */
+/** The credits badge riding the track at the fill edge, like a slider thumb. */
+function thumb(settings, percent, text, w) {
+  const color = ink(settings, "percent", { percent });
+  const pillW = points(text) + 14;
+  const at = Math.round((w * barPositions(settings.words, { percent }).fill) / 100);
+  const left = Math.max(0, Math.min(w - pillW, at - Math.round(pillW / 2)));
+  return ui.box(
+    {
+      w: pillW,
+      h: 20,
+      radius: 10,
+      fill: pillBg(color),
+      pin: {
+        left,
+        top: -7,
+      },
+      help: percentText(settings.words, percent, false),
+    },
+    [
+      ui.row(
+        {
+          w: "full",
+          h: "full",
+          align: "center",
+          px: 7,
+        },
+        [
+          ui.text(text, {
+            size: 11,
+            weight: "medium",
+            w: pillW - 14,
+            textAlign: "center",
+            noWrap: true,
+            tabular: true,
+            color,
+          }),
+        ],
+      ),
+    ],
+  );
+}
+/** One window on one line: label, then the track with its credits thumb, then reset. */
 function quotaLine(settings, row, sizes) {
-  const { label, room, pill, reset } = sizes;
+  const { label, room, reset } = sizes;
   const fields = [
     ui.text(row.name, {
       ...body,
@@ -4278,40 +4313,47 @@ function quotaLine(settings, row, sizes) {
       }),
     );
   else {
-    const bar = track(settings, row, room, false);
-    fields.push(
-      bar && trackWidth(settings, room) === room
-        ? bar
-        : ui.row(
-            {
-              w: room,
-              align: "center",
-            },
-            bar ? [bar] : [],
-          ),
-    );
-    if (pill)
+    const text = row.remaining ?? percentText(settings.words, row.percent, false);
+    const w = trackWidth(settings, room);
+    const bar = track(settings, row, room, false, w ? [thumb(settings, row.percent, text, w)] : []);
+    if (bar)
+      fields.push(
+        w === room
+          ? bar
+          : ui.row(
+              {
+                w: room,
+                align: "center",
+              },
+              [bar],
+            ),
+      );
+    else
       fields.push(
         ui.row(
           {
-            w: pill,
-            px: 7,
-            py: 1,
-            radius: 10,
+            w: room,
             align: "center",
-            fill: pillBg(ink(settings, "percent", row)),
-            help: percentText(settings.words, row.percent, false),
           },
           [
-            ui.text(row.remaining ?? percentText(settings.words, row.percent, false), {
-              ...body,
-              size: 11,
-              weight: "medium",
-              w: pill - 14,
-              textAlign: "center",
-              noWrap: true,
-              color: ink(settings, "percent", row),
-            }),
+            ui.row(
+              {
+                px: 7,
+                py: 1,
+                radius: 10,
+                fill: pillBg(ink(settings, "percent", row)),
+                help: percentText(settings.words, row.percent, false),
+              },
+              [
+                ui.text(text, {
+                  size: 11,
+                  weight: "medium",
+                  noWrap: true,
+                  tabular: true,
+                  color: ink(settings, "percent", row),
+                }),
+              ],
+            ),
           ],
         ),
       );
@@ -4614,7 +4656,6 @@ function group(card, settings, inner) {
     return nodes;
   }
   const sizes = lineGrid(
-    settings,
     card.rows.map((row) => ({
       ...row,
       reset: resetTextOf(row),

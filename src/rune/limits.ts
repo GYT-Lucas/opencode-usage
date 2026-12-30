@@ -96,7 +96,6 @@ function group(card: LimitCard, settings: SurfaceSettings, inner: number) {
     return nodes;
   }
   const sizes = lineGrid(
-    settings,
     card.rows.map((row) => ({ ...row, reset: resetTextOf(row) })),
     inner,
   );
