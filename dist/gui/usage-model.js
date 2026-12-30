@@ -117,6 +117,7 @@ export function usageView(report, mode, providerID) {
       output: tokensByType.output,
     },
     byType: mode === "cost" ? costByType : tokensByType,
+    tokensByType,
     ...(providerID === undefined ? { cacheSavingsUsd: report.totals.cacheSavingsUsd } : {}),
     unpricedShare: share(unpriced, processed),
     chart: chartOf(report, models, mode),

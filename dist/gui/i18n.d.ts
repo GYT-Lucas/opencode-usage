@@ -33,6 +33,7 @@ export declare const en: {
   readonly "view.cost": "成本";
   readonly "view.tokens": "Token";
   readonly "view.limits": "限额";
+  readonly "view.usage": "用量";
   readonly "limits.none": "没有已启用并登录的服务商。";
   readonly "limits.current": "提供当前模型";
   readonly "limits.resetsIn": "{{time}} 后重置";
@@ -54,6 +55,8 @@ export declare const en: {
   readonly "usage.loading": "正在读取 OpenCode 历史…";
   readonly "usage.error": "无法加载用量:{{message}}";
   readonly "usage.empty": "该时间范围内未使用 Token。";
+  readonly "usage.filter.scope": "会话";
+  readonly "usage.filter.range": "时间";
   readonly "usage.sessions.one": "{{count}} 个会话";
   readonly "usage.sessions.other": "{{count}} 个会话";
   readonly "usage.apiEstimate": "API 估算";
@@ -79,6 +82,7 @@ export declare const en: {
   readonly "usage.type.cacheWrite": "缓存写入";
   readonly "usage.type.output": "输出";
   readonly "usage.breakdown": "明细";
+  readonly "usage.overview": "总览";
   readonly "usage.by.model": "模型";
   readonly "usage.by.provider": "服务商";
   readonly "usage.by.day": "按天";
@@ -143,10 +147,6 @@ export declare const en: {
   readonly "settings.invalid": "无效值。";
   readonly "settings.fixed": "固定";
   readonly "settings.custom": "自定义…";
-  readonly "settings.sub.bars": "进度条";
-  readonly "settings.sub.names": "名称";
-  readonly "settings.sub.numbers": "数字与时间";
-  readonly "settings.sub.strip": "状态条";
   readonly "section.places": "配额显示位置";
   readonly "section.places.description": "显示或隐藏各个界面。";
   readonly "section.sidebar": "侧面板";
@@ -155,8 +155,8 @@ export declare const en: {
   readonly "section.collapsed": "标题栏胶囊";
   readonly "section.collapsed.description": "点击打开用量。";
   readonly "section.collapsed.tui": "折叠态";
-  readonly "section.statusLine": "状态行";
-  readonly "section.statusLine.description": "底部状态条与输入框胶囊。";
+  readonly "section.statusLine": "消息框胶囊";
+  readonly "section.statusLine.description": "输入框上方的当前模型胶囊。";
   readonly "section.statusLine.tui": "状态行";
   readonly "section.toast": "浮动提示";
   readonly "section.toast.description": "时机与布局。";
@@ -196,13 +196,12 @@ export declare const en: {
   readonly "setting.collapsed.runsOut.description": "当消耗速度早于重置耗尽时,显示在该服务商下方。";
   readonly "setting.statusLine.composerPill": "消息框上方胶囊";
   readonly "setting.statusLine.composerPill.description": "仅桌面端。在消息框上方显示当前模型的限额。";
-  readonly "setting.statusLine.detail": "显示内容";
-  readonly "setting.statusLine.detail.description": "每个服务商的详细程度。";
   readonly "setting.statusLine.showPlan": "显示订阅套餐";
   readonly "setting.statusLine.showPlan.description": "显示在账户别名之后,如 Work(Plus)。限额标签页始终显示。";
   readonly "setting.statusLine.runsOut": "耗尽时间…";
   readonly "setting.statusLine.runsOut.description": "当消耗速度早于重置耗尽时,显示在该服务商之后。";
   readonly "setting.toast.afterReply": "每次回复后";
+  readonly "setting.toast.afterReply.description": "在回复、压缩或失败后显示。";
   readonly "setting.toast.afterQuestion": "向你提问后";
   readonly "setting.toast.afterQuestion.description": "当 AI 需要你输入时。";
   readonly "setting.toast.afterCompaction": "压缩后";
@@ -229,9 +228,7 @@ export declare const en: {
   readonly "setting.colors.reset": "重置时间";
   readonly "setting.colors.value": "余额及其他文字";
   readonly "setting.colors.error": "错误";
-  readonly "setting.colors.statusName": "状态条上的服务商名称";
   readonly "setting.colors.separator": "分隔符";
-  readonly "setting.colors.arrows": "‹ +N › 箭头";
   readonly "setting.colors.levelBy": "进度条颜色依据";
   readonly "setting.colors.levelBy.description": "剩余百分比,或相对均匀使用的速度。";
   readonly "setting.colors.warningBelow": "“所剩不多”低于";
@@ -241,10 +238,6 @@ export declare const en: {
   readonly "setting.layout.barWidth.description": "填满空间或固定列数。";
   readonly "setting.layout.evenUse": "均匀使用标记";
   readonly "setting.layout.evenUse.description": "在进度条中标记匀速消耗的位置。";
-  readonly "setting.layout.indent": "行缩进";
-  readonly "setting.layout.indent.description": "每行前的空格数。";
-  readonly "setting.layout.labelWidth": "标签宽度";
-  readonly "setting.layout.labelWidth.description": "每行名称的最大字符数。";
   readonly "setting.layout.providerGap": "服务商间距";
   readonly "setting.layout.providerGap.description": "侧面板中的空行数。";
   readonly "setting.layout.separator": "分隔符";
@@ -287,8 +280,6 @@ export declare const en: {
   readonly "setting.providers.pricing.autoRefreshDays.description": "从 models.dev 下载的间隔天数。";
   readonly "setting.providers.pricing.refreshConnectedProviders": "已连接服务商定价";
   readonly "setting.providers.pricing.refreshConnectedProviders.description": "通过 models.dev 在本地匹配额外的已连接服务商。需要最新或已下载的定价。";
-  readonly "setting.system.oldCommands": "旧命令名称";
-  readonly "setting.system.oldCommands.description": "4.x/5.x 的 /tokens_* 命令。重启后命令列表才会更新。";
   readonly "setting.system.exportFile": "配额文件(JSON)";
   readonly "setting.system.exportFile.description": "供状态栏和脚本使用。";
   readonly "setting.system.telemetry": "OpenTelemetry 指标";
@@ -301,12 +292,6 @@ export declare const en: {
   readonly "setting.system.exportPath.description": "留空则使用缓存目录。";
   readonly "setting.version": "设置版本";
   readonly "setting.version.description": "自动设置。";
-  readonly "option.statusLine.detail.auto": "能显示多少就显示多少";
-  readonly "option.statusLine.detail.one": "单个服务商,大进度条";
-  readonly "option.statusLine.detail.full": "进度条、百分比与重置";
-  readonly "option.statusLine.detail.bar": "进度条与百分比";
-  readonly "option.statusLine.detail.reset": "百分比与重置";
-  readonly "option.statusLine.detail.numbers": "仅百分比";
   readonly "option.toast.afterReply.off": "关闭";
   readonly "option.toast.afterReply.always": "始终";
   readonly "option.toast.afterReply.low": "仅在所剩不多时";

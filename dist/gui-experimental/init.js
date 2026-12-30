@@ -880,6 +880,7 @@ var en = {
   "view.cost": "成本",
   "view.tokens": "Token",
   "view.limits": "限额",
+  "view.usage": "用量",
   "limits.none": "没有已启用并登录的服务商。",
   "limits.current": "提供当前模型",
   "limits.resetsIn": "{{time}} 后重置",
@@ -901,6 +902,8 @@ var en = {
   "usage.loading": "正在读取 OpenCode 历史…",
   "usage.error": "无法加载用量:{{message}}",
   "usage.empty": "该时间范围内未使用 Token。",
+  "usage.filter.scope": "会话",
+  "usage.filter.range": "时间",
   "usage.sessions.one": "{{count}} 个会话",
   "usage.sessions.other": "{{count}} 个会话",
   "usage.apiEstimate": "API 估算",
@@ -926,6 +929,7 @@ var en = {
   "usage.type.cacheWrite": "缓存写入",
   "usage.type.output": "输出",
   "usage.breakdown": "明细",
+  "usage.overview": "总览",
   "usage.by.model": "模型",
   "usage.by.provider": "服务商",
   "usage.by.day": "按天",
@@ -990,10 +994,6 @@ var en = {
   "settings.invalid": "无效值。",
   "settings.fixed": "固定",
   "settings.custom": "自定义…",
-  "settings.sub.bars": "进度条",
-  "settings.sub.names": "名称",
-  "settings.sub.numbers": "数字与时间",
-  "settings.sub.strip": "状态条",
   "section.places": "配额显示位置",
   "section.places.description": "显示或隐藏各个界面。",
   "section.sidebar": "侧面板",
@@ -1002,8 +1002,8 @@ var en = {
   "section.collapsed": "标题栏胶囊",
   "section.collapsed.description": "点击打开用量。",
   "section.collapsed.tui": "折叠态",
-  "section.statusLine": "状态行",
-  "section.statusLine.description": "底部状态条与输入框胶囊。",
+  "section.statusLine": "消息框胶囊",
+  "section.statusLine.description": "输入框上方的当前模型胶囊。",
   "section.statusLine.tui": "状态行",
   "section.toast": "浮动提示",
   "section.toast.description": "时机与布局。",
@@ -1043,14 +1043,13 @@ var en = {
   "setting.collapsed.runsOut.description": "当消耗速度早于重置耗尽时,显示在该服务商下方。",
   "setting.statusLine.composerPill": "消息框上方胶囊",
   "setting.statusLine.composerPill.description": "仅桌面端。在消息框上方显示当前模型的限额。",
-  "setting.statusLine.detail": "显示内容",
-  "setting.statusLine.detail.description": "每个服务商的详细程度。",
   "setting.statusLine.showPlan": "显示订阅套餐",
   "setting.statusLine.showPlan.description":
     "显示在账户别名之后,如 Work(Plus)。限额标签页始终显示。",
   "setting.statusLine.runsOut": "耗尽时间…",
   "setting.statusLine.runsOut.description": "当消耗速度早于重置耗尽时,显示在该服务商之后。",
   "setting.toast.afterReply": "每次回复后",
+  "setting.toast.afterReply.description": "在回复、压缩或失败后显示。",
   "setting.toast.afterQuestion": "向你提问后",
   "setting.toast.afterQuestion.description": "当 AI 需要你输入时。",
   "setting.toast.afterCompaction": "压缩后",
@@ -1077,9 +1076,7 @@ var en = {
   "setting.colors.reset": "重置时间",
   "setting.colors.value": "余额及其他文字",
   "setting.colors.error": "错误",
-  "setting.colors.statusName": "状态条上的服务商名称",
   "setting.colors.separator": "分隔符",
-  "setting.colors.arrows": "‹ +N › 箭头",
   "setting.colors.levelBy": "进度条颜色依据",
   "setting.colors.levelBy.description": "剩余百分比,或相对均匀使用的速度。",
   "setting.colors.warningBelow": "“所剩不多”低于",
@@ -1089,10 +1086,6 @@ var en = {
   "setting.layout.barWidth.description": "填满空间或固定列数。",
   "setting.layout.evenUse": "均匀使用标记",
   "setting.layout.evenUse.description": "在进度条中标记匀速消耗的位置。",
-  "setting.layout.indent": "行缩进",
-  "setting.layout.indent.description": "每行前的空格数。",
-  "setting.layout.labelWidth": "标签宽度",
-  "setting.layout.labelWidth.description": "每行名称的最大字符数。",
   "setting.layout.providerGap": "服务商间距",
   "setting.layout.providerGap.description": "侧面板中的空行数。",
   "setting.layout.separator": "分隔符",
@@ -1141,8 +1134,6 @@ var en = {
   "setting.providers.pricing.refreshConnectedProviders": "已连接服务商定价",
   "setting.providers.pricing.refreshConnectedProviders.description":
     "通过 models.dev 在本地匹配额外的已连接服务商。需要最新或已下载的定价。",
-  "setting.system.oldCommands": "旧命令名称",
-  "setting.system.oldCommands.description": "4.x/5.x 的 /tokens_* 命令。重启后命令列表才会更新。",
   "setting.system.exportFile": "配额文件(JSON)",
   "setting.system.exportFile.description": "供状态栏和脚本使用。",
   "setting.system.telemetry": "OpenTelemetry 指标",
@@ -1155,12 +1146,6 @@ var en = {
   "setting.system.exportPath.description": "留空则使用缓存目录。",
   "setting.version": "设置版本",
   "setting.version.description": "自动设置。",
-  "option.statusLine.detail.auto": "能显示多少就显示多少",
-  "option.statusLine.detail.one": "单个服务商,大进度条",
-  "option.statusLine.detail.full": "进度条、百分比与重置",
-  "option.statusLine.detail.bar": "进度条与百分比",
-  "option.statusLine.detail.reset": "百分比与重置",
-  "option.statusLine.detail.numbers": "仅百分比",
   "option.toast.afterReply.off": "关闭",
   "option.toast.afterReply.always": "始终",
   "option.toast.afterReply.low": "仅在所剩不多时",
@@ -1344,6 +1329,15 @@ function isQuotaWindow(value) {
 // src/settings/shared.ts
 /** The names a color setting takes besides "#rrggbb": theme colors, and the row's bar color. */
 var THEME_COLOR_NAMES = ["text", "muted", "accent", "green", "yellow", "red", "blue", "bar"];
+/** The setting kinds that hold an object by id, which a patch merges entry by entry. */
+var RECORD_KINDS = ["names", "rowOrder", "window"];
+/**
+ * Settings where no value is not the same as the default value: unset, the providers with their
+ * own request timeout use it; set, every provider uses that one.
+ */
+var UNSET_IS_NOT_DEFAULT = /* @__PURE__ */ new Set(["providers.checking.requestTimeoutMs"]);
+/** Why a custom provider is not switched on: its definition is not the one the user saw. */
+var CHANGED_SINCE_REVIEW = "与你确认过的定义不一致，请重新检查";
 /** Sets a dotted key in a nested object, making the groups on the way. */
 function setPath(target, key, value) {
   const parts = key.split(".");
@@ -2393,6 +2387,7 @@ function rowFacts(item, group, place) {
     value: budget ?? percentText(words, percent, withWord),
     reset,
     shortReset: resetIn("short"),
+    ...(row.remaining !== void 0 ? { remaining: amountText(row.remaining) } : {}),
     ...(place.evenUse && pace ? { evenLeft: pace.evenLeft } : {}),
     ...(pace && showsPace(pace, place.pace)
       ? {
@@ -3950,6 +3945,7 @@ function usageView(report, mode, providerID) {
       output: tokensByType.output,
     },
     byType: mode === "cost" ? costByType : tokensByType,
+    tokensByType,
     ...(providerID === void 0 ? { cacheSavingsUsd: report.totals.cacheSavingsUsd } : {}),
     unpricedShare: share(unpriced, processed),
     chart: chartOf(report, models, mode),
@@ -4173,18 +4169,22 @@ function grid(rows, width, large = false) {
   let label = 0;
   let value = 0;
   let reset = 0;
+  let remaining = 0;
   for (const row of rows) {
     label = Math.max(label, points(row.name));
     if (row.percent === void 0) continue;
     value = Math.max(value, points(row.value));
     if (!large) reset = Math.max(reset, points(row.reset));
+    if (large && row.remaining) remaining = Math.max(remaining, points("· " + row.remaining));
   }
-  const rest = width - value - reset - (reset ? 3 : 2) * GAP;
+  const gaps = 2 + (reset ? 1 : 0) + (remaining ? 1 : 0);
+  const rest = width - value - reset - remaining - gaps * GAP;
   label = Math.max(0, Math.min(label, Math.floor(width * 0.4), rest - 30));
   return {
     label,
     value,
     reset,
+    remaining,
     room: Math.max(0, rest - label),
     large,
   };
@@ -4246,6 +4246,19 @@ function quotaRow(settings, row, sizes, resetAt, decorate = (_, node) => node) {
       }),
     );
     fields.push(number);
+    if (sizes.remaining && row.remaining)
+      fields.push(
+        decorate(
+          "remaining",
+          ui.text("· " + row.remaining, {
+            ...body,
+            w: sizes.remaining,
+            textAlign: "end",
+            noWrap: true,
+            color: ink(settings, "value", row),
+          }),
+        ),
+      );
     if (reset) {
       const joined = joinsPercent(row.reset);
       const time = decorate(
@@ -4312,7 +4325,7 @@ var raised = {
   borderWidth: 1,
   radius: 12,
   fill: "surface-1",
-  px: 14,
+  pad: 12,
 };
 function legend(display, settings) {
   const { colors, words } = display;
@@ -4328,25 +4341,29 @@ function legend(display, settings) {
     {
       w: "full",
       wrap: true,
-      gap: 12,
+      gap: 10,
     },
     [
       ui.text("● " + en["legend.good"], {
         ...body,
+        size: 11.5,
         color: ink(settings, "good"),
       }),
       ui.text("▲ " + warning.replace("{{limit}}", limit(colors.warningBelow)), {
         ...body,
+        size: 11.5,
         color: ink(settings, "warning"),
       }),
       ui.text("■ " + low.replace("{{limit}}", limit(colors.lowBelow)), {
         ...body,
+        size: 11.5,
         color: ink(settings, "low"),
       }),
       ...(display.evenUse && settings.layout.bar !== "none"
         ? [
             ui.text("┃ " + en["legend.evenUse"], {
               ...body,
+              size: 11.5,
               color: ink(settings, "label"),
             }),
           ]
@@ -4354,11 +4371,11 @@ function legend(display, settings) {
     ],
   );
 }
-function cardView(card, settings, width, i18n) {
-  const inner = width - 2 * raised.px;
+/** One provider's group inside the shared limits card: name row, then its quota rows. */
+function group(card, settings, inner, i18n) {
   const heading = [
     ui.text(card.name, {
-      size: 14,
+      size: 13,
       weight: "semibold",
       color: ink(settings, "provider"),
     }),
@@ -4414,31 +4431,25 @@ function cardView(card, settings, width, i18n) {
   const nodes = [
     ui.row(
       {
+        w: "full",
         align: "center",
         wrap: true,
         gap: 6,
       },
       heading,
     ),
+    ...(card.error
+      ? [
+          ui.text(card.error, {
+            ...body,
+            wrap: true,
+            color: ink(settings, "error"),
+          }),
+        ]
+      : []),
   ];
-  if (card.error)
-    nodes.push(
-      ui.text(card.error, {
-        ...body,
-        wrap: true,
-        color: ink(settings, "error"),
-      }),
-    );
   const sizes = grid(card.rows, inner, true);
-  for (const [index, row] of card.rows.entries()) {
-    if (index)
-      nodes.push(
-        ui.box({
-          w: "full",
-          h: 1,
-          fill: "border-weak",
-        }),
-      );
+  for (const row of card.rows) {
     const when =
       row.resetsAtMs !== void 0 && row.reset
         ? en["limits.resetsIn"].replace("{{time}}", row.reset) +
@@ -4447,18 +4458,7 @@ function cardView(card, settings, width, i18n) {
         : void 0;
     nodes.push(quotaRow(settings, row, sizes, when));
   }
-  return ui.col(
-    {
-      ...raised,
-      w: width,
-      pt: 12,
-      pb: 8,
-      gap: 12,
-      shrink: true,
-      minW: 0,
-    },
-    nodes,
-  );
+  return nodes;
 }
 function limits(screen, width, i18n, provider) {
   const { snapshot, settings } = screen;
@@ -4476,11 +4476,10 @@ function limits(screen, width, i18n, provider) {
       content.push(
         ui.row(
           {
-            ...raised,
             w: "full",
-            py: 8,
-            gap: 16,
             wrap: true,
+            gap: 14,
+            align: "center",
           },
           [
             ui.text(en[totals.tree ? "limits.sessionTree" : "limits.session"], {
@@ -4498,22 +4497,33 @@ function limits(screen, width, i18n, provider) {
       );
     const cards = limitCards(snapshot, display, Date.now(), provider);
     if (!cards.length) content.push(ui.text(en["limits.none"], { color: "text-weak" }));
-    const room = width - 32;
-    const columns = room >= 772 && cards.length > 1 ? 2 : 1;
-    const cardWidth = Math.floor((room - (columns - 1) * 12) / columns);
-    for (let index = 0; index < cards.length; index += columns)
+    else {
+      const inner = width - 32 - 2 * raised.pad - 2;
+      const body = [];
+      for (const card of cards) {
+        if (body.length)
+          body.push(
+            ui.box({
+              w: "full",
+              h: 1,
+              fill: "border-weak",
+            }),
+          );
+        body.push(...group(card, settings, inner, i18n));
+      }
       content.push(
-        ui.row(
+        ui.col(
           {
+            ...raised,
             w: "full",
             gap: 12,
-            align: "start",
+            shrink: true,
+            minW: 0,
           },
-          cards
-            .slice(index, index + columns)
-            .map((card) => cardView(card, settings, cardWidth, i18n)),
+          body,
         ),
       );
+    }
     if (cards.length) content.push(legend(display, settings));
   }
   return content;
@@ -4525,11 +4535,6 @@ var muted = {
   ...body,
   color: "text-weak",
 };
-var heading = (text) =>
-  ui.text(text, {
-    weight: "semibold",
-    size: 14,
-  });
 var amount = (mode) => (mode === "cost" ? formatUsd : formatTokens);
 var card = {
   w: "full",
@@ -4540,57 +4545,120 @@ var card = {
   pad: 12,
   gap: 10,
 };
-function figures(items) {
-  return ui.row(
-    {
-      ...card,
-      wrap: true,
-      gap: 16,
-    },
-    items.map(([label, text]) =>
-      ui.col(
-        {
-          grow: 1,
-          gap: 3,
-        },
-        [
-          ui.text(label, muted),
-          ui.text(text, {
-            size: 16,
-            weight: "semibold",
-            tabular: true,
-          }),
-        ],
-      ),
+var dot = (accent) =>
+  ui.box({
+    w: 8,
+    h: 8,
+    radius: 4,
+    fill: series(accent),
+  });
+var cardTitle = (accent, text) => [
+  dot(accent),
+  ui.text(text, {
+    size: 13,
+    weight: "semibold",
+  }),
+];
+/** A titled card: accent dot, title, optional top-right note, then the body. */
+function cardShell(title, note, body) {
+  return ui.col(card, [
+    ui.row(
+      {
+        w: "full",
+        align: "center",
+        gap: 7,
+        wrap: true,
+      },
+      [...title, ui.box({ grow: 1 }), ...(note ? [note] : [])],
     ),
-  );
+    ...body,
+  ]);
+}
+/** Big numbers over small labels, chunked into fixed rows so narrow widths can't overlap. */
+function figures(items, perRow) {
+  const rule = () =>
+    ui.divider?.({ vertical: true }) ??
+    ui.box({
+      w: 1,
+      h: 26,
+      fill: "border-weak",
+    });
+  const row = (cells) => {
+    const nodes = [];
+    for (const [label, text] of cells) {
+      if (nodes.length) nodes.push(rule());
+      nodes.push(
+        ui.col(
+          {
+            grow: 1,
+            gap: 2,
+          },
+          [
+            ui.text(text, {
+              size: 18,
+              weight: "semibold",
+              tabular: true,
+            }),
+            ui.text(label, {
+              ...muted,
+              size: 11.5,
+            }),
+          ],
+        ),
+      );
+    }
+    return ui.row(
+      {
+        w: "full",
+        gap: 14,
+        align: "center",
+      },
+      nodes,
+    );
+  };
+  const chunk = perRow ?? (items.length <= 4 ? items.length : 6);
+  const rows = [];
+  for (let index = 0; index < items.length; index += chunk)
+    rows.push(row(items.slice(index, index + chunk)));
+  return rows.length > 1
+    ? ui.col(
+        {
+          w: "full",
+          gap: 12,
+        },
+        rows,
+      )
+    : rows[0];
 }
 function shares(width, parts) {
+  const filled = parts.filter((p) => p.share > 0);
   return ui.col(
     {
       w: "full",
       gap: 7,
     },
     [
-      ui.row(
-        {
-          w: width,
-          h: 8,
-          radius: 4,
-          clip: true,
-          fill: "surface-2",
-        },
-        parts
-          .filter((p) => p.share > 0)
-          .map((part) =>
-            ui.box({
-              fill: series(part.color),
-              h: 8,
-              w: width * part.share,
-              help: part.label,
-            }),
-          ),
-      ),
+      ...(filled.length
+        ? [
+            ui.row(
+              {
+                w: width,
+                h: 8,
+                radius: 4,
+                clip: true,
+                fill: "surface-2",
+              },
+              filled.map((part) =>
+                ui.box({
+                  fill: series(part.color),
+                  h: 8,
+                  w: width * part.share,
+                  help: part.label,
+                }),
+              ),
+            ),
+          ]
+        : []),
       ui.row(
         {
           wrap: true,
@@ -4625,21 +4693,24 @@ function shares(width, parts) {
   );
 }
 function byType(data, mode, width) {
-  return ui.col({ gap: 8 }, [
-    heading(t(mode === "cost" ? "usage.costByType" : "usage.tokensByType")),
-    shares(
-      width,
-      typeShares(data).map(({ type, value, share }, color) => ({
-        color,
-        share,
-        label:
-          t("usage.type." + type) +
-          (type === "output" ? "(含推理)" : "") +
-          " " +
-          amount(mode)(value),
-      })),
-    ),
-  ]);
+  return cardShell(
+    cardTitle(1, t(mode === "cost" ? "usage.costByType" : "usage.tokensByType")),
+    void 0,
+    [
+      shares(
+        width,
+        typeShares(data).map(({ type, value, share }, color) => ({
+          color,
+          share,
+          label:
+            t("usage.type." + type) +
+            (type === "output" ? "(含推理)" : "") +
+            " " +
+            amount(mode)(value),
+        })),
+      ),
+    ],
+  );
 }
 var months = "1月 2月 3月 4月 5月 6月 7月 8月 9月 10月 11月 12月".split(" ");
 function dateLabel(date) {
@@ -4653,9 +4724,9 @@ function dailyCost(value) {
 }
 function daily(chart, { day, mode, width, selectDay }) {
   const { dates, series: lines } = chart;
-  const title = heading(t(mode === "cost" ? "usage.dailyCost" : "usage.dailyTokens"));
+  const title = t(mode === "cost" ? "usage.dailyCost" : "usage.dailyTokens");
   if (dates.length < 2)
-    return ui.col({ gap: 6 }, [title, ui.text(t("usage.chartNeedsDays"), muted)]);
+    return cardShell(cardTitle(4, title), void 0, [ui.text(t("usage.chartNeedsDays"), muted)]);
   const top = niceMax(chartMax(chart));
   const height = 132;
   const plot = Math.max(50, width - 78);
@@ -4702,188 +4773,200 @@ function daily(chart, { day, mode, width, selectDay }) {
     );
   });
   const selected = day ? dates.indexOf(day) : -1;
-  return ui.col(
-    {
-      gap: 6,
-      w: "full",
-    },
-    [
-      title,
-      ui.row(
-        {
-          gap: 6,
-          w: "full",
-          align: "start",
-        },
-        [
-          ui.col(
-            {
-              w: 68,
-              h: height,
-              justify: "between",
-            },
-            [top, top / 2, 0].map((value) =>
-              ui.text(amount(mode)(value), {
-                ...muted,
-                textAlign: "end",
-                size: 11,
-                truncate: true,
-              }),
-            ),
-          ),
-          ui.col(
-            {
-              key: "plot",
-              w: plot,
-              h: 156,
-              scrollX: true,
-              shrink: true,
-              minW: 0,
-            },
-            [
-              ui.col(
-                {
-                  key: "plot.inner",
-                  w: contentWidth,
-                  gap: 4,
-                },
-                [
-                  ui.row(
-                    {
-                      gap: 2,
-                      w: contentWidth,
-                      h: height,
-                    },
-                    bars,
-                  ),
-                  ui.row(
-                    {
-                      w: contentWidth,
-                      justify: "between",
-                    },
-                    ticks.map((i) => ui.text(dateLabel(dates[i]), muted)),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ],
-      ),
-      ...(selected >= 0
-        ? [
-            ui.text(description(selected), {
-              ...body,
-              wrap: true,
-            }),
-          ]
-        : []),
-    ],
-  );
-}
-function breakdown(props, by) {
-  const { report, provider, mode, width, show } = props;
-  const rows = breakdownRows(report, mode, by, provider).slice(0, 40);
-  return ui.col(
-    {
-      gap: 10,
-      w: "full",
-    },
-    [
-      ui.row(
-        {
-          align: "center",
-          gap: 6,
-          wrap: true,
-        },
-        [
-          heading(t("usage.breakdown")),
-          ...["model", "provider", "day"].map((value) =>
-            ui.pill({
-              key: "by." + value,
-              text: t("usage.by." + value),
-              pressed: by === value,
-              onPress: () =>
-                show({
-                  state: "summary",
-                  by: value,
-                }),
-            }),
-          ),
-        ],
-      ),
-      ...rows.map((row) => {
-        const value = mode === "cost" && !row.priced ? "—" : amount(mode)(row.value);
-        const other =
-          mode === "cost" ? formatTokens(row.tokens) : row.priced ? formatUsd(row.costUsd) : "—";
-        const cache = row.cache
-          ? " · " + t("usage.column.cache") + " " + row.cache.text + (row.cache.low ? " ⚠" : "")
-          : "";
-        return ui.col(
+  const total = lines.reduce((sum, line) => sum + line.values.reduce((a, v) => a + v, 0), 0);
+  return cardShell(cardTitle(4, title), ui.text(t("usage.total") + " " + exact(total), muted), [
+    ui.row(
+      {
+        gap: 6,
+        w: "full",
+        align: "start",
+      },
+      [
+        ui.col(
           {
-            key: "breakdown." + row.key,
-            label: row.name,
-            w: "full",
-            gap: 5,
-            onPress:
-              by === "model"
-                ? () =>
-                    show({
-                      state: "model",
-                      key: row.key,
-                    })
-                : void 0,
+            w: 68,
+            h: height,
+            justify: "between",
+          },
+          [top, top / 2, 0].map((value) =>
+            ui.text(amount(mode)(value), {
+              ...muted,
+              textAlign: "end",
+              size: 11,
+              truncate: true,
+            }),
+          ),
+        ),
+        ui.col(
+          {
+            key: "plot",
+            w: plot,
+            h: 156,
+            scrollX: true,
+            shrink: true,
+            minW: 0,
           },
           [
-            ui.row(
+            ui.col(
               {
-                w: "full",
-                gap: 8,
-                wrap: true,
-                justify: "between",
+                key: "plot.inner",
+                w: contentWidth,
+                gap: 4,
               },
               [
-                ui.text(row.name, {
-                  ...body,
-                  weight: "medium",
-                  truncate: true,
-                  shrink: true,
-                  minW: 0,
-                  help: row.name,
-                }),
-                ui.text(value + " · " + formatShare(row.share), {
-                  ...body,
-                  textAlign: "end",
-                  weight: "semibold",
-                }),
+                ui.row(
+                  {
+                    gap: 2,
+                    w: contentWidth,
+                    h: height,
+                  },
+                  bars,
+                ),
+                ui.row(
+                  {
+                    w: contentWidth,
+                    justify: "between",
+                  },
+                  ticks.map((i) => ui.text(dateLabel(dates[i]), muted)),
+                ),
               ],
             ),
-            ui.row(
-              {
-                w: "full",
-                h: 5,
-                fill: "surface-2",
-                radius: 3,
-                clip: true,
-              },
-              row.share > 0
-                ? [
-                    ui.box({
-                      w: width * row.share,
-                      h: 5,
-                      fill: series(row.color ?? 0),
-                    }),
-                  ]
-                : [],
-            ),
-            ui.text(other + (mode === "cost" ? " Token" : "") + cache, {
-              ...muted,
-              w: "full",
+          ],
+        ),
+      ],
+    ),
+    ...(selected >= 0
+      ? [
+          ui.text(description(selected), {
+            ...body,
+            wrap: true,
+          }),
+        ]
+      : []),
+  ]);
+}
+function breakdown(props, by, width) {
+  const { report, provider, mode, show } = props;
+  const rows = breakdownRows(report, mode, by, provider).slice(0, 40);
+  const picker = ui.row(
+    {
+      key: "by.picker",
+      gap: 4,
+      wrap: true,
+    },
+    ["model", "provider", "day"].map((value) =>
+      ui.pill({
+        key: "by." + value,
+        text: t("usage.by." + value),
+        pressed: by === value,
+        onPress: () =>
+          show({
+            state: "summary",
+            by: value,
+          }),
+      }),
+    ),
+  );
+  const list = rows.map((row) => {
+    const value = mode === "cost" && !row.priced ? "—" : amount(mode)(row.value);
+    const other =
+      mode === "cost" ? formatTokens(row.tokens) : row.priced ? formatUsd(row.costUsd) : "—";
+    const cache = row.cache
+      ? " · " + t("usage.column.cache") + " " + row.cache.text + (row.cache.low ? " ⚠" : "")
+      : "";
+    return ui.col(
+      {
+        key: "breakdown." + row.key,
+        label: row.name,
+        w: "full",
+        gap: 5,
+        onPress:
+          by === "model"
+            ? () =>
+                show({
+                  state: "model",
+                  key: row.key,
+                })
+            : void 0,
+      },
+      [
+        ui.row(
+          {
+            w: "full",
+            gap: 8,
+            wrap: true,
+            justify: "between",
+          },
+          [
+            ui.text(row.name, {
+              ...body,
+              weight: "medium",
+              truncate: true,
+              shrink: true,
+              minW: 0,
+              help: row.name,
+            }),
+            ui.text(value + " · " + formatShare(row.share), {
+              ...body,
               textAlign: "end",
-              color: row.cache?.low ? "status-warning" : "text-weak",
+              weight: "semibold",
             }),
           ],
-        );
-      }),
+        ),
+        ui.row(
+          {
+            w: "full",
+            h: 5,
+            fill: "surface-2",
+            radius: 3,
+            clip: true,
+          },
+          row.share > 0
+            ? [
+                ui.box({
+                  w: width * row.share,
+                  h: 5,
+                  fill: series(row.color ?? 0),
+                }),
+              ]
+            : [],
+        ),
+        ui.text(other + (mode === "cost" ? " Token" : "") + cache, {
+          ...muted,
+          w: "full",
+          textAlign: "end",
+          color: row.cache?.low ? "status-warning" : "text-weak",
+        }),
+      ],
+    );
+  });
+  return cardShell(cardTitle(2, t("usage.breakdown")), picker, list);
+}
+/** Two blocks side by side; each keeps its own stack at half the row's width. */
+function twoColumns(width, left, right) {
+  const half = Math.max(220, Math.floor((width - 12) / 2));
+  return ui.row(
+    {
+      gap: 12,
+      align: "start",
+      w: "full",
+    },
+    [
+      ui.col(
+        {
+          gap: 8,
+          w: half,
+        },
+        left,
+      ),
+      ui.col(
+        {
+          gap: 10,
+          w: half,
+          minW: 0,
+        },
+        right,
+      ),
     ],
   );
 }
@@ -4896,12 +4979,7 @@ function usage(props) {
   if (selected) {
     const { model, cache, perMillionUsd } = selected;
     return [
-      ui.row(
-        {
-          align: "center",
-          gap: 8,
-          wrap: true,
-        },
+      cardShell(
         [
           ui.button({
             text: "返回",
@@ -4913,22 +4991,29 @@ function usage(props) {
                 by: "model",
               }),
           }),
-          heading(selected.name),
-          ui.text(selected.providerName + " · " + formatShare(selected.share), muted),
+          ...cardTitle(0, selected.name),
+        ],
+        ui.text(selected.providerName + " · " + formatShare(selected.share), muted),
+        [
+          figures(
+            [
+              [t("model.cost"), model.priced ? formatUsd(model.costUsd) : t("usage.noPrice")],
+              [t("model.tokens"), formatTokens(model.tokens)],
+              [t("model.perMillion"), perMillionUsd === void 0 ? "—" : formatUsd(perMillionUsd)],
+              [t("model.cacheHit"), (cache?.text ?? "—") + (cache?.low ? " ⚠" : "")],
+            ],
+            width < 560 ? 2 : 4,
+          ),
         ],
       ),
-      figures([
-        [t("model.cost"), model.priced ? formatUsd(model.costUsd) : t("usage.noPrice")],
-        [t("model.tokens"), formatTokens(model.tokens)],
-        [t("model.perMillion"), perMillionUsd === void 0 ? "—" : formatUsd(perMillionUsd)],
-        [t("model.cacheHit"), (cache?.text ?? "—") + (cache?.low ? " ⚠" : "")],
-      ]),
       daily(selected.chart, props),
-      byType(model.tokensByType, "tokens", width),
-      byType(model.costByType, "cost", width),
+      twoColumns(
+        width,
+        [byType(model.tokensByType, "tokens", width)],
+        [byType(model.costByType, "cost", width)],
+      ),
     ];
   }
-  const cost = mode === "cost";
   const { tokens } = view;
   const stats = [
     [t("usage.requests"), formatCount(view.requests)],
@@ -4940,59 +5025,74 @@ function usage(props) {
   if (view.cacheSavingsUsd !== void 0)
     stats.push([t("usage.cacheSavings"), formatUsd(view.cacheSavingsUsd)]);
   return [
-    ui.col(card, [
-      ui.row(
-        {
-          gap: 12,
-          align: "center",
-          wrap: true,
-        },
-        [
-          ui.text(amount(mode)(view.total), {
-            size: 26,
-            tabular: true,
-            weight: "semibold",
+    cardShell(
+      cardTitle(0, t("usage.overview")),
+      ui.text(
+        t("usage.apiEstimate") +
+          " · " +
+          t(view.sessions === 1 ? "usage.sessions.one" : "usage.sessions.other", {
+            count: view.sessions,
           }),
-          ui.text(t(cost ? "usage.apiEstimate" : "usage.processed"), muted),
-          ui.text(
-            t(view.sessions === 1 ? "usage.sessions.one" : "usage.sessions.other", {
-              count: view.sessions,
-            }),
-            muted,
-          ),
-        ],
+        muted,
       ),
-      shares(
-        width - 26,
-        view.providers.map((p) => ({
-          color: p.color,
-          share: p.share,
-          label:
-            p.name +
-            " " +
-            (cost ? formatUsd(p.costUsd) : formatTokens(p.tokens)) +
-            " · " +
-            formatShare(p.share),
-        })),
-      ),
-    ]),
-    ...(view.unpricedShare > 0
-      ? [
-          ui.text(t("usage.unpriced", { share: formatShare(view.unpricedShare) }), {
-            ...body,
+      [
+        ui.row(
+          {
+            gap: 12,
+            align: "start",
             wrap: true,
-            color: "status-warning",
-          }),
-        ]
-      : []),
+          },
+          [
+            ui.text(formatUsd(view.costUsd), {
+              size: 26,
+              tabular: true,
+              weight: "semibold",
+            }),
+            ui.text(formatTokens(tokens.processed), {
+              size: 16,
+              tabular: true,
+              weight: "medium",
+            }),
+            ui.text(t("usage.processed"), muted),
+          ],
+        ),
+        figures(stats, width < 560 ? 3 : 6),
+        shares(
+          width - 26,
+          view.providers.map((p) => ({
+            color: p.color,
+            share: p.share,
+            label: p.name + " " + formatUsd(p.costUsd) + " · " + formatShare(p.share),
+          })),
+        ),
+        ...(view.unpricedShare > 0
+          ? [
+              ui.text(t("usage.unpriced", { share: formatShare(view.unpricedShare) }), {
+                ...body,
+                wrap: true,
+                color: "status-warning",
+              }),
+            ]
+          : []),
+      ],
+    ),
     daily(view.chart, props),
-    figures(stats),
-    byType(view.byType, mode, width),
-    breakdown(props, detail.state === "summary" ? detail.by : "model"),
+    twoColumns(
+      width,
+      [byType(view.byType, "cost", width)],
+      [byType(view.tokensByType, "tokens", width)],
+    ),
+    breakdown(
+      {
+        ...props,
+        mode: "cost",
+      },
+      detail.state === "summary" ? detail.by : "model",
+      width,
+    ),
   ];
 }
 // src/rune/dialog.ts
-var tabs = ["limits", "cost", "tokens"];
 function visible(request) {
   if (request.state === "ready") return request.answer;
   if (request.state === "loading") return request.previous;
@@ -5001,10 +5101,16 @@ function question(choice) {
   if (choice.scope !== "all") return t("scope." + choice.scope);
   return choice.range === "between" ? choice.from + " – " + choice.to : t("range." + choice.range);
 }
-function createDialog(quota, scope, editors, active, invalidate) {
-  let dialog = { state: "limits" };
+function createDialog(quota, scope, editors, active, invalidate, settings) {
+  let dialog = {
+    request: { state: "idle" },
+    mode: "cost",
+    detail: {
+      state: "summary",
+      by: "model",
+    },
+  };
   let asked = 0;
-  let day;
   let provider;
   let limitProvider;
   const choice = {
@@ -5017,29 +5123,23 @@ function createDialog(quota, scope, editors, active, invalidate) {
   function update() {
     if (active()) invalidate();
   }
-  function ask(tab, reset = true) {
+  /** Asks the usage report again; `reset` also drops the day pick and the model detail. */
+  function ask(reset = true) {
     if (!active()) return;
     const id = ++asked;
-    if (tab === "limits") {
-      dialog = { state: "limits" };
-      update();
-      return;
-    }
-    const previous = dialog.state === "usage" ? visible(dialog.request) : void 0;
-    const detail =
-      !reset && dialog.state === "usage"
-        ? dialog.detail
-        : {
-            state: "summary",
-            by: "model",
-          };
-    if (reset) day = void 0;
+    const previous = visible(dialog.request);
+    const detail = !reset
+      ? dialog.detail
+      : {
+          state: "summary",
+          by: "model",
+        };
+    if (reset) dialog.day = void 0;
     const query = usageQuery(choice);
     const next = {
-      state: "usage",
-      mode: tab,
-      detail,
       request: { state: "idle" },
+      mode: dialog.mode,
+      detail,
     };
     dialog = next;
     if (!query) {
@@ -5075,117 +5175,124 @@ function createDialog(quota, scope, editors, active, invalidate) {
       },
     );
   }
-  function filters(mode, invalid) {
+  /** The usage block has something to restore after a reconnect: it was asked at least once. */
+  function showedUsage() {
+    return dialog.request.state !== "idle";
+  }
+  function pickProvider(value) {
+    provider = value;
+    dialog.day = void 0;
+    dialog.detail = {
+      state: "summary",
+      by: "model",
+    };
+    update();
+  }
+  /** One provider picker as a compact select; "all" stands for no pick. */
+  function providerSelect(key, options, pick, set) {
+    return ui.select({
+      key,
+      label: t("provider.filter"),
+      maxW: 200,
+      value: pick ?? "all",
+      options: [
+        {
+          value: "all",
+          label: t("provider.all"),
+        },
+        ...options.map(([id, name]) => ({
+          value: id,
+          label: name,
+        })),
+      ],
+      onChange: (event) => set(event.value === "all" ? void 0 : event.value),
+    });
+  }
+  /** The usage filters as one toolbar row; the custom range's two fields follow when picked. */
+  function filters(providerOptions, providerPicked, invalid) {
     function change(patch) {
-      if (dialog.state !== "usage" || !active()) return;
+      if (!active()) return;
       Object.assign(choice, patch);
-      ask(mode);
+      ask();
     }
     const nodes = [
       ui.row(
         {
-          gap: 5,
+          gap: 10,
           wrap: true,
-          label: t("scope.label"),
+          align: "center",
         },
-        ["all", "session", "tree"].map((scope) =>
-          ui.pill({
-            key: "scope." + scope,
-            text: t("scope." + scope),
-            pressed: choice.scope === scope,
-            onPress: () => change({ scope }),
+        [
+          ui.select({
+            key: "scope.pick",
+            label: t("usage.filter.scope"),
+            maxW: 200,
+            value: choice.scope,
+            options: ["all", "session", "tree"].map((scope) => ({
+              value: scope,
+              label: t("scope." + scope),
+            })),
+            onChange: (event) => {
+              if (choice.scope !== event.value) change({ scope: event.value });
+            },
           }),
-        ),
+          ui.select({
+            key: "range.pick",
+            label: t("usage.filter.range"),
+            maxW: 170,
+            value: choice.range,
+            options: WINDOW_RANGES.map((range) => ({
+              value: range,
+              label: t("range." + range),
+            })),
+            onChange: (event) => {
+              if (choice.range !== event.value) change({ range: event.value });
+            },
+          }),
+          ...(providerOptions.length > 1
+            ? [providerSelect("provider.pick", providerOptions, providerPicked, pickProvider)]
+            : []),
+        ],
       ),
     ];
-    if (choice.scope === "all") {
+    if (choice.scope === "all" && choice.range === "between")
       nodes.push(
         ui.row(
           {
-            gap: 5,
+            gap: 6,
             wrap: true,
+            align: "center",
           },
-          WINDOW_RANGES.map((range) =>
-            ui.pill({
-              key: "range." + range,
-              text: t("range." + range),
-              pressed: choice.range === range,
-              onPress: () => change({ range }),
-            }),
-          ),
+          ["from", "to"].flatMap((key) => [
+            ui.text(t("range." + key), body),
+            editors.field(
+              "range." + key,
+              t("range." + key),
+              choice[key],
+              (text) => {
+                if (choice[key] !== text && choice.scope === "all" && choice.range === "between")
+                  change({ [key]: text });
+              },
+              invalid,
+              "YYYY-MM-DD",
+            ),
+          ]),
         ),
       );
-      if (choice.range === "between")
-        nodes.push(
-          ui.row(
-            {
-              gap: 6,
-              wrap: true,
-              align: "center",
-            },
-            ["from", "to"].flatMap((key) => [
-              ui.text(t("range." + key), body),
-              editors.field(
-                "range." + key,
-                t("range." + key),
-                choice[key],
-                (text) => {
-                  if (choice[key] !== text && choice.scope === "all" && choice.range === "between")
-                    change({ [key]: text });
-                },
-                invalid,
-                "YYYY-MM-DD",
-              ),
-            ]),
-          ),
-        );
-    } else nodes.push(ui.text(t("range.wholeSession"), body));
     return nodes;
   }
-  function providers(options, pick, set) {
-    return ui.row(
-      {
-        gap: 5,
-        wrap: true,
-        label: t("provider.filter"),
-      },
-      [
-        ui.pill({
-          key: "providers.all",
-          text: t("provider.all"),
-          pressed: pick === void 0,
-          onPress: () => set(),
-        }),
-        ...options.map(([key, name]) =>
-          ui.pill({
-            text: name,
-            key: "filter." + key,
-            pressed: pick === key,
-            onPress: () => set(key),
-          }),
-        ),
-      ],
-    );
-  }
-  function content(screen, width, i18n) {
-    const current = dialog;
-    if (current.state === "limits") {
-      const list = screen.snapshot ? limitProviders(screen.snapshot) : [];
-      const pick = list.some(([id]) => id === limitProvider) ? limitProvider : void 0;
-      const nodes = limits(screen, width, i18n, pick);
-      if (list.length > 1)
-        nodes.splice(
-          screen.snapshot?.sessionTokens ? 1 : 0,
-          0,
-          providers(list, pick, (value) => {
-            limitProvider = value;
-            update();
-          }),
-        );
-      return nodes;
-    }
-    const { request, mode, detail } = current;
-    const nodes = filters(mode, request.state === "invalid");
+  const section = (text, color) =>
+    ui.text(text, {
+      size: 16,
+      weight: "semibold",
+      color,
+    });
+  function usageNodes(width) {
+    const { request, mode, detail } = dialog;
+    const answer = visible(request);
+    const providerList = answer ? usageProviders(answer.report) : [];
+    const picked = providerList.some(([id]) => id === provider) ? provider : void 0;
+    const nodes = filters(providerList, picked, request.state === "invalid");
     if (request.state === "invalid" || request.state === "error") {
       const error =
         request.state === "error"
@@ -5199,58 +5306,124 @@ function createDialog(quota, scope, editors, active, invalidate) {
         }),
       );
     }
-    const answer = visible(request);
+    const answerVisible = visible(request);
     if (request.state === "loading")
       nodes.push(
-        ui.text(t("usage.loading") + (answer ? " · " + answer.label : ""), {
+        ui.text(t("usage.loading") + (answerVisible ? " · " + answerVisible.label : ""), {
           ...body,
           color: "text-weak",
         }),
       );
-    if (answer) {
-      const show = (detail) => {
-        current.detail = detail;
-        day = void 0;
-        update();
-      };
-      const list = usageProviders(answer.report);
-      const picked = list.some(([id]) => id === provider) ? provider : void 0;
-      if (list.length)
-        nodes.push(
-          providers(list, picked, (value) => {
-            provider = value;
-            show({
-              state: "summary",
-              by: "model",
-            });
-          }),
-        );
+    if (answer)
       nodes.push(
         ...usage({
           report: answer.report,
           mode,
           provider: picked,
-          width: width - 44,
-          day,
+          width: width - 32,
+          day: dialog.day,
           detail,
-          show,
+          show(next) {
+            dialog.detail = next;
+            dialog.day = void 0;
+            update();
+          },
           selectDay(date) {
-            day = date;
+            dialog.day = date;
             update();
           },
         }),
       );
-    }
     return nodes;
   }
-  const tab = () => (dialog.state === "limits" ? "limits" : dialog.mode);
+  function content(screen, width, i18n) {
+    const title = ink(screen.settings, "title");
+    const divider =
+      ui.divider?.({
+        w: "full",
+        color: "border-weak",
+      }) ??
+      ui.box({
+        w: "full",
+        h: 1,
+        fill: "border-weak",
+      });
+    const list = screen.snapshot ? limitProviders(screen.snapshot) : [];
+    const pick = list.some(([id]) => id === limitProvider) ? limitProvider : void 0;
+    const limitsBlock = (room) => [
+      ui.row(
+        {
+          w: "full",
+          align: "center",
+          gap: 8,
+          wrap: true,
+        },
+        [
+          section(t("view.limits"), title),
+          ui.box({ grow: 1 }),
+          ...(list.length > 1
+            ? [
+                providerSelect("provider.limits", list, pick, (value) => {
+                  limitProvider = value;
+                  update();
+                }),
+              ]
+            : []),
+        ],
+      ),
+      ...limits(screen, room, i18n, pick),
+    ];
+    const usageBlock = (room) => [
+      ui.row(
+        {
+          align: "center",
+          gap: 8,
+          wrap: true,
+        },
+        [section(t("view.usage"), title)],
+      ),
+      ...usageNodes(room),
+    ];
+    const inner = width - 32;
+    if (inner >= 760) {
+      const left = 360;
+      const right = inner - left - 16;
+      return [
+        ui.row(
+          {
+            w: "full",
+            gap: 16,
+            align: "start",
+          },
+          [
+            ui.col(
+              {
+                w: left,
+                gap: 10,
+                shrink: false,
+              },
+              limitsBlock(392),
+            ),
+            ui.col(
+              {
+                w: right,
+                gap: 10,
+                minW: 0,
+              },
+              usageBlock(right + 32),
+            ),
+          ],
+        ),
+      ];
+    }
+    return [...limitsBlock(width), divider, ...usageBlock(width)];
+  }
   return {
-    tab,
     ask,
+    showedUsage,
     version: () => editors.version(),
     render(screen, width, i18n) {
-      const value = tab();
-      const loading = dialog.state === "usage" && dialog.request.state === "loading";
+      const loading = dialog.request.state === "loading";
       const header = ui.row(
         {
           w: "full",
@@ -5259,29 +5432,12 @@ function createDialog(quota, scope, editors, active, invalidate) {
           align: "center",
         },
         [
-          ui.text(t("view." + value), {
+          ui.text(en["window.title"], {
             size: 18,
             weight: "semibold",
             grow: 1,
             color: ink(screen.settings, "title"),
           }),
-          ui.row(
-            {
-              key: "views",
-              gap: 4,
-              wrap: true,
-            },
-            tabs.map((id) =>
-              ui.pill({
-                key: "view." + id,
-                text: t("view." + id),
-                pressed: value === id,
-                onPress: () => {
-                  if (value !== id) ask(id);
-                },
-              }),
-            ),
-          ),
           ui.button({
             text: "刷新",
             size: "small",
@@ -5289,8 +5445,14 @@ function createDialog(quota, scope, editors, active, invalidate) {
             loading: screen.activity === "refreshing" || loading,
             onPress: () => {
               screen.refresh();
-              if (value !== "limits") ask(value, false);
+              ask(false);
             },
+          }),
+          ui.button({
+            text: "设置",
+            size: "small",
+            variant: "ghost",
+            onPress: settings,
           }),
         ],
       );
@@ -5595,6 +5757,1467 @@ function createSideWidth(plugin, layout) {
       session.viewport = width;
       observe(sessionID, session, visible, resized ? "viewport" : "window");
       return visible;
+    },
+  };
+}
+// src/client/settings-draft.ts
+/**
+ * A settings window's draft over the server's settings.jsonc, apart from any schema module: the
+ * TUI's Settings tabs and the GUI's Settings page both edit through it, and both save with the
+ * quota RPC's `saveSettings`, which writes only the changed keys and keeps the file's comments.
+ * The rules a draft needs (each key's default, which keys hold records) come in as a
+ * `SettingsShape`, which `settingsShape` makes from the schema's rules: the TUI's from
+ * `settings/schema.ts`, the GUI's from the RPC's `settingsSchema`.
+ */
+function settingsShape(rules) {
+  const entries = Object.entries(rules).filter(
+    ([key, rule]) => key !== "version" && rule.fileOnly !== true,
+  );
+  return {
+    defaults: Object.fromEntries(
+      entries
+        .filter(([, rule]) => rule.default !== void 0)
+        .map(([key, rule]) => [key, copyDefault(rule.default)]),
+    ),
+    recordKeys: new Set(
+      entries.filter(([, rule]) => RECORD_KINDS.includes(rule.kind)).map(([key]) => key),
+    ),
+  };
+}
+/** The ids switched off; every other provider is checked when found. */
+var PROVIDERS_KEY = "providers.off";
+function isTicked(off, id) {
+  return !off.includes(id);
+}
+function withTick(off, id, on) {
+  return on ? off.filter((other) => other !== id) : [.../* @__PURE__ */ new Set([...off, id])];
+}
+/** Changes by dotted key as the JSON merge patch `saveSettings` takes. */
+function settingsPatch(changes) {
+  const patch = {};
+  for (const [key, value] of Object.entries(changes)) {
+    const parts = key.split(".");
+    let group = patch;
+    for (const part of parts.slice(0, -1)) {
+      group[part] ??= {};
+      group = group[part];
+    }
+    group[parts[parts.length - 1]] = value;
+  }
+  return patch;
+}
+var same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+/** One entry of `record` set to `value`, or removed when `value` is the saved one. */
+function changed(record, key, value, saved) {
+  const next = { ...record };
+  if (same(value, saved)) delete next[key];
+  else next[key] = value;
+  return next;
+}
+/** The saved server settings, and this window's changes and custom provider switches on top. */
+function createSettingsDraft(createSignal, rpc, initialShape) {
+  /** The rules' shape; a GUI page gives a new one when the server's schema changes. */
+  const [shape, setShape] = createSignal(initialShape);
+  const isRecordSetting = (key) => shape().recordKeys.has(key);
+  let token = 0;
+  const [baseline, setBaseline] = createSignal({ revision: ++token });
+  const saved = () => baseline().settings;
+  const setSaved = (settings) =>
+    setBaseline({
+      revision: ++token,
+      settings,
+    });
+  const [changes, setChanges] = createSignal({});
+  const [switches, setSwitches] = createSignal({});
+  /** Custom providers the server would not switch on: their definition changed since shown. */
+  const [changedIds, setChangedIds] = createSignal([]);
+  const defaults = () => shape().defaults;
+  /** The definition shown when each custom switch was changed, kept across live updates. */
+  const reviewedFingerprints = /* @__PURE__ */ new Map();
+  const [activity, setActivity] = createSignal({ state: "idle" });
+  function pendingEdits() {
+    const current = activity();
+    return current.state === "saving" ? current.edits : void 0;
+  }
+  /** Keys reset since the last Save: a change back to the default keeps their removal. */
+  const resets = /* @__PURE__ */ new Set();
+  const savedValue = (key) => saved()?.values[key] ?? defaults()[key];
+  /** Without `fromFile` (an older server), a value other than the default counts as set. */
+  const savedInFile = (key) => {
+    const current = saved();
+    if (current === void 0) return false;
+    if (!Array.isArray(current.fromFile)) return !same(savedValue(key), defaults()[key]);
+    return current.fromFile.includes(key);
+  };
+  /** The saved value a draft is compared with: null for an unset key whose unset isn't its default. */
+  const savedBase = (key) =>
+    UNSET_IS_NOT_DEFAULT.has(key) && !savedInFile(key) ? null : savedValue(key);
+  const savedCustom = (id) => saved()?.custom.find((entry) => entry.id === id);
+  const patchedValue = (key, patch) => {
+    if (isRecordSetting(key) && isRecord(patch)) {
+      const next = { ...savedValue(key) };
+      for (const [id, item] of Object.entries(patch))
+        if (item === null) delete next[id];
+        else next[id] = item;
+      return next;
+    }
+    return patch === null ? defaults()[key] : patch;
+  };
+  const value = (key) =>
+    Object.hasOwn(changes(), key) ? patchedValue(key, changes()[key]) : savedValue(key);
+  const draftValue = (key, next) => {
+    if (!isRecordSetting(key) || !isRecord(next)) return next === void 0 ? null : next;
+    const before = savedValue(key);
+    return Object.fromEntries(
+      [.../* @__PURE__ */ new Set([...Object.keys(before), ...Object.keys(next)])]
+        .filter((id) => !same(before[id], next[id]))
+        .map((id) => [id, next[id] ?? null]),
+    );
+  };
+  const customOn = (id) => switches()[id] ?? savedCustom(id)?.enabled ?? false;
+  const count = () => Object.keys(changes()).length + Object.keys(switches()).length;
+  const dirty = () => count() > 0 || activity().state === "saving";
+  function trackRead(read) {
+    const current = activity();
+    if (current.state === "saving")
+      setActivity({
+        ...current,
+        read,
+      });
+    else
+      setActivity(
+        read
+          ? {
+              state: "loading",
+              read,
+            }
+          : { state: "idle" },
+      );
+  }
+  async function readSaved() {
+    const read = ++token;
+    trackRead(read);
+    try {
+      const next = await rpc.settings();
+      const current = activity();
+      if (current.state !== "idle" && current.read === read) setSaved(next);
+    } finally {
+      const current = activity();
+      if (current.state !== "idle" && current.read === read) trackRead();
+    }
+  }
+  /** A successful write is authoritative even if no follow-up read reaches the draft. */
+  async function refreshCommitted(sent, enabled = {}) {
+    const { revision } = baseline();
+    await readSaved().catch(() => void 0);
+    if (baseline().revision !== revision) return;
+    const current = saved() ?? {
+      values: defaults(),
+      fromFile: [],
+      providers: [],
+      custom: [],
+    };
+    const values = { ...current.values };
+    const fromFile = new Set(current.fromFile ?? Object.keys(values).filter(savedInFile));
+    for (const [key, patch] of Object.entries(sent)) {
+      values[key] = patchedValue(key, patch);
+      if (patch === null) fromFile.delete(key);
+      else fromFile.add(key);
+    }
+    const custom = current.custom.map((entry) =>
+      Object.hasOwn(enabled, entry.id)
+        ? {
+            ...entry,
+            enabled: enabled[entry.id],
+          }
+        : entry,
+    );
+    setBaseline({
+      revision,
+      settings: {
+        ...current,
+        values,
+        fromFile: [...fromFile],
+        custom,
+      },
+    });
+  }
+  async function saveDraft(edits) {
+    const sentChanges = changes();
+    const sentSwitches = switches();
+    const customEnabled = Object.fromEntries(
+      Object.entries(sentSwitches).map(([id, enabled]) => [
+        id,
+        {
+          enabled,
+          fingerprint: reviewedFingerprints.get(id) ?? savedCustom(id)?.fingerprint ?? "",
+        },
+      ]),
+    );
+    const result = await rpc.saveSettings({
+      patch: settingsPatch(sentChanges),
+      ...(Object.keys(customEnabled).length > 0 ? { customEnabled } : {}),
+    });
+    const changedSince = result.issues
+      .filter((issue) => issue.message === CHANGED_SINCE_REVIEW)
+      .map((issue) => issue.key.slice(17));
+    if (changedSince.length > 0) {
+      await readSaved();
+      setChangedIds(changedSince);
+      for (const id of changedSince) reviewedFingerprints.delete(id);
+      setSwitches((current) =>
+        Object.fromEntries(Object.entries(current).filter(([id]) => !changedSince.includes(id))),
+      );
+    }
+    if (!result.ok)
+      throw new Error(result.issues.map((issue) => `${issue.key}: ${issue.message}`).join("; "));
+    await refreshCommitted(sentChanges, sentSwitches);
+    const remaining = {};
+    for (const [key, patch] of edits.values)
+      if (isRecordSetting(key) && isRecord(patch) && edits.resets.has(key)) {
+        const draft = draftValue(key, patch);
+        if (Object.keys(draft).length > 0) remaining[key] = draft;
+      } else if (isRecordSetting(key) && isRecord(patch)) {
+        const before = savedValue(key);
+        const entries = Object.entries(patch).filter(
+          ([id, item]) => !same(item === null ? void 0 : item, before[id]),
+        );
+        if (entries.length > 0) remaining[key] = Object.fromEntries(entries);
+      } else if (patch === null ? savedInFile(key) : !same(patch, savedBase(key)))
+        remaining[key] = patch;
+    setChanges(remaining);
+    resets.clear();
+    for (const key of edits.resets) resets.add(key);
+    setSwitches(
+      Object.fromEntries(
+        [...edits.switches].filter(([id, on]) => on !== (savedCustom(id)?.enabled ?? false)),
+      ),
+    );
+  }
+  /**
+   * Puts one setting back to its default: Save removes it from settings.jsonc, so it follows the
+   * default from then on, also a later one. A key the file does not set needs no change.
+   */
+  function reset(key) {
+    resets.add(key);
+    const edits = pendingEdits();
+    edits?.resets.add(key);
+    edits?.values.set(key, null);
+    setChanges((current) => {
+      const result = { ...current };
+      if (savedInFile(key)) result[key] = null;
+      else delete result[key];
+      return result;
+    });
+  }
+  return {
+    /** Undefined until the first server answer. */
+    saved,
+    /**
+     * Settings a snapshot carries; the same ones as the saved settings change nothing, and a read
+     * that waits (Save's too) still counts.
+     */
+    receive(next) {
+      if (same(next, saved())) return;
+      trackRead();
+      setSaved(next);
+    },
+    /** The rules' new shape (defaults, record keys); the draft's changes stay. */
+    reshape(next) {
+      setShape(next);
+    },
+    value,
+    /**
+     * Whether settings.jsonc leaves a key whose unset isn't its default (the request timeout)
+     * unset, with this window's draft on top.
+     */
+    unset(key) {
+      if (!UNSET_IS_NOT_DEFAULT.has(key)) return false;
+      return Object.hasOwn(changes(), key) ? changes()[key] === null : !savedInFile(key);
+    },
+    set(key, next) {
+      if (resets.has(key) && same(next, defaults()[key]) && !UNSET_IS_NOT_DEFAULT.has(key)) {
+        reset(key);
+        return;
+      }
+      const pending = pendingEdits();
+      if (pending) {
+        if (isRecordSetting(key) && isRecord(next) && pending.resets.has(key))
+          pending.values.set(key, next);
+        else if (isRecordSetting(key) && isRecord(next)) {
+          const before = value(key);
+          const edits = Object.fromEntries(
+            [.../* @__PURE__ */ new Set([...Object.keys(before), ...Object.keys(next)])]
+              .filter((id) => !same(before[id], next[id]))
+              .map((id) => [id, next[id] ?? null]),
+          );
+          pending.values.set(key, {
+            ...pending.values.get(key),
+            ...edits,
+          });
+        } else pending.values.set(key, next === void 0 ? null : next);
+      }
+      const patch = draftValue(key, next);
+      const unchanged =
+        same(UNSET_IS_NOT_DEFAULT.has(key) ? (next ?? null) : next, savedBase(key)) ||
+        (isRecordSetting(key) && isRecord(patch) && Object.keys(patch).length === 0);
+      setChanges((current) => {
+        const result = { ...current };
+        if (unchanged) delete result[key];
+        else result[key] = patch;
+        return result;
+      });
+    },
+    reset,
+    customOn,
+    switchCustom(id, on) {
+      reviewedFingerprints.set(id, savedCustom(id)?.fingerprint ?? "");
+      pendingEdits()?.switches.set(id, on);
+      setChangedIds((current) => current.filter((other) => other !== id));
+      setSwitches((current) => changed(current, id, on, savedCustom(id)?.enabled));
+    },
+    changedSinceReview: (id) => changedIds().includes(id),
+    /**
+     * Every custom provider switch back to its saved state: the flips not saved yet are dropped,
+     * also one made while Save waits. settings.jsonc is not touched.
+     */
+    discardSwitches() {
+      for (const id of Object.keys(switches())) reviewedFingerprints.delete(id);
+      pendingEdits()?.switches.clear();
+      setSwitches({});
+    },
+    dirty,
+    /** How many settings and custom provider switches the draft changes. */
+    count,
+    changedKeys: () => Object.keys(changes()),
+    async load() {
+      await readSaved();
+    },
+    /**
+     * Saves one setting straight away, apart from the window's draft (the Plugin tab's
+     * switches), then reads the saved settings again. The error says why the server refused it.
+     */
+    async saveNow(key, next) {
+      const result = await rpc.saveSettings({ patch: settingsPatch({ [key]: next }) });
+      if (!result.ok)
+        throw new Error(result.issues.map((issue) => `${issue.key}: ${issue.message}`).join("; "));
+      await refreshCommitted({ [key]: next });
+    },
+    /**
+     * Sends the changes and switches in one save; nothing is saved when the server refuses any
+     * of them, and the error says why. A switch-on carries the fingerprint of the definition
+     * shown: one that changed since is reloaded and marked, not switched on. A change made while
+     * it saves (one back to the old value too) stays unsaved.
+     */
+    save() {
+      const current = activity();
+      if (current.state === "saving") return current.done;
+      if (!dirty()) return Promise.resolve();
+      const edits = {
+        values: /* @__PURE__ */ new Map(),
+        switches: /* @__PURE__ */ new Map(),
+        resets: /* @__PURE__ */ new Set(),
+      };
+      const done = saveDraft(edits).finally(() => {
+        const latest = activity();
+        if (latest.state !== "saving") return;
+        setActivity(
+          latest.read
+            ? {
+                state: "loading",
+                read: latest.read,
+              }
+            : { state: "idle" },
+        );
+      });
+      setActivity({
+        state: "saving",
+        edits,
+        done,
+      });
+      return done;
+    },
+    discard() {
+      reviewedFingerprints.clear();
+      resets.clear();
+      const edits = pendingEdits();
+      edits?.resets.clear();
+      edits?.values.clear();
+      edits?.switches.clear();
+      setChanges({});
+      setSwitches({});
+      setChangedIds([]);
+    },
+  };
+}
+// src/view/presets.ts
+/** Every color role, in the order the Colors lines list them. */
+var COLOR_ROLES = [
+  "good",
+  "warning",
+  "low",
+  "empty",
+  "title",
+  "provider",
+  "account",
+  "label",
+  "percent",
+  "reset",
+  "value",
+  "error",
+  "statusName",
+  "separator",
+  "arrows",
+];
+function layoutChoice(barWidth, indent, labelWidth, providerGap) {
+  return {
+    "layout.barWidth": barWidth,
+    "layout.indent": indent,
+    "layout.labelWidth": labelWidth,
+    "layout.providerGap": providerGap,
+  };
+}
+function toastChoice(afterReply, afterQuestion, afterCompaction, resetNotice) {
+  return {
+    "toast.afterReply": afterReply,
+    "toast.afterQuestion": afterQuestion,
+    "toast.afterCompaction": afterCompaction,
+    "toast.whenAllFail": true,
+    "toast.resetNotice": resetNotice,
+  };
+}
+/** Every color line: `changes`' colors, the theme's for the rest. */
+function colorChoice(changes) {
+  return Object.fromEntries(COLOR_ROLES.map((role) => [`colors.${role}`, changes[role]]));
+}
+/** Each preset's choices by name, with the values each sets by path. */
+var PRESET_CHOICES = {
+  layout: {
+    compact: layoutChoice(6, 1, 6, 0),
+    normal: layoutChoice("fill", 1, 8, 1),
+    large: layoutChoice("fill", 2, 8, 2),
+  },
+  toast: {
+    "only failures": toastChoice("off", false, false, "off"),
+    quiet: toastChoice("off", false, true, "off"),
+    normal: toastChoice("low", false, true, "off"),
+    "every reply": toastChoice("always", true, true, "all"),
+  },
+  colors: {
+    "theme colors": colorChoice({}),
+    grey: colorChoice({
+      good: "muted",
+      warning: "muted",
+      provider: "muted",
+      label: "muted",
+      arrows: "muted",
+    }),
+  },
+  words: {
+    normal: {
+      "words.percent": "left",
+      "words.reset": "smart",
+      "words.rowNames": "short",
+    },
+    short: {
+      "words.percent": "bare",
+      "words.reset": "compact",
+      "words.rowNames": "short",
+    },
+    "spelled out": {
+      "words.percent": "remaining",
+      "words.reset": "exact",
+      "words.rowNames": "full",
+    },
+  },
+};
+/** The preset choice whose values all match the lines' values; undefined is "your own". */
+function presetChoice(name, value) {
+  return Object.entries(PRESET_CHOICES[name]).find(([, values]) =>
+    Object.entries(values).every(([path, wanted]) => value(path) === wanted),
+  )?.[0];
+}
+// src/gui/settings-model.ts
+/** The provider settings the Providers section nests under each provider's switch. */
+var PROVIDER_KEYS = { opencode: ["providers.opencode.monthlyLimitUsd"] };
+var colorKeys = (roles) => roles.map((role) => `colors.${role}`);
+/** Every section, in page order. */
+var SECTIONS = [
+  {
+    id: "places",
+    keys: ["sidebar.show", "collapsed.show", "statusLine.show", "toast.show"],
+  },
+  {
+    id: "sidebar",
+    keys: ["sidebar.sessionTokens", "sidebar.showPlan", "sidebar.runsOut"],
+    editor: "sidebar",
+  },
+  {
+    id: "collapsed",
+    keys: ["collapsed.runsOut"],
+    editor: "collapsed",
+  },
+  {
+    id: "statusLine",
+    keys: ["statusLine.composerPill", "statusLine.showPlan", "statusLine.runsOut"],
+    editor: "statusLine",
+  },
+  {
+    id: "toast",
+    preset: "toast",
+    keys: [
+      "toast.afterReply",
+      "toast.afterQuestion",
+      "toast.afterCompaction",
+      "toast.whenAllFail",
+      "toast.resetNotice",
+      "toast.layout",
+      "toast.seconds",
+      "toast.sessionTokens",
+      "toast.runsOut",
+    ],
+    editor: "toast",
+  },
+  {
+    id: "colors",
+    preset: "colors",
+    keys: [
+      ...colorKeys(["good", "warning", "low", "empty"]),
+      "colors.levelBy",
+      "colors.warningBelow",
+      "colors.lowBelow",
+      ...colorKeys(["title", "provider", "account", "label", "percent", "reset", "value"]),
+      ...colorKeys(["error", "separator"]),
+    ],
+  },
+  {
+    id: "layout",
+    preset: "layout",
+    keys: [
+      "layout.bar",
+      "layout.barWidth",
+      "layout.evenUse",
+      "layout.providerGap",
+      "layout.separator",
+    ],
+  },
+  {
+    id: "words",
+    preset: "words",
+    keys: [
+      "words.percent",
+      "words.reset",
+      "words.resetDecimals",
+      "words.rowNames",
+      "words.detail",
+      "words.onlyCurrentModel",
+      "words.customProviderPrefix",
+      "words.sessionTokens",
+    ],
+  },
+  {
+    id: "providers",
+    keys: [PROVIDERS_KEY, ...Object.values(PROVIDER_KEYS).flat()],
+  },
+  {
+    id: "checking",
+    keys: [
+      "providers.checking.minIntervalMs",
+      "providers.checking.requestTimeoutMs",
+      "providers.checking.waitForQuotaReset",
+      "providers.pricing.source",
+      "providers.pricing.autoRefreshDays",
+      "providers.pricing.refreshConnectedProviders",
+    ],
+  },
+  {
+    id: "plugin",
+    keys: ["system.exportFile", "system.telemetry"],
+    instant: true,
+  },
+  {
+    id: "file",
+    keys: [],
+  },
+  {
+    id: "opencode",
+    keys: [],
+  },
+];
+/** The colors of the bar levels themselves, which can't follow the bar color. */
+var LEVEL_COLORS = /* @__PURE__ */ new Set(["colors.good", "colors.warning", "colors.low"]);
+var MINUTE_MS = 6e4;
+/**
+ * Numbers picked from a few values instead of typed: milliseconds read badly. A value the file
+ * sets outside the list is offered too.
+ */
+var SUGGESTED = {
+  "providers.checking.minIntervalMs": [1, 2, 5, 10, 15, 30].map((count) => count * MINUTE_MS),
+  "providers.checking.requestTimeoutMs": [null, 5e3, 8e3, 12e3, 2e4, 3e4],
+};
+function optionWords(key, value) {
+  return { key: `option.${key}.${String(value)}` };
+}
+function suggestedWords(key, value) {
+  if (value === null) return { key: `option.${key}.unset` };
+  if (key === "providers.checking.minIntervalMs")
+    return {
+      key: "option.minutes",
+      params: { count: value / MINUTE_MS },
+    };
+  return {
+    key: "option.seconds",
+    params: { count: value / 1e3 },
+  };
+}
+/** The control `key` gets from its rule, with `current` among a suggested list's choices. */
+function controlFor(key, rule, current) {
+  switch (rule.kind) {
+    case "boolean":
+      return { kind: "switch" };
+    case "choice":
+      return {
+        kind: "select",
+        options: rule.values.map((value) => ({
+          value,
+          words: optionWords(key, value),
+        })),
+      };
+    case "number": {
+      const suggested = Object.hasOwn(SUGGESTED, key) ? SUGGESTED[key] : void 0;
+      if (suggested)
+        return {
+          kind: "select",
+          options: (typeof current === "number" && !suggested.includes(current)
+            ? [...suggested, current]
+            : suggested
+          ).map((value) => ({
+            value,
+            words: suggestedWords(key, value),
+          })),
+        };
+      return {
+        kind: "number",
+        integer: rule.integer,
+        ...(rule.min !== void 0 ? { min: rule.min } : {}),
+        ...(rule.above !== void 0 ? { above: rule.above } : {}),
+        ...(rule.max !== void 0 ? { max: rule.max } : {}),
+        nullable: rule.nullable === true,
+        ...(rule.word !== void 0 ? { word: rule.word } : {}),
+      };
+    }
+    case "color":
+      return {
+        kind: "color",
+        options: [
+          {
+            value: void 0,
+            words: { key: "option.color.theme" },
+          },
+          ...THEME_COLOR_NAMES.filter((name) => name !== "bar" || !LEVEL_COLORS.has(key)).map(
+            (name) => ({
+              value: name,
+              words: { key: `option.color.${name}` },
+            }),
+          ),
+        ],
+      };
+    case "separator":
+      return {
+        kind: "text",
+        maxLength: rule.maxLength,
+      };
+    default:
+      return { kind: "none" };
+  }
+}
+/** The value a typed number stands for: null for nothing typed when allowed, else undefined. */
+function typedNumber(control, text) {
+  const trimmed = text.trim().replace(/^\$/u, "");
+  if (!trimmed) return control.nullable ? null : void 0;
+  const value = Number(trimmed);
+  return Number.isFinite(value) &&
+    (!control.integer || Number.isInteger(value)) &&
+    (control.min === void 0 || value >= control.min) &&
+    (control.above === void 0 || value > control.above) &&
+    (control.max === void 0 || value <= control.max)
+    ? value
+    : void 0;
+}
+/** A number control's range in words, from the rule: "1–120", "above 0", "at least 1". */
+function rangeWords(control) {
+  if (control.min !== void 0 && control.max !== void 0)
+    return {
+      key: "settings.range.between",
+      params: {
+        min: control.min,
+        max: control.max,
+      },
+    };
+  if (control.above !== void 0)
+    return {
+      key: "settings.range.above",
+      params: { min: control.above },
+    };
+  if (control.min !== void 0)
+    return {
+      key: "settings.range.atLeast",
+      params: { min: control.min },
+    };
+}
+/**
+ * A section's rows: its keys the rules have, so a key an older server lacks is left out. The
+ * Providers section lists only its nested provider settings here.
+ */
+function sectionRows(section, rules) {
+  return section.keys
+    .filter((key) => Object.hasOwn(rules, key) && key !== "providers.off")
+    .map((key) => ({
+      key,
+      rule: rules[key],
+    }));
+}
+/** The settings each surface's tree holds, from the rules: hidden, order, names, window. */
+function editorKeys(surface, rules) {
+  const tree = /* @__PURE__ */ new Set(["strings", "rowOrder", "names", "window"]);
+  return Object.entries(rules)
+    .filter(([key, rule]) => key.startsWith(`${surface}.`) && tree.has(rule.kind))
+    .map(([key]) => key);
+}
+/**
+ * The settings a section's Reset puts back to their defaults: its rows, and its tree's settings
+ * but the row names.
+ */
+function resetKeys(section, rules) {
+  const own = section.keys.filter((key) => Object.hasOwn(rules, key));
+  const tree = section.editor
+    ? editorKeys(section.editor, rules).filter((key) => !key.endsWith(".names"))
+    : [];
+  return [...own, ...tree];
+}
+/** The settings only settings.jsonc sets, from the rules: the file-only ones and `version`. */
+function fileOnlyKeys(rules) {
+  return Object.entries(rules)
+    .filter(([key, rule]) => rule.fileOnly === true || key === "version")
+    .map(([key]) => key);
+}
+function presetNames(name) {
+  return Object.keys(PRESET_CHOICES[name]);
+}
+/** Search the same translated words and rule choices the page displays. IDs follow data-action. */
+function desktopSettingsIndex(rules, saved, t) {
+  const items = [];
+  for (const group of SECTIONS) {
+    const section = `section.${group.id}`;
+    const alias = `${section}.tui`;
+    const add = (item) => {
+      items.push({
+        ...item,
+        group,
+        section: t(section),
+        keywords: [...(item.keywords ?? []), ...(Object.hasOwn(en, alias) ? [t(alias)] : [])],
+      });
+    };
+    const setting = (key, rule, provider) => {
+      const control = controlFor(key, rule);
+      const keywords = [];
+      if (control.kind === "select" || control.kind === "color")
+        for (const { value, words } of control.options)
+          keywords.push(Object.hasOwn(en, words.key) ? t(words.key, words.params) : String(value));
+      if (control.kind === "color") keywords.push(t("settings.custom"));
+      if (control.kind === "number" && control.word)
+        keywords.push(control.word, t("settings.fixed"));
+      if (provider) keywords.push(provider.label, provider.id);
+      const name = `setting.${key}`;
+      const description = `${name}.description`;
+      add({
+        id: key,
+        key,
+        title: Object.hasOwn(en, name) ? t(name) : key,
+        description: Object.hasOwn(en, description) ? t(description) : void 0,
+        keywords,
+        parent: provider && `provider.${provider.id}`,
+      });
+    };
+    if (group.id === "providers") {
+      for (const provider of saved.providers) {
+        add({
+          id: `provider.${provider.id}`,
+          key: PROVIDERS_KEY,
+          title: provider.label,
+          keywords: [provider.id],
+        });
+        for (const key of PROVIDER_KEYS[provider.id] ?? [])
+          if (rules[key]) setting(key, rules[key], provider);
+      }
+      for (const entry of saved.custom)
+        add({
+          id: `custom.${entry.id}`,
+          key: "providers.custom",
+          title: entry.label,
+          keywords: [entry.id],
+        });
+    } else if (group.id === "file") for (const key of fileOnlyKeys(rules)) setting(key, rules[key]);
+    else if (group.id === "opencode")
+      for (const key of ["opencode.panel", "opencode.theme"])
+        add({
+          id: key,
+          key,
+          title: t(key),
+          description: t(`${key}.description`),
+        });
+    else {
+      if (group.preset) {
+        const id = `preset.${group.preset}`;
+        add({
+          id,
+          title: t(id),
+          description: t("preset.description"),
+          keywords: presetNames(group.preset).map((name) => t(`${id}.${name}`)),
+        });
+      }
+      for (const row of sectionRows(group, rules)) setting(row.key, row.rule);
+    }
+  }
+  return items;
+}
+// src/rune/settings.ts
+var note = (text, error = false) =>
+  ui.text(text, {
+    ...body,
+    wrap: true,
+    color: error ? "status-danger-strong" : "text-weak",
+  });
+var button = (text, onPress, disabled = false) =>
+  ui.button({
+    text,
+    onPress,
+    disabled,
+    variant: "ghost",
+    size: "small",
+  });
+var row = (id, title, description, control) =>
+  ui.settingsRow(
+    {
+      id,
+      title,
+      description,
+    },
+    control,
+  );
+var toggle = (key, label, checked, set, disabled = false) =>
+  ui.switch({
+    key,
+    label,
+    checked,
+    disabled,
+    onChange: (event) => set(event.checked),
+  });
+function title(key) {
+  return Object.hasOwn(en, "setting." + key) ? t("setting." + key) : key;
+}
+function actions(state, draft) {
+  const action = state.action();
+  const count = draft.count();
+  const invalid = state.invalid.size;
+  const saving = action.state === "saving";
+  const status = count
+    ? t(count === 1 ? "settings.unsaved.one" : "settings.unsaved.other", { count })
+    : t("settings.unsaved.none");
+  return ui.row(
+    {
+      key: "actions.controls",
+      gap: 4,
+      align: "center",
+    },
+    action.state === "confirm"
+      ? [
+          note(t("settings.discard.title")),
+          button("取消", state.cancel),
+          button(t("settings.discard"), state.discard),
+        ]
+      : [
+          ...(invalid || count
+            ? [note(invalid ? t("settings.invalid") : status, invalid > 0)]
+            : []),
+          button(t("settings.discard"), state.discard, saving || (!count && !invalid)),
+          ui.button({
+            text: t("settings.save"),
+            variant: "primary",
+            size: "small",
+            loading: saving && !action.key,
+            disabled: saving || !count || !!invalid,
+            onPress: () => void state.save(),
+          }),
+        ],
+  );
+}
+function setting(screen, editors, key, rule, instant = false) {
+  const state = screen.preferences;
+  const draft = state.draft();
+  const value = draft.unset(key) ? null : draft.value(key);
+  const control = controlFor(key, rule, value);
+  const label = key === "toast.seconds" ? "秒数" : title(key);
+  const description = "setting." + key + ".description";
+  const parts = [Object.hasOwn(en, description) ? t(description) : "", key];
+  const invalid = state.invalid.get(key);
+  const controls = [];
+  function set(next) {
+    if (instant) {
+      state.save(key, next);
+      return;
+    }
+    state.edit(() => {
+      state.invalid.delete(key);
+      if (next == null) draft.reset(key);
+      else draft.set(key, next);
+    });
+  }
+  function reject(text) {
+    state.edit(() => state.invalid.set(key, text));
+  }
+  if (control.kind === "switch")
+    controls.push(
+      toggle(key, label, value === true, set, instant && state.action().state === "saving"),
+    );
+  else if (control.kind === "select" || control.kind === "color") {
+    const choices = control.options;
+    controls.push(
+      ui.select({
+        key,
+        label,
+        value: String(value),
+        placeholder: t("settings.custom"),
+        maxW: 230,
+        options: choices.map(({ words, value }) => ({
+          value: String(value),
+          label: Object.hasOwn(en, words.key) ? t(words.key, words.params) : String(value),
+        })),
+        onChange: (event) => {
+          const option = choices.find((item) => String(item.value) === event.value);
+          if (option) set(option.value);
+        },
+      }),
+    );
+    if (control.kind === "color") {
+      const hex = typeof value === "string" && value.startsWith("#") ? value : "";
+      const role = key.slice(7);
+      controls.push(
+        ui.row(
+          {
+            gap: 6,
+            align: "center",
+          },
+          [
+            ui.box({
+              w: 16,
+              h: 16,
+              radius: 4,
+              fill: ink(screen.settings, role),
+            }),
+            editors.field(
+              key + ".hex",
+              label,
+              invalid ?? hex,
+              (text) => {
+                if (/^#[\da-f]{6}$/iu.test(text)) set(text);
+                else if (text === "") set(void 0);
+                else reject(text);
+              },
+              invalid !== void 0,
+              "#rrggbb",
+            ),
+          ],
+        ),
+      );
+    }
+  } else if (control.kind === "number" || control.kind === "text") {
+    if (control.kind === "number") {
+      const range = rangeWords(control);
+      if (range) parts.push(t(range.key, range.params));
+      if (control.word) parts.push(control.word);
+    }
+    controls.push(
+      editors.field(
+        key,
+        label,
+        invalid ?? String(value ?? ""),
+        (text) => {
+          if (control.kind === "text") {
+            if (text.length <= control.maxLength) set(text);
+            else reject(text);
+            return;
+          }
+          const number = text === control.word ? text : typedNumber(control, text);
+          if (number === void 0) reject(text);
+          else set(number);
+        },
+        invalid !== void 0,
+      ),
+    );
+  }
+  if (invalid !== void 0)
+    controls.push(note(t("settings.invalid") + (control.kind === "color" ? " #rrggbb" : ""), true));
+  return row(
+    key,
+    (draft.changedKeys().includes(key) ? "• " : "") + label,
+    parts.filter(Boolean).join(" · "),
+    controls.length === 1 ? controls[0] : ui.col({ gap: 4 }, controls),
+  );
+}
+function preset(state, name, rules) {
+  const key = "preset." + name;
+  const draft = state.draft();
+  const choices = PRESET_CHOICES[name];
+  return ui.settingsRow(
+    {
+      id: key,
+      title: t(key),
+    },
+    ui.select({
+      key,
+      label: t(key),
+      value: presetChoice(name, (path) => draft.value(path)),
+      placeholder: t("settings.custom"),
+      maxW: 150,
+      options: Object.keys(choices).map((value) => ({
+        value,
+        label: t(key + "." + value),
+      })),
+      onChange: ({ value }) =>
+        state.edit(() => {
+          if (!Object.hasOwn(choices, value)) return;
+          for (const [path, next] of Object.entries(choices[value])) {
+            if (!rules[path]) continue;
+            state.invalid.delete(path);
+            draft.set(path, next);
+          }
+        }),
+    }),
+  );
+}
+function providerRows(screen, editors, rules, target) {
+  const state = screen.preferences;
+  const draft = state.draft();
+  const saved = draft.saved();
+  const rows = [];
+  const off = () => draft.value("providers.off") ?? [];
+  for (const provider of saved.providers) {
+    const { id, label } = provider;
+    const key = "provider." + id;
+    const found = screen.snapshot?.providers.find((p) => p.providerId === id);
+    const enabled = isTicked(off(), id);
+    const description =
+      id === "custom"
+        ? t(saved.custom.length === 1 ? "providers.defined.one" : "providers.defined.other", {
+            count: saved.custom.length,
+          })
+        : t(!found ? "providers.notFound" : found.error ? "providers.failing" : "providers.found");
+    rows.push(
+      row(
+        key,
+        label,
+        description,
+        toggle(key, t("providers.switch", { name: label }), enabled, (on) =>
+          state.edit(() => draft.set(PROVIDERS_KEY, withTick(off(), id, on))),
+        ),
+      ),
+    );
+    for (const nested of PROVIDER_KEYS[id] ?? [])
+      if (rules[nested] && (enabled || target === nested || state.invalid.has(nested)))
+        rows.push(setting(screen, editors, nested, rules[nested]));
+  }
+  for (const entry of saved.custom) {
+    const { id, request, label } = entry;
+    const key = "custom." + id;
+    const description = [
+      draft.changedSinceReview(id) ? t("providers.custom.changed") : "",
+      request
+        ? t("providers.custom.remote", {
+            key: request.key,
+            url: request.url,
+          })
+        : t("providers.custom.local"),
+      request?.insecure ? t("providers.custom.insecure") : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+    rows.push(
+      row(
+        key,
+        label,
+        description,
+        toggle(key, t("providers.switch", { name: label }), draft.customOn(id), (on) =>
+          state.edit(() => {
+            if (
+              draft.saved()?.custom.find((item) => item.id === id)?.fingerprint ===
+              entry.fingerprint
+            )
+              draft.switchCustom(id, on);
+          }),
+        ),
+      ),
+    );
+  }
+  return rows;
+}
+function renderPage(desktop, screen, editors, target) {
+  const { ctx, layout } = desktop;
+  const state = screen.preferences;
+  const page = state.page();
+  if (page.state === "idle")
+    Promise.resolve().then(() => {
+      if (state.page().state === "idle") state.load();
+    });
+  if (page.state === "error")
+    return ui.col({ gap: 8 }, [note(page.message, true), button("重试", () => void state.load())]);
+  if (page.state !== "ready") return note(t("settings.loading"));
+  const {
+    schema: { rules, path },
+    draft,
+  } = page;
+  const copy = (text) => ctx.GetService("System").CopyText(text);
+  const content = [];
+  const action = state.action();
+  if ("message" in action) content.push(note(action.message, action.state === "error"));
+  content.push(
+    ui.settingsList({ key: "actions" }, [
+      row("actions", t("settings.intro"), void 0, actions(state, draft)),
+    ]),
+  );
+  for (const section of SECTIONS) {
+    const { id } = section;
+    const heading = "section." + id;
+    const reset =
+      section.instant || id === "file" || id === "opencode"
+        ? void 0
+        : ui.button({
+            key: "reset." + id,
+            text: t("settings.resetSection"),
+            size: "small",
+            variant: "ghost",
+            onPress: () =>
+              state.edit(() => {
+                for (const key of resetKeys(section, rules)) {
+                  state.invalid.delete(key);
+                  draft.reset(key);
+                }
+                if (id === "providers") draft.discardSwitches();
+              }),
+          });
+    const rows = [row(heading, t(heading), t(heading + ".description"), reset)];
+    if (section.preset) rows.push(preset(state, section.preset, rules));
+    if (id === "providers") rows.push(...providerRows(screen, editors, rules, target));
+    else
+      for (const { key, rule } of sectionRows(section, rules))
+        rows.push(setting(screen, editors, key, rule, section.instant));
+    if (id === "checking") {
+      const prices = state.prices();
+      rows.push(
+        row(
+          "prices",
+          "models.dev",
+          "message" in prices ? prices.message : void 0,
+          button("刷新价格", () => void state.download(), prices.state === "saving"),
+        ),
+      );
+    }
+    if (id === "plugin") {
+      for (const key of ["notices", "status"]) {
+        const info = state.info[key];
+        rows.push(
+          row(
+            "plugin." + key,
+            t("plugin." + key),
+            info.state === "loading"
+              ? t("settings.loading")
+              : info.state === "error"
+                ? info.message
+                : info.text,
+            key === "status" && info.state === "ready"
+              ? button(t("plugin.copy"), () => copy(info.text))
+              : void 0,
+          ),
+        );
+      }
+      rows.push(
+        row(
+          "reload",
+          "重新加载设置与安装报告",
+          void 0,
+          button("重新加载", () => void state.load(), action.state === "saving"),
+        ),
+      );
+    }
+    if (id === "file") {
+      if (isSettingsFilePath(path))
+        rows.push(
+          row(
+            "file.path",
+            "settings.jsonc",
+            path,
+            button(t("file.copyPath"), () => copy(path)),
+          ),
+        );
+      for (const key of fileOnlyKeys(rules))
+        rows.push(
+          row(
+            key,
+            title(key),
+            key + " · " + t("file.default", { value: JSON.stringify(rules[key].default) ?? "—" }),
+          ),
+        );
+    }
+    if (id === "opencode") {
+      const visible = layout.PanelState("quota", screen.sessionID) === "visible";
+      rows.push(
+        row(
+          "opencode.panel",
+          t("opencode.panel"),
+          "显示或隐藏本会话中的配额。",
+          toggle(
+            "opencode.panel",
+            t("opencode.panel"),
+            visible,
+            () => layout.TogglePanel("quota"),
+            !screen.sessionID || !screen.settings.sidebar.show,
+          ),
+        ),
+        row(
+          "opencode.theme",
+          t("opencode.theme"),
+          t("opencode.theme.description") + "(设置 → 外观)",
+        ),
+      );
+    }
+    content.push(ui.settingsList({ key: heading }, rows));
+  }
+  return ui.col(
+    {
+      gap: 16,
+      w: "full",
+      minW: 0,
+    },
+    content,
+  );
+}
+function registerSettings(desktop, editors) {
+  const { ctx, current } = desktop;
+  let contribution;
+  let signature = "";
+  let previousRules;
+  let previousSettings;
+  function register() {
+    const screen = current();
+    const page = screen?.preferences.page();
+    const saved = screen?.preferences.draft()?.saved() ?? screen?.snapshot?.settings;
+    const rules = page?.state === "ready" ? page.schema.rules : SETTINGS_SCHEMA;
+    if (contribution && previousRules === rules && previousSettings === saved) {
+      contribution.Refresh();
+      return;
+    }
+    previousSettings = saved;
+    previousRules = rules;
+    const providers = saved?.providers ?? [];
+    const custom = saved?.custom ?? [];
+    const next = JSON.stringify([rules, providers, custom.map(({ id, label }) => [id, label])]);
+    if (contribution && signature === next) {
+      contribution.Refresh();
+      return;
+    }
+    signature = next;
+    const entries = desktopSettingsIndex(
+      rules,
+      {
+        providers,
+        custom,
+      },
+      t,
+    ).map(({ id, title, description, key, keywords, section }) => ({
+      id,
+      title,
+      description,
+      keywords: [key, section, ...(keywords ?? [])].filter(Boolean).join(" "),
+    }));
+    contribution?.Withdraw();
+    contribution = ctx.AddSettingsPage({
+      id: "quota",
+      title: t("settings.title"),
+      description: t("settings.intro"),
+      icon: "window-analytics",
+      entries,
+      render(_view, props) {
+        const shown = current();
+        return editors.render(() =>
+          shown
+            ? renderPage(desktop, shown, editors, props.target)
+            : note(t("settings.unavailable"), true),
+        );
+      },
+    });
+  }
+  register();
+  return {
+    Refresh: register,
+    Withdraw() {
+      contribution?.Withdraw();
+    },
+  };
+}
+// src/rune/settings-state.ts
+function createSettingsPageState(data, refresh = () => {}, active = () => true, sessionID) {
+  let page = { state: "idle" };
+  let action = { state: "idle" };
+  let draft;
+  let offered;
+  let request = 0;
+  const invalid = /* @__PURE__ */ new Map();
+  const info = {
+    status: { state: "loading" },
+    notices: { state: "loading" },
+  };
+  const update = () => {
+    if (active()) refresh();
+  };
+  function set(next) {
+    action = next;
+    update();
+  }
+  async function read(key, id) {
+    let reading;
+    try {
+      reading = {
+        state: "ready",
+        text:
+          key === "status"
+            ? await data.status(sessionID)
+            : (await data.notices())
+                .map((n) => [n.message, n.url].filter(Boolean).join(" "))
+                .join("\n") || t("plugin.noNotices"),
+      };
+    } catch (error) {
+      reading = {
+        state: "error",
+        message: t("plugin.loadFailed", { message: rpcErrorMessage(error) }),
+      };
+    }
+    if (active() && request === id) {
+      info[key] = reading;
+      update();
+    }
+  }
+  async function load() {
+    if (!active() || page.state === "loading" || action.state === "saving") return;
+    const id = ++request;
+    page = {
+      state: "loading",
+      id,
+    };
+    update();
+    try {
+      const schema = await data.settingsSchema();
+      if (!active() || id !== request) return;
+      const shape = settingsShape(schema.rules);
+      if (draft) draft.reshape(shape);
+      else draft = createSettingsDraft(createHostSignalFactory(update), data, shape);
+      await draft.load();
+      if (!active() || id !== request) return;
+      page = {
+        state: "ready",
+        draft,
+        schema,
+      };
+      for (const key of ["status", "notices"]) {
+        info[key] = { state: "loading" };
+        read(key, id);
+      }
+    } catch (error) {
+      if (!active() || id !== request) return;
+      page = {
+        state: "error",
+        message: isRpcUnavailable(error)
+          ? t("settings.unavailable")
+          : t("settings.error", { message: rpcErrorMessage(error) }),
+      };
+    }
+    update();
+  }
+  async function save(key, value) {
+    if (!active() || page.state !== "ready" || action.state === "saving") return;
+    if (!key && (invalid.size || !page.draft.dirty())) return;
+    set({
+      state: "saving",
+      key,
+    });
+    try {
+      if (key) await page.draft.saveNow(key, value);
+      else await page.draft.save();
+      if (active())
+        set({
+          state: "success",
+          message: t("settings.saved"),
+        });
+    } catch (error) {
+      if (active())
+        set({
+          state: "error",
+          message: t("settings.saveFailed", { message: rpcErrorMessage(error) }),
+        });
+    }
+  }
+  let prices = { state: "idle" };
+  return {
+    load,
+    save,
+    invalid,
+    info,
+    page: () => page,
+    action: () => action,
+    draft: () => draft,
+    prices: () => prices,
+    async download() {
+      if (!active() || prices.state === "saving") return;
+      prices = { state: "saving" };
+      update();
+      try {
+        const result = await data.downloadPrices();
+        if (active())
+          prices = {
+            state: result.ok ? "success" : "error",
+            message: result.message,
+          };
+      } catch (error) {
+        if (active())
+          prices = {
+            state: "error",
+            message: rpcErrorMessage(error),
+          };
+      }
+      update();
+    },
+    receive(next) {
+      if (!active() || next === offered) return;
+      offered = next;
+      draft?.receive(next);
+    },
+    edit(change) {
+      if (!active() || page.state !== "ready") return;
+      if (action.state !== "saving") action = { state: "idle" };
+      change();
+      update();
+    },
+    discard() {
+      if (!active() || action.state === "saving" || !draft) return;
+      if (action.state !== "confirm") {
+        set({ state: "confirm" });
+        return;
+      }
+      invalid.clear();
+      draft.discard();
+      set({ state: "idle" });
+    },
+    cancel() {
+      if (active() && action.state === "confirm") set({ state: "idle" });
     },
   };
 }
@@ -6443,7 +8066,7 @@ function addSurfaces(desktop, side) {
     ctx.AddCommand({
       id: "usage",
       title: "配额用量",
-      run: () => current()?.open("cost"),
+      run: open,
     }),
     ctx.AddCommand({
       id: "quota",
@@ -6616,6 +8239,7 @@ var init_default = require("@opencode/plugin").defineWindow((ctx) => {
     for (const item of contributions) item.Refresh();
   }
   const dialogEditors = createEditors(ctx, invalidate);
+  const settingsEditors = createEditors(ctx, invalidate);
   function current(props) {
     if (windowState.state !== "watching" && windowState.state !== "unavailable") return;
     const session = sessions.Routed();
@@ -6635,7 +8259,7 @@ var init_default = require("@opencode/plugin").defineWindow((ctx) => {
       windowState.state === "watching" || windowState.state === "unavailable"
         ? windowState.read()
         : void 0;
-    const previousTab = previous && dialog.IsOpen("quota") ? previous.dialog.tab() : "limits";
+    const restoreUsage = !!previous && dialog.IsOpen("quota") && previous.dialog.showedUsage();
     if (windowState.state === "watching") windowState.stop();
     const serverKey = targetServer(session ? session.serverId : servers.Current());
     let scope = { server: serverKey };
@@ -6686,11 +8310,17 @@ var init_default = require("@opencode/plugin").defineWindow((ctx) => {
         onSnapshot(snapshot) {
           if (!active()) return;
           pending = void 0;
+          if (snapshot.settings) preferences.receive(snapshot.settings);
           if (sessionID && !sessions.Routed()?.parentId) toasts.notices(snapshot);
         },
       },
     );
-    const quotaDialog = createDialog(quota, scope, dialogEditors, active, invalidate);
+    const preferences = createSettingsPageState(quota, invalidate, active, sessionID);
+    const openSettings = () => {
+      if (dialog.IsOpen("quota")) dialog.Close();
+      layout.OpenSettings("quota");
+    };
+    const quotaDialog = createDialog(quota, scope, dialogEditors, active, invalidate, openSettings);
     const stopTurns = toasts.watch(scope, quota, listen, active);
     let activity = "idle";
     async function refresh() {
@@ -6715,13 +8345,14 @@ var init_default = require("@opencode/plugin").defineWindow((ctx) => {
         ...scope,
         key,
         dialog: quotaDialog,
+        preferences,
         settings: surfaceSettings(snapshot),
         refresh,
         activity,
         version: JSON.stringify([key, version, theme.Current().id]),
-        open(tab) {
+        open() {
           if (!active()) return;
-          quotaDialog.ask(tab === "cost" || tab === "tokens" ? tab : "limits");
+          if (!quotaDialog.showedUsage()) quotaDialog.ask();
           dialog.Open("quota");
         },
       };
@@ -6771,11 +8402,12 @@ var init_default = require("@opencode/plugin").defineWindow((ctx) => {
         stopTurns();
         toasts.clearActive();
         dialogEditors.detach();
+        settingsEditors.detach();
       },
     };
     windowState = watch;
     const unwatch = quota.watch(directory, sessionID);
-    if (previousTab !== "limits") quotaDialog.ask(previousTab);
+    if (restoreUsage) quotaDialog.ask(false);
     invalidate();
   }
   function route() {
@@ -6811,6 +8443,7 @@ var init_default = require("@opencode/plugin").defineWindow((ctx) => {
       windowState = { state: "disposed" };
       if (previous.state === "watching") previous.stop();
       dialogEditors.dispose();
+      settingsEditors.dispose();
       for (const connection of connections) connection.Disconnect();
       if (dialog.IsOpen("quota")) dialog.Close();
       for (const item of contributions) item.Withdraw();
@@ -6822,6 +8455,6 @@ var init_default = require("@opencode/plugin").defineWindow((ctx) => {
     layout,
     current,
   };
-  contributions.push(...addSurfaces(desktop, side));
+  contributions.push(...addSurfaces(desktop, side), registerSettings(desktop, settingsEditors));
 });
 module.exports = init_default;

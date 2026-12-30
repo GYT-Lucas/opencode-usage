@@ -113,6 +113,7 @@ export function rowFacts(item, group, place) {
     value: budget ?? percentText(words, percent, withWord),
     reset,
     shortReset: resetIn("short"),
+    ...(row.remaining !== undefined ? { remaining: amountText(row.remaining) } : {}),
     ...(place.evenUse && pace ? { evenLeft: pace.evenLeft } : {}),
     ...(pace && showsPace(pace, place.pace)
       ? {

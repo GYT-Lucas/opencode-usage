@@ -75,6 +75,8 @@ export type UsageView = {
   providers: ProviderLine[];
   tokens: TokenTotals;
   byType: UsageByType;
+  /** The same split of the token counts, shown next to the cost split. */
+  tokensByType: UsageByType;
   /** Undefined with a provider picked (the report's savings cover every provider). */
   cacheSavingsUsd?: number;
   /** The share of processed tokens without a price. */

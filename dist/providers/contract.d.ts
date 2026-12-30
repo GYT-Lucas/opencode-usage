@@ -72,6 +72,8 @@ export type WindowValue = {
   /** The counts a window reports besides the percent, such as the requests a Coding Plan window used. */
   used?: Amount;
   limit?: Amount;
+  /** The exact credits (or requests) still left, when the provider reports them. */
+  remaining?: Amount;
 };
 export type Slot = {
   key: string;

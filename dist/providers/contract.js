@@ -28,6 +28,7 @@ function windowRow(fields) {
     percentRemaining: fields.percentRemaining,
     ...(fields.used !== undefined ? { used: fields.used } : {}),
     ...(fields.limit !== undefined ? { limit: fields.limit } : {}),
+    ...(fields.remaining !== undefined ? { remaining: fields.remaining } : {}),
     // An empty reset time means the provider gave none.
     ...(fields.resetsAt ? { resetsAt: fields.resetsAt } : {}),
     ...(fields.windowStartedAt ? { windowStartedAt: fields.windowStartedAt } : {}),
@@ -52,6 +53,7 @@ export function windowRows(windows, method = "remote_api") {
         percentRemaining: value.percentRemaining,
         ...(value.used !== undefined ? { used: value.used } : {}),
         ...(value.limit !== undefined ? { limit: value.limit } : {}),
+        ...(value.remaining !== undefined ? { remaining: value.remaining } : {}),
         ...(value.resetTimeIso !== undefined ? { resetsAt: value.resetTimeIso } : {}),
         ...(value.fixedWindow ? { windowStartedAt: value.fixedWindow.startedAtIso } : {}),
       }),

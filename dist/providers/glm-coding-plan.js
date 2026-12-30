@@ -27,6 +27,22 @@ const GLM_ENDPOINTS = {
     envelope: "zhipu",
   },
 };
+/** Credit amounts display as a bare count ("27,332"), no unit word. */
+const CREDITS = { kind: "count", unit: "unit" };
+/** The credits still left, when a credit limit reports usable numbers; `currentValue` is used. */
+function creditRemaining(limit) {
+  if (
+    limit.type !== "CREDIT_LIMIT" ||
+    typeof limit.usage !== "number" ||
+    !Number.isFinite(limit.usage) ||
+    limit.usage <= 0 ||
+    typeof limit.currentValue !== "number" ||
+    !Number.isFinite(limit.currentValue) ||
+    limit.currentValue < 0
+  )
+    return undefined;
+  return { decimal: String(limit.usage - limit.currentValue), unit: CREDITS };
+}
 const MCP = { key: "mcp", label: "MCP", window: "mcp" };
 /**
  * The percent left: from exact credit values when a credit limit has them, else reported. The
@@ -56,7 +72,12 @@ function glmRows(limits) {
       resetDate && Number.isFinite(resetDate.valueOf()) && resetDate.valueOf() > 0
         ? resetDate.toISOString()
         : undefined;
-    const window = { percentRemaining: percentRemaining(limit), resetTimeIso };
+    const remaining = creditRemaining(limit);
+    const window = {
+      percentRemaining: percentRemaining(limit),
+      resetTimeIso,
+      ...(remaining ? { remaining } : {}),
+    };
     const isQuotaWindow = limit.type === "TOKENS_LIMIT" || limit.type === "CREDIT_LIMIT";
     if (isQuotaWindow && limit.unit === 3) windows.fiveHour = window;
     else if (isQuotaWindow && limit.unit === 6) windows.weekly = window;
