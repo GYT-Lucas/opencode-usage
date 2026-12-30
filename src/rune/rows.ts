@@ -112,33 +112,31 @@ export function grid(rows: SurfaceRow[], width: number, large = false) {
   return { label, value, reset, remaining, room: Math.max(0, rest - label), large };
 }
 
-/** The single-line grid: percent, remaining and reset all share one row with the bar. */
+/** The single-line grid: the colored remaining count and reset share one row with the bar. */
 export function lineGrid(rows: SurfaceRow[], width: number) {
   let label = 0;
-  let value = 0;
   let remaining = 0;
   let reset = 0;
   for (const row of rows) {
     label = Math.max(label, points(row.name));
     if (row.percent === undefined) continue;
-    value = Math.max(value, points(row.value));
-    if (row.remaining) remaining = Math.max(remaining, points("· " + row.remaining));
+    if (row.remaining) remaining = Math.max(remaining, points("剩余 " + row.remaining));
     if (row.reset) reset = Math.max(reset, points(row.reset));
   }
-  const gaps = 2 + (remaining ? 1 : 0) + (reset ? 1 : 0);
-  const rest = width - value - reset - remaining - gaps * GAP;
+  const gaps = 1 + (remaining ? 1 : 0) + (reset ? 1 : 0);
+  const rest = width - remaining - reset - gaps * GAP;
   label = Math.max(0, Math.min(label, Math.floor(width * 0.3), rest - 30));
   const room = Math.max(0, rest - label);
-  return { label, value, remaining, reset, room };
+  return { label, remaining, reset, room };
 }
 
-/** One window on one line: label, bar, percent, remaining and reset, nothing below. */
+/** One window on one line: label, bar, then the remaining count colored by level, then reset. */
 export function quotaLine(
   settings: SurfaceSettings,
   row: SurfaceRow,
   sizes: ReturnType<typeof lineGrid>,
 ) {
-  const { label, room, value, remaining, reset } = sizes;
+  const { label, room, remaining, reset } = sizes;
   const fields = [
     ui.text(row.name, {
       ...body,
@@ -168,23 +166,15 @@ export function quotaLine(
         ? bar
         : ui.row({ w: room, align: "center" }, bar ? [bar] : []),
     );
-    fields.push(
-      ui.text(row.value, {
-        ...body,
-        w: value,
-        textAlign: "end",
-        noWrap: true,
-        color: ink(settings, "percent", row),
-      }),
-    );
+    // The credits carry the level color the percent used to have; no percent text at all.
     if (remaining && row.remaining)
       fields.push(
-        ui.text("· " + row.remaining, {
+        ui.text("剩余 " + row.remaining, {
           ...body,
           w: remaining,
           textAlign: "end",
           noWrap: true,
-          color: ink(settings, "value", row),
+          color: ink(settings, "percent", row),
         }),
       );
     if (reset && row.reset)
