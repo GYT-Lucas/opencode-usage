@@ -19,10 +19,9 @@ printf '{"dependencies":{"%s":"%s"}}\n' "$NAME" "$VERSION" > "$DEST/package.json
 cp package.json README.md LICENSE "$DEST/node_modules/$NAME/"
 cp -R dist "$DEST/node_modules/$NAME/dist"
 
-# 清掉旧的本地安装目录，只留最新
-for d in "$DEST_ROOT"/*/; do
-  [ "$d" = "$DEST/" ] || rm -rf "$d"
-done
+# 只保留最近 3 个安装目录：正在运行的 OpenCode 可能仍引用旧路径，
+# 删光会导致它打不开配额窗口（窗口文件按需从磁盘读取）。
+ls -1dt "$DEST_ROOT"/*/ 2>/dev/null | tail -n +4 | xargs rm -rf
 
 echo "已安装: $DEST"
 echo "确认 opencode.json 的 plugins 里有: \"$NAME@$VERSION\""
