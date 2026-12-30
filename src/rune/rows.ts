@@ -91,6 +91,7 @@ export function track(settings: SurfaceSettings, row: SurfaceRow, room: number, 
 }
 
 const GAP = 6;
+export { GAP };
 
 /** One grid for a whole panel or card. Headings and second lines never enter the measurement. */
 export function grid(rows: SurfaceRow[], width: number, large = false) {

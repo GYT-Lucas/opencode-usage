@@ -287,4 +287,28 @@ describe("GUI reset time", () => {
     });
     expect(resetAtFormat(NOW + 20 * DAY, NOW)).toMatchObject({ month: "short", day: "numeric" });
   });
+
+  it("shows a credit window's total beside its remaining and annotates a week's day share", () => {
+    const zhipu = {
+      providerId: "zhipu",
+      label: "Zhipu",
+      refreshing: false,
+      checkedAtMs: NOW,
+      rows: [
+        row("zhipu.week", {
+          label: "每周",
+          window: "week",
+          percentRemaining: 60,
+          remaining: { decimal: "83763", unit: { kind: "count", unit: "unit" } },
+          limit: { decimal: "140000", unit: { kind: "count", unit: "unit" } },
+          resetsAt: new Date(NOW + 100 * HOUR).toISOString(),
+        }),
+      ],
+    };
+    const snapshot: QuotaSnapshot = { ...SNAPSHOT, providers: [zhipu] };
+    const [card] = limitCards(snapshot, displayOf(snapshot), NOW);
+    expect(card?.providerId).toBe("zhipu");
+    expect(card?.rows[0]?.remaining).toBe("83,763 / 140,000");
+    expect(card?.rows[0]?.note).toBe("额度 14万/周 · 日均 2万/天 · 已用 5.6万");
+  });
 });

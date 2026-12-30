@@ -3,7 +3,7 @@ import { displayOf, limitCards, type GuiDisplay, type LimitCard } from "../gui/l
 import type { SurfaceSettings } from "../settings/display.js";
 import { percentText } from "../view/format.js";
 import type { RuneNode, RuneServices } from "./host-types.js";
-import { grid, quotaRow } from "./rows.js";
+import { grid, quotaRow, GAP } from "./rows.js";
 import type { Screen } from "./surfaces.js";
 import { body, ink, ui } from "./theme.js";
 
@@ -92,6 +92,13 @@ function group(
           i18n.Date(row.resetsAtMs, "monthDayTime")
         : undefined;
     nodes.push(quotaRow(settings, row, sizes, when));
+    // A row with a known total explains it under its reset line, aligned with it.
+    if (row.note)
+      nodes.push(
+        ui.row({ pl: sizes.label + GAP, w: "full" }, [
+          ui.text(row.note, { size: 11, tabular: true, color: "text-weak" }),
+        ]),
+      );
   }
   return nodes;
 }

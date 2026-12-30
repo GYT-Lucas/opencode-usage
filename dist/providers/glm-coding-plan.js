@@ -73,10 +73,19 @@ function glmRows(limits) {
         ? resetDate.toISOString()
         : undefined;
     const remaining = creditRemaining(limit);
+    // The window's total credits ("usage"); surfacing it lets views show "left / total".
+    const limitAmount =
+      limit.type === "CREDIT_LIMIT" &&
+      typeof limit.usage === "number" &&
+      Number.isFinite(limit.usage) &&
+      limit.usage > 0
+        ? { decimal: String(Math.round(limit.usage)), unit: CREDITS }
+        : undefined;
     const window = {
       percentRemaining: percentRemaining(limit),
       resetTimeIso,
       ...(remaining ? { remaining } : {}),
+      ...(limitAmount ? { limit: limitAmount } : {}),
     };
     const isQuotaWindow = limit.type === "TOKENS_LIMIT" || limit.type === "CREDIT_LIMIT";
     if (isQuotaWindow && limit.unit === 3) windows.fiveHour = window;

@@ -49,7 +49,7 @@ export const en = {
   "limits.current": "提供当前模型",
   "limits.resetsIn": "{{time}} 后重置",
   "limits.noReset": "无重置时间",
-  "limits.reserved": "未接入（预留），配置凭据后自动显示余额与用量",
+  "limits.reserved": "未接入（预留）· 接入后显示 5h / 每周 / 每月 限额",
   "limits.evenUse": "均匀使用:{{percent}}",
   "limits.session": "当前会话",
   "limits.sessionTree": "当前会话 + 子代理",

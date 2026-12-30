@@ -911,7 +911,7 @@ var en = {
   "limits.current": "提供当前模型",
   "limits.resetsIn": "{{time}} 后重置",
   "limits.noReset": "无重置时间",
-  "limits.reserved": "未接入（预留），配置凭据后自动显示余额与用量",
+  "limits.reserved": "未接入（预留）· 接入后显示 5h / 每周 / 每月 限额",
   "limits.evenUse": "均匀使用:{{percent}}",
   "limits.session": "当前会话",
   "limits.sessionTree": "当前会话 + 子代理",
@@ -3569,6 +3569,13 @@ function createEditors(ctx, refresh) {
   };
 }
 // src/gui/limits-model.ts
+/** Integer credits to a compact "14万"-style figure; below a 万 it stays a plain number. */
+function wan(credits) {
+  const rounded = Math.round(credits);
+  if (rounded < 1e4) return String(rounded);
+  const w = Math.round((rounded / 1e4) * 10) / 10;
+  return (Number.isInteger(w) ? String(w) : w.toFixed(1)) + "万";
+}
 /** The settings the window reads: the snapshot's words and settings values, else the defaults. */
 function displayOf(snapshot, preview) {
   const settings = preview ?? settingsFromValues(snapshot?.settings?.values ?? {});
@@ -3666,10 +3673,26 @@ function limitCards(snapshot, display, nowMs, providerId) {
             ];
           if (facts.percent === void 0) return facts;
           const resetsAtMs = Date.parse(item.row.resetsAt ?? "");
+          const limitAmount = item.row.limit;
+          const remainingText =
+            limitAmount && facts.remaining !== void 0
+              ? `${facts.remaining} / ${amountText(limitAmount).replace(/\.00$/u, "")}`
+              : facts.remaining;
+          let note;
+          const total = limitAmount ? Number(limitAmount.decimal) : NaN;
+          const left = item.row.remaining ? Number(item.row.remaining.decimal) : NaN;
+          if (item.row.window === "week" && Number.isFinite(total) && total > 0) {
+            const used = Number.isFinite(left) ? Math.max(0, Math.round(total - left)) : void 0;
+            note =
+              `额度 ${wan(total)}/周 · 日均 ${wan(total / 7)}/天` +
+              (used !== void 0 ? ` · 已用 ${wan(used)}` : "");
+          }
           return {
             ...facts,
+            ...(remainingText === facts.remaining ? {} : { remaining: remainingText }),
             level: barLevel(display.colors, facts.percent, facts.paceLevel),
             ...(Number.isFinite(resetsAtMs) ? { resetsAtMs } : {}),
+            ...(note ? { note } : {}),
           };
         }),
       };
@@ -4188,7 +4211,6 @@ function track(settings, row, room, large = false) {
     layers,
   );
 }
-var GAP = 6;
 /** One grid for a whole panel or card. Headings and second lines never enter the measurement. */
 function grid(rows, width, large = false) {
   let label = 0;
@@ -4203,7 +4225,7 @@ function grid(rows, width, large = false) {
     if (large && row.remaining) remaining = Math.max(remaining, points("· " + row.remaining));
   }
   const gaps = 2 + (reset ? 1 : 0) + (remaining ? 1 : 0);
-  const rest = width - value - reset - remaining - gaps * GAP;
+  const rest = width - value - reset - remaining - gaps * 6;
   label = Math.max(0, Math.min(label, Math.floor(width * 0.4), rest - 30));
   return {
     label,
@@ -4290,7 +4312,7 @@ function quotaRow(settings, row, sizes, resetAt, decorate = (_, node) => node) {
         "reset",
         ui.text(row.reset, {
           ...body,
-          w: reset + (joined ? GAP : 0),
+          w: reset + (joined ? 6 : 0),
           textAlign: settings.words.reset === "percent" ? "start" : "end",
           noWrap: true,
           color: ink(settings, "reset", row),
@@ -4304,7 +4326,7 @@ function quotaRow(settings, row, sizes, resetAt, decorate = (_, node) => node) {
     {
       w: "full",
       align: "center",
-      gap: GAP,
+      gap: 6,
       py: 2,
     },
     fields,
@@ -4333,7 +4355,7 @@ function quotaRow(settings, row, sizes, resetAt, decorate = (_, node) => node) {
         line,
         ui.row(
           {
-            pl: label + GAP,
+            pl: label + 6,
             w: "full",
             gap: 6,
             wrap: true,
@@ -4491,6 +4513,22 @@ function group(card, settings, inner, i18n) {
           i18n.Date(row.resetsAtMs, "monthDayTime")
         : void 0;
     nodes.push(quotaRow(settings, row, sizes, when));
+    if (row.note)
+      nodes.push(
+        ui.row(
+          {
+            pl: sizes.label + 6,
+            w: "full",
+          },
+          [
+            ui.text(row.note, {
+              size: 11,
+              tabular: true,
+              color: "text-weak",
+            }),
+          ],
+        ),
+      );
   }
   return nodes;
 }

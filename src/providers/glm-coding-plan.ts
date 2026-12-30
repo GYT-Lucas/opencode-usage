@@ -66,7 +66,12 @@ type GlmLimit = {
   nextResetTime?: number;
 };
 
-type GlmWindow = { percentRemaining: number; resetTimeIso?: string; remaining?: Amount };
+type GlmWindow = {
+  percentRemaining: number;
+  resetTimeIso?: string;
+  remaining?: Amount;
+  limit?: Amount;
+};
 
 /** Credit amounts display as a bare count ("27,332"), no unit word. */
 const CREDITS = { kind: "count", unit: "unit" } as const;
@@ -120,10 +125,19 @@ function glmRows(limits: GlmLimit[]): ProviderRow[] {
         ? resetDate.toISOString()
         : undefined;
     const remaining = creditRemaining(limit);
+    // The window's total credits ("usage"); surfacing it lets views show "left / total".
+    const limitAmount =
+      limit.type === "CREDIT_LIMIT" &&
+      typeof limit.usage === "number" &&
+      Number.isFinite(limit.usage) &&
+      limit.usage > 0
+        ? { decimal: String(Math.round(limit.usage)), unit: CREDITS }
+        : undefined;
     const window: GlmWindow = {
       percentRemaining: percentRemaining(limit),
       resetTimeIso,
       ...(remaining ? { remaining } : {}),
+      ...(limitAmount ? { limit: limitAmount } : {}),
     };
 
     const isQuotaWindow = limit.type === "TOKENS_LIMIT" || limit.type === "CREDIT_LIMIT";
