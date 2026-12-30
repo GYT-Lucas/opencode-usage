@@ -148,8 +148,14 @@ export function lineGrid(rows: SurfaceRow[], width: number) {
   return { label, reset, room };
 }
 
-/** The credits badge riding the track at the fill edge, like a slider thumb. */
-function thumb(settings: SurfaceSettings, percent: number, text: string, w: number): RuneNode {
+/** The badge riding the track at the fill edge, like a slider thumb. */
+function thumb(
+  settings: SurfaceSettings,
+  percent: number,
+  text: string,
+  w: number,
+  help?: string,
+): RuneNode {
   const color = ink(settings, "percent", { percent });
   const pillW = points(text) + 14;
   const at = Math.round((w * barPositions(settings.words, { percent }).fill) / 100);
@@ -161,7 +167,7 @@ function thumb(settings: SurfaceSettings, percent: number, text: string, w: numb
       radius: 10,
       fill: pillBg(color),
       pin: { left, top: -7 },
-      help: percentText(settings.words, percent, false),
+      help: help ?? percentText(settings.words, percent, false),
     },
     [
       ui.row({ w: "full", h: "full", align: "center", px: 7 }, [
@@ -209,10 +215,17 @@ export function quotaLine(
       }),
     );
   } else {
-    // The credits badge rides the track at the fill edge; the percent lives on its hover.
-    const text = row.remaining ?? percentText(settings.words, row.percent, false);
+    // The percent badge rides the track at the fill edge; the credits live on its hover.
+    const percent = percentText(settings.words, row.percent, false);
+    const hover = row.remaining ? `剩余 ${row.remaining}` : undefined;
     const w = trackWidth(settings, room);
-    const bar = track(settings, row, room, false, w ? [thumb(settings, row.percent, text, w)] : []);
+    const bar = track(
+      settings,
+      row,
+      room,
+      false,
+      w ? [thumb(settings, row.percent, percent, w, hover)] : [],
+    );
     if (bar) {
       fields.push(w === room ? bar : ui.row({ w: room, align: "center" }, [bar]));
     } else {
@@ -225,10 +238,10 @@ export function quotaLine(
               py: 1,
               radius: 10,
               fill: pillBg(ink(settings, "percent", row)),
-              help: percentText(settings.words, row.percent, false),
+              help: hover,
             },
             [
-              ui.text(text, {
+              ui.text(percent, {
                 size: 11,
                 weight: "medium",
                 noWrap: true,

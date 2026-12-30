@@ -4246,8 +4246,8 @@ function lineGrid(rows, width) {
     room,
   };
 }
-/** The credits badge riding the track at the fill edge, like a slider thumb. */
-function thumb(settings, percent, text, w) {
+/** The badge riding the track at the fill edge, like a slider thumb. */
+function thumb(settings, percent, text, w, help) {
   const color = ink(settings, "percent", { percent });
   const pillW = points(text) + 14;
   const at = Math.round((w * barPositions(settings.words, { percent }).fill) / 100);
@@ -4262,7 +4262,7 @@ function thumb(settings, percent, text, w) {
         left,
         top: -7,
       },
-      help: percentText(settings.words, percent, false),
+      help: help ?? percentText(settings.words, percent, false),
     },
     [
       ui.row(
@@ -4313,9 +4313,16 @@ function quotaLine(settings, row, sizes) {
       }),
     );
   else {
-    const text = row.remaining ?? percentText(settings.words, row.percent, false);
+    const percent = percentText(settings.words, row.percent, false);
+    const hover = row.remaining ? `剩余 ${row.remaining}` : void 0;
     const w = trackWidth(settings, room);
-    const bar = track(settings, row, room, false, w ? [thumb(settings, row.percent, text, w)] : []);
+    const bar = track(
+      settings,
+      row,
+      room,
+      false,
+      w ? [thumb(settings, row.percent, percent, w, hover)] : [],
+    );
     if (bar)
       fields.push(
         w === room
@@ -4342,10 +4349,10 @@ function quotaLine(settings, row, sizes) {
                 py: 1,
                 radius: 10,
                 fill: pillBg(ink(settings, "percent", row)),
-                help: percentText(settings.words, row.percent, false),
+                help: hover,
               },
               [
-                ui.text(text, {
+                ui.text(percent, {
                   size: 11,
                   weight: "medium",
                   noWrap: true,
