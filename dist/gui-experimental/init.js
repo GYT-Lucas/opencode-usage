@@ -4227,21 +4227,24 @@ function pillBg(color) {
     "surface-2"
   );
 }
-/** The single-line grid: label and reset are columns; the bar takes whatever is left. */
+/** The single-line grid: label, credits and reset are columns; the bar takes what is left. */
 function lineGrid(rows, width) {
   let label = 0;
+  let remaining = 0;
   let reset = 0;
   for (const row of rows) {
     label = Math.max(label, points(row.name));
     if (row.percent === void 0) continue;
+    if (row.remaining) remaining = Math.max(remaining, points("剩余 " + row.remaining));
     if (row.reset) reset = Math.max(reset, points(row.reset));
   }
-  const gaps = 1 + (reset ? 1 : 0);
-  const rest = width - reset - gaps * GAP;
+  const gaps = 1 + (remaining ? 1 : 0) + (reset ? 1 : 0);
+  const rest = width - remaining - reset - gaps * GAP;
   label = Math.max(0, Math.min(label, Math.floor(width * 0.3), rest - 30));
   const room = Math.max(0, rest - label);
   return {
     label,
+    remaining,
     reset,
     room,
   };
@@ -4289,7 +4292,7 @@ function thumb(settings, percent, text, w, help) {
 }
 /** One window on one line: label, then the track with its credits thumb, then reset. */
 function quotaLine(settings, row, sizes) {
-  const { label, room, reset } = sizes;
+  const { label, room, remaining, reset } = sizes;
   const fields = [
     ui.text(row.name, {
       ...body,
@@ -4363,6 +4366,16 @@ function quotaLine(settings, row, sizes) {
             ),
           ],
         ),
+      );
+    if (remaining && row.remaining)
+      fields.push(
+        ui.text("剩余 " + row.remaining, {
+          ...body,
+          w: remaining,
+          textAlign: "end",
+          noWrap: true,
+          color: ink(settings, "percent", row),
+        }),
       );
     if (reset && row.reset)
       fields.push(

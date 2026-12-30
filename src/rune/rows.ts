@@ -132,20 +132,22 @@ function pillBg(color: ReturnType<typeof ink>): string {
   );
 }
 
-/** The single-line grid: label and reset are columns; the bar takes whatever is left. */
+/** The single-line grid: label, credits and reset are columns; the bar takes what is left. */
 export function lineGrid(rows: SurfaceRow[], width: number) {
   let label = 0;
+  let remaining = 0;
   let reset = 0;
   for (const row of rows) {
     label = Math.max(label, points(row.name));
     if (row.percent === undefined) continue;
+    if (row.remaining) remaining = Math.max(remaining, points("剩余 " + row.remaining));
     if (row.reset) reset = Math.max(reset, points(row.reset));
   }
-  const gaps = 1 + (reset ? 1 : 0);
-  const rest = width - reset - gaps * GAP;
+  const gaps = 1 + (remaining ? 1 : 0) + (reset ? 1 : 0);
+  const rest = width - remaining - reset - gaps * GAP;
   label = Math.max(0, Math.min(label, Math.floor(width * 0.3), rest - 30));
   const room = Math.max(0, rest - label);
-  return { label, reset, room };
+  return { label, remaining, reset, room };
 }
 
 /** The badge riding the track at the fill edge, like a slider thumb. */
@@ -191,7 +193,7 @@ export function quotaLine(
   row: SurfaceRow,
   sizes: ReturnType<typeof lineGrid>,
 ) {
-  const { label, room, reset } = sizes;
+  const { label, room, remaining, reset } = sizes;
   const fields = [
     ui.text(row.name, {
       ...body,
@@ -253,6 +255,17 @@ export function quotaLine(
         ]),
       );
     }
+    // The credits stay visible in the line, colored by the row's level.
+    if (remaining && row.remaining)
+      fields.push(
+        ui.text("剩余 " + row.remaining, {
+          ...body,
+          w: remaining,
+          textAlign: "end",
+          noWrap: true,
+          color: ink(settings, "percent", row),
+        }),
+      );
     if (reset && row.reset)
       fields.push(
         ui.text(row.reset, {
