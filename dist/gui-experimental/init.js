@@ -4499,16 +4499,16 @@ function legend(display, settings) {
     ],
   );
 }
-/** One window on one line. Both reset texts lead with the same word so they scan as a column. */
-function resetTextOf(row, i18n) {
+/** One window on one line: a countdown, and for long windows the reset's clock time. */
+function resetTextOf(row) {
   if (row.percent === void 0) return "";
   if (row.resetsAtMs === void 0) return row.reset;
-  return row.resetsAtMs - Date.now() > 864e5
-    ? `重置 ${i18n.Date(row.resetsAtMs, "monthDayTime")}`
-    : `重置 ${row.reset}`;
+  if (row.resetsAtMs - Date.now() <= 864e5) return `${row.reset} 重置`;
+  const at = new Date(row.resetsAtMs);
+  return `${row.reset} ${at.getHours()}:${String(at.getMinutes()).padStart(2, "0")} 重置`;
 }
 /** One provider's group inside the shared limits card: name row, then its quota rows. */
-function group(card, settings, inner, i18n) {
+function group(card, settings, inner) {
   const heading = [
     ui.text(card.name, {
       size: 13,
@@ -4596,7 +4596,7 @@ function group(card, settings, inner, i18n) {
   const sizes = lineGrid(
     card.rows.map((row) => ({
       ...row,
-      reset: resetTextOf(row, i18n),
+      reset: resetTextOf(row),
     })),
     inner,
   );
@@ -4606,7 +4606,7 @@ function group(card, settings, inner, i18n) {
         settings,
         {
           ...row,
-          reset: resetTextOf(row, i18n),
+          reset: resetTextOf(row),
         },
         sizes,
       ),
@@ -4637,7 +4637,7 @@ function limits(screen, width, i18n, provider) {
       const body = [];
       for (const card of cards) {
         if (body.length) body.push(rule());
-        body.push(...group(card, settings, inner, i18n));
+        body.push(...group(card, settings, inner));
       }
       if (cards.length) {
         body.push(rule());

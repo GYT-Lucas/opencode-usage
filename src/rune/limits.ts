@@ -49,23 +49,18 @@ function legend(display: GuiDisplay, settings: SurfaceSettings) {
   ]);
 }
 
-/** One window on one line. Both reset texts lead with the same word so they scan as a column. */
-function resetTextOf(row: LimitRow, i18n: RuneServices["I18n"]): string {
+/** One window on one line: a countdown, and for long windows the reset's clock time. */
+function resetTextOf(row: LimitRow): string {
   if (row.percent === undefined) return "";
   if (row.resetsAtMs === undefined) return row.reset;
   const dayMs = 24 * 60 * 60 * 1000;
-  return row.resetsAtMs - Date.now() > dayMs
-    ? `重置 ${i18n.Date(row.resetsAtMs, "monthDayTime")}`
-    : `重置 ${row.reset}`;
+  if (row.resetsAtMs - Date.now() <= dayMs) return `${row.reset} 重置`;
+  const at = new Date(row.resetsAtMs);
+  return `${row.reset} ${at.getHours()}:${String(at.getMinutes()).padStart(2, "0")} 重置`;
 }
 
 /** One provider's group inside the shared limits card: name row, then its quota rows. */
-function group(
-  card: LimitCard,
-  settings: SurfaceSettings,
-  inner: number,
-  i18n: RuneServices["I18n"],
-) {
+function group(card: LimitCard, settings: SurfaceSettings, inner: number) {
   const heading = [
     ui.text(card.name, { size: 13, weight: "semibold", color: ink(settings, "provider") }),
   ];
@@ -100,11 +95,11 @@ function group(
     return nodes;
   }
   const sizes = lineGrid(
-    card.rows.map((row) => ({ ...row, reset: resetTextOf(row, i18n) })),
+    card.rows.map((row) => ({ ...row, reset: resetTextOf(row) })),
     inner,
   );
   for (const row of card.rows) {
-    nodes.push(quotaLine(settings, { ...row, reset: resetTextOf(row, i18n) }, sizes));
+    nodes.push(quotaLine(settings, { ...row, reset: resetTextOf(row) }, sizes));
   }
   return nodes;
 }
@@ -135,7 +130,7 @@ export function limits(
       const body: RuneNode[] = [];
       for (const card of cards) {
         if (body.length) body.push(rule());
-        body.push(...group(card, settings, inner, i18n));
+        body.push(...group(card, settings, inner));
       }
       if (cards.length) {
         body.push(rule());
