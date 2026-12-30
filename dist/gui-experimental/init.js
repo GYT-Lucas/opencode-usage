@@ -4499,13 +4499,13 @@ function legend(display, settings) {
     ],
   );
 }
-/** One window on one line. Long windows read an absolute reset, short ones a countdown. */
+/** One window on one line. Both reset texts lead with the same word so they scan as a column. */
 function resetTextOf(row, i18n) {
   if (row.percent === void 0) return "";
   if (row.resetsAtMs === void 0) return row.reset;
   return row.resetsAtMs - Date.now() > 864e5
-    ? `${i18n.Date(row.resetsAtMs, "monthDayTime")} 重置`
-    : `${row.reset} 后重置`;
+    ? `重置 ${i18n.Date(row.resetsAtMs, "monthDayTime")}`
+    : `重置 ${row.reset}`;
 }
 /** One provider's group inside the shared limits card: name row, then its quota rows. */
 function group(card, settings, inner, i18n) {

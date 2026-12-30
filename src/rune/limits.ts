@@ -49,14 +49,14 @@ function legend(display: GuiDisplay, settings: SurfaceSettings) {
   ]);
 }
 
-/** One window on one line. Long windows read an absolute reset, short ones a countdown. */
+/** One window on one line. Both reset texts lead with the same word so they scan as a column. */
 function resetTextOf(row: LimitRow, i18n: RuneServices["I18n"]): string {
   if (row.percent === undefined) return "";
   if (row.resetsAtMs === undefined) return row.reset;
   const dayMs = 24 * 60 * 60 * 1000;
   return row.resetsAtMs - Date.now() > dayMs
-    ? `${i18n.Date(row.resetsAtMs, "monthDayTime")} 重置`
-    : `${row.reset} 后重置`;
+    ? `重置 ${i18n.Date(row.resetsAtMs, "monthDayTime")}`
+    : `重置 ${row.reset}`;
 }
 
 /** One provider's group inside the shared limits card: name row, then its quota rows. */
