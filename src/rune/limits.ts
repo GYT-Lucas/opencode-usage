@@ -118,32 +118,39 @@ export function limits(
     );
   if (snapshot) {
     const display = displayOf(snapshot, undefined);
-    const totals = sessionStrip(snapshot, display.words);
-    if (totals)
-      content.push(
-        ui.row({ w: "full", wrap: true, gap: 14, align: "center" }, [
-          ui.text(en[totals.tree ? "limits.sessionTree" : "limits.session"], {
-            ...body,
-            color: "text-weak",
-          }),
-          ...(["input", "cached", "output"] as const).map((key) =>
-            ui.text(en[`limits.${key}`] + " " + totals[key], { ...body, weight: "medium" }),
-          ),
-        ]),
-      );
     const cards = limitCards(snapshot, display, Date.now(), provider);
     if (!cards.length) content.push(ui.text(en["limits.none"], { color: "text-weak" }));
     else {
-      // One shared card; each provider is a group separated by a thin rule.
+      // One shared card: the session's token strip, then each provider group, then the
+      // color legend — all inside the same frame so nothing floats between cards.
       const inner = width - 32 - 2 * raised.pad - 2;
+      const rule = () => ui.box({ w: "full", h: 1, fill: "border-weak" });
       const body: RuneNode[] = [];
+      const totals = sessionStrip(snapshot, display.words);
+      if (totals) {
+        body.push(
+          ui.row({ w: "full", wrap: true, gap: 10, align: "center" }, [
+            ui.text(en[totals.tree ? "limits.sessionTree" : "limits.session"], {
+              ...body,
+              color: "text-weak",
+            }),
+            ...(["input", "cached", "output"] as const).map((key) =>
+              ui.text(en[`limits.${key}`] + " " + totals[key], { ...body, weight: "medium" }),
+            ),
+          ]),
+        );
+        body.push(rule());
+      }
       for (const card of cards) {
-        if (body.length) body.push(ui.box({ w: "full", h: 1, fill: "border-weak" }));
+        if (body.length) body.push(rule());
         body.push(...group(card, settings, inner, i18n));
+      }
+      if (cards.length) {
+        body.push(rule());
+        body.push(legend(display, settings));
       }
       content.push(ui.col({ ...raised, w: "full", gap: 8, shrink: true, minW: 0 }, body));
     }
-    if (cards.length) content.push(legend(display, settings));
   }
   return content;
 }

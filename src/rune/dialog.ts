@@ -343,7 +343,11 @@ export function createDialog(
         ),
         ...statRows.map(([label, value]) => sessionRow(label, value)),
         rule,
-        subHeader(miniIcon("stack"), t("session.tokens"), `${formatCount(stats.tokens.total)} tok`),
+        ui.row({ w: "full", align: "center", gap: 6 }, [
+          ui.text(t("session.tokens"), { size: 12.5, weight: "semibold" }),
+          ui.box({ grow: 1 }),
+          ui.text(`${formatCount(stats.tokens.total)} tok`, { ...muted, size: 11.5 }),
+        ]),
         ...tokenRows.map(([label, value]) => sessionRow(label, value)),
       ]),
     ];

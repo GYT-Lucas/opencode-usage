@@ -4516,45 +4516,50 @@ function limits(screen, width, i18n, provider) {
     );
   if (snapshot) {
     const display = displayOf(snapshot, void 0);
-    const totals = sessionStrip(snapshot, display.words);
-    if (totals)
-      content.push(
-        ui.row(
-          {
-            w: "full",
-            wrap: true,
-            gap: 14,
-            align: "center",
-          },
-          [
-            ui.text(en[totals.tree ? "limits.sessionTree" : "limits.session"], {
-              ...body,
-              color: "text-weak",
-            }),
-            ...["input", "cached", "output"].map((key) =>
-              ui.text(en[`limits.${key}`] + " " + totals[key], {
-                ...body,
-                weight: "medium",
-              }),
-            ),
-          ],
-        ),
-      );
     const cards = limitCards(snapshot, display, Date.now(), provider);
     if (!cards.length) content.push(ui.text(en["limits.none"], { color: "text-weak" }));
     else {
       const inner = width - 32 - 2 * raised.pad - 2;
+      const rule = () =>
+        ui.box({
+          w: "full",
+          h: 1,
+          fill: "border-weak",
+        });
       const body = [];
-      for (const card of cards) {
-        if (body.length)
-          body.push(
-            ui.box({
+      const totals = sessionStrip(snapshot, display.words);
+      if (totals) {
+        body.push(
+          ui.row(
+            {
               w: "full",
-              h: 1,
-              fill: "border-weak",
-            }),
-          );
+              wrap: true,
+              gap: 10,
+              align: "center",
+            },
+            [
+              ui.text(en[totals.tree ? "limits.sessionTree" : "limits.session"], {
+                ...body,
+                color: "text-weak",
+              }),
+              ...["input", "cached", "output"].map((key) =>
+                ui.text(en[`limits.${key}`] + " " + totals[key], {
+                  ...body,
+                  weight: "medium",
+                }),
+              ),
+            ],
+          ),
+        );
+        body.push(rule());
+      }
+      for (const card of cards) {
+        if (body.length) body.push(rule());
         body.push(...group(card, settings, inner, i18n));
+      }
+      if (cards.length) {
+        body.push(rule());
+        body.push(legend(display, settings));
       }
       content.push(
         ui.col(
@@ -4569,7 +4574,6 @@ function limits(screen, width, i18n, provider) {
         ),
       );
     }
-    if (cards.length) content.push(legend(display, settings));
   }
   return content;
 }
@@ -5417,7 +5421,24 @@ function createDialog(quota, scope, editors, active, invalidate, settings) {
         ),
         ...statRows.map(([label, value]) => sessionRow(label, value)),
         rule,
-        subHeader(miniIcon("stack"), t("session.tokens"), `${formatCount(stats.tokens.total)} tok`),
+        ui.row(
+          {
+            w: "full",
+            align: "center",
+            gap: 6,
+          },
+          [
+            ui.text(t("session.tokens"), {
+              size: 12.5,
+              weight: "semibold",
+            }),
+            ui.box({ grow: 1 }),
+            ui.text(`${formatCount(stats.tokens.total)} tok`, {
+              ...muted,
+              size: 11.5,
+            }),
+          ],
+        ),
         ...tokenRows.map(([label, value]) => sessionRow(label, value)),
       ]),
     ];
