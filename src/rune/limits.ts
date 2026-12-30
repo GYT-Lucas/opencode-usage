@@ -1,9 +1,15 @@
 import { en } from "../gui/i18n.js";
-import { displayOf, limitCards, type GuiDisplay, type LimitCard } from "../gui/limits-model.js";
+import {
+  displayOf,
+  limitCards,
+  type GuiDisplay,
+  type LimitCard,
+  type LimitRow,
+} from "../gui/limits-model.js";
 import type { SurfaceSettings } from "../settings/display.js";
 import { percentText } from "../view/format.js";
 import type { RuneNode, RuneServices } from "./host-types.js";
-import { grid, quotaRow, GAP } from "./rows.js";
+import { lineGrid, quotaLine } from "./rows.js";
 import type { Screen } from "./surfaces.js";
 import { body, ink, ui } from "./theme.js";
 
@@ -41,6 +47,16 @@ function legend(display: GuiDisplay, settings: SurfaceSettings) {
         ]
       : []),
   ]);
+}
+
+/** One window on one line. Long windows read an absolute reset, short ones a countdown. */
+function resetTextOf(row: LimitRow, i18n: RuneServices["I18n"]): string {
+  if (row.percent === undefined) return "";
+  if (row.resetsAtMs === undefined) return row.reset;
+  const dayMs = 24 * 60 * 60 * 1000;
+  return row.resetsAtMs - Date.now() > dayMs
+    ? `${i18n.Date(row.resetsAtMs, "monthDayTime")} 重置`
+    : `${row.reset} 后重置`;
 }
 
 /** One provider's group inside the shared limits card: name row, then its quota rows. */
@@ -83,22 +99,12 @@ function group(
     nodes.push(ui.text(en["limits.reserved"], { size: 11.5, color: "text-weak" }));
     return nodes;
   }
-  const sizes = grid(card.rows, inner, true);
+  const sizes = lineGrid(
+    card.rows.map((row) => ({ ...row, reset: resetTextOf(row, i18n) })),
+    inner,
+  );
   for (const row of card.rows) {
-    const when =
-      row.resetsAtMs !== undefined && row.reset
-        ? en["limits.resetsIn"].replace("{{time}}", row.reset) +
-          " · " +
-          i18n.Date(row.resetsAtMs, "monthDayTime")
-        : undefined;
-    nodes.push(quotaRow(settings, row, sizes, when));
-    // A row with a known total explains it under its reset line, aligned with it.
-    if (row.note)
-      nodes.push(
-        ui.row({ pl: sizes.label + GAP, w: "full" }, [
-          ui.text(row.note, { size: 11, tabular: true, color: "text-weak" }),
-        ]),
-      );
+    nodes.push(quotaLine(settings, { ...row, reset: resetTextOf(row, i18n) }, sizes));
   }
   return nodes;
 }

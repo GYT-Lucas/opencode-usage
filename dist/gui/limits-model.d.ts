@@ -29,8 +29,6 @@ export type LimitRow = RowFacts & {
   level?: Level;
   /** When it resets, for a row with a percent and a reset time. */
   resetsAtMs?: number;
-  /** Extra context line for a row with a known total, e.g. a week's credits and daily share. */
-  note?: string;
 };
 export type LimitCard = {
   id: string;

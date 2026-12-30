@@ -91,7 +91,6 @@ export function track(settings: SurfaceSettings, row: SurfaceRow, room: number, 
 }
 
 const GAP = 6;
-export { GAP };
 
 /** One grid for a whole panel or card. Headings and second lines never enter the measurement. */
 export function grid(rows: SurfaceRow[], width: number, large = false) {
@@ -111,6 +110,95 @@ export function grid(rows: SurfaceRow[], width: number, large = false) {
   const rest = width - value - reset - remaining - gaps * GAP;
   label = Math.max(0, Math.min(label, Math.floor(width * 0.4), rest - 30));
   return { label, value, reset, remaining, room: Math.max(0, rest - label), large };
+}
+
+/** The single-line grid: percent, remaining and reset all share one row with the bar. */
+export function lineGrid(rows: SurfaceRow[], width: number) {
+  let label = 0;
+  let value = 0;
+  let remaining = 0;
+  let reset = 0;
+  for (const row of rows) {
+    label = Math.max(label, points(row.name));
+    if (row.percent === undefined) continue;
+    value = Math.max(value, points(row.value));
+    if (row.remaining) remaining = Math.max(remaining, points("· " + row.remaining));
+    if (row.reset) reset = Math.max(reset, points(row.reset));
+  }
+  const gaps = 2 + (remaining ? 1 : 0) + (reset ? 1 : 0);
+  const rest = width - value - reset - remaining - gaps * GAP;
+  label = Math.max(0, Math.min(label, Math.floor(width * 0.3), rest - 30));
+  const room = Math.max(0, rest - label);
+  return { label, value, remaining, reset, room };
+}
+
+/** One window on one line: label, bar, percent, remaining and reset, nothing below. */
+export function quotaLine(
+  settings: SurfaceSettings,
+  row: SurfaceRow,
+  sizes: ReturnType<typeof lineGrid>,
+) {
+  const { label, room, value, remaining, reset } = sizes;
+  const fields = [
+    ui.text(row.name, {
+      ...body,
+      w: label,
+      truncate: true,
+      noWrap: true,
+      help: row.name,
+      color: ink(settings, "label", row),
+    }),
+  ];
+  if (row.percent === undefined) {
+    fields.push(
+      ui.text(row.value, {
+        ...body,
+        grow: 1,
+        minW: 0,
+        shrink: true,
+        truncate: true,
+        help: row.value,
+        color: ink(settings, "value", row),
+      }),
+    );
+  } else {
+    const bar = track(settings, row, room, false);
+    fields.push(
+      bar && trackWidth(settings, room) === room
+        ? bar
+        : ui.row({ w: room, align: "center" }, bar ? [bar] : []),
+    );
+    fields.push(
+      ui.text(row.value, {
+        ...body,
+        w: value,
+        textAlign: "end",
+        noWrap: true,
+        color: ink(settings, "percent", row),
+      }),
+    );
+    if (remaining && row.remaining)
+      fields.push(
+        ui.text("· " + row.remaining, {
+          ...body,
+          w: remaining,
+          textAlign: "end",
+          noWrap: true,
+          color: ink(settings, "value", row),
+        }),
+      );
+    if (reset && row.reset)
+      fields.push(
+        ui.text(row.reset, {
+          ...body,
+          w: reset,
+          textAlign: "end",
+          noWrap: true,
+          color: ink(settings, "reset", row),
+        }),
+      );
+  }
+  return ui.row({ w: "full", align: "center", gap: GAP, py: 1 }, fields);
 }
 
 export type RowPart = "label" | "value" | "bar" | "percent" | "remaining" | "reset" | "runsOut";

@@ -10,13 +10,6 @@ import {
 import { errorWords, rowFacts } from "../view/row-facts.js";
 import { isCurrentGroup, visibleGroups } from "../view/select.js";
 const DAY_MS = 24 * 60 * 60 * 1000;
-/** Integer credits to a compact "14万"-style figure; below a 万 it stays a plain number. */
-function wan(credits) {
-  const rounded = Math.round(credits);
-  if (rounded < 10_000) return String(rounded);
-  const w = Math.round((rounded / 10_000) * 10) / 10;
-  return (Number.isInteger(w) ? String(w) : w.toFixed(1)) + "万";
-}
 /** The settings the window reads: the snapshot's words and settings values, else the defaults. */
 export function displayOf(snapshot, preview) {
   const settings = preview ?? settingsFromValues(snapshot?.settings?.values ?? {});
@@ -100,20 +93,10 @@ export function limitCards(snapshot, display, nowMs, providerId) {
           }
           if (facts.percent === undefined) return facts;
           const resetsAtMs = Date.parse(item.row.resetsAt ?? "");
-          // A 7-day window with numbers states the facts: what's left, and the window's total.
-          // There is no daily quota to divide by — the throttle is the window itself.
-          let note;
-          const total = item.row.limit ? Number(item.row.limit.decimal) : NaN;
-          const left = item.row.remaining ? Number(item.row.remaining.decimal) : NaN;
-          if (item.row.window === "week" && Number.isFinite(total) && total > 0) {
-            const used = Number.isFinite(left) ? Math.max(0, Math.round(total - left)) : undefined;
-            note = `剩 ${Number.isFinite(left) ? wan(left) : "?"}（额度 ${wan(total)}/周 · 已用 ${used !== undefined ? wan(used) : "?"}）`;
-          }
           return {
             ...facts,
             level: barLevel(display.colors, facts.percent, facts.paceLevel),
             ...(Number.isFinite(resetsAtMs) ? { resetsAtMs } : {}),
-            ...(note ? { note } : {}),
           };
         }),
       };

@@ -3569,13 +3569,6 @@ function createEditors(ctx, refresh) {
   };
 }
 // src/gui/limits-model.ts
-/** Integer credits to a compact "14万"-style figure; below a 万 it stays a plain number. */
-function wan(credits) {
-  const rounded = Math.round(credits);
-  if (rounded < 1e4) return String(rounded);
-  const w = Math.round((rounded / 1e4) * 10) / 10;
-  return (Number.isInteger(w) ? String(w) : w.toFixed(1)) + "万";
-}
 /** The settings the window reads: the snapshot's words and settings values, else the defaults. */
 function displayOf(snapshot, preview) {
   const settings = preview ?? settingsFromValues(snapshot?.settings?.values ?? {});
@@ -3673,18 +3666,10 @@ function limitCards(snapshot, display, nowMs, providerId) {
             ];
           if (facts.percent === void 0) return facts;
           const resetsAtMs = Date.parse(item.row.resetsAt ?? "");
-          let note;
-          const total = item.row.limit ? Number(item.row.limit.decimal) : NaN;
-          const left = item.row.remaining ? Number(item.row.remaining.decimal) : NaN;
-          if (item.row.window === "week" && Number.isFinite(total) && total > 0) {
-            const used = Number.isFinite(left) ? Math.max(0, Math.round(total - left)) : void 0;
-            note = `剩 ${Number.isFinite(left) ? wan(left) : "?"}（额度 ${wan(total)}/周 · 已用 ${used !== void 0 ? wan(used) : "?"}）`;
-          }
           return {
             ...facts,
             level: barLevel(display.colors, facts.percent, facts.paceLevel),
             ...(Number.isFinite(resetsAtMs) ? { resetsAtMs } : {}),
-            ...(note ? { note } : {}),
           };
         }),
       };
@@ -4203,6 +4188,7 @@ function track(settings, row, room, large = false) {
     layers,
   );
 }
+var GAP = 6;
 /** One grid for a whole panel or card. Headings and second lines never enter the measurement. */
 function grid(rows, width, large = false) {
   let label = 0;
@@ -4217,7 +4203,7 @@ function grid(rows, width, large = false) {
     if (large && row.remaining) remaining = Math.max(remaining, points("· " + row.remaining));
   }
   const gaps = 2 + (reset ? 1 : 0) + (remaining ? 1 : 0);
-  const rest = width - value - reset - remaining - gaps * 6;
+  const rest = width - value - reset - remaining - gaps * GAP;
   label = Math.max(0, Math.min(label, Math.floor(width * 0.4), rest - 30));
   return {
     label,
@@ -4227,6 +4213,109 @@ function grid(rows, width, large = false) {
     room: Math.max(0, rest - label),
     large,
   };
+}
+/** The single-line grid: percent, remaining and reset all share one row with the bar. */
+function lineGrid(rows, width) {
+  let label = 0;
+  let value = 0;
+  let remaining = 0;
+  let reset = 0;
+  for (const row of rows) {
+    label = Math.max(label, points(row.name));
+    if (row.percent === void 0) continue;
+    value = Math.max(value, points(row.value));
+    if (row.remaining) remaining = Math.max(remaining, points("· " + row.remaining));
+    if (row.reset) reset = Math.max(reset, points(row.reset));
+  }
+  const gaps = 2 + (remaining ? 1 : 0) + (reset ? 1 : 0);
+  const rest = width - value - reset - remaining - gaps * GAP;
+  label = Math.max(0, Math.min(label, Math.floor(width * 0.3), rest - 30));
+  const room = Math.max(0, rest - label);
+  return {
+    label,
+    value,
+    remaining,
+    reset,
+    room,
+  };
+}
+/** One window on one line: label, bar, percent, remaining and reset, nothing below. */
+function quotaLine(settings, row, sizes) {
+  const { label, room, value, remaining, reset } = sizes;
+  const fields = [
+    ui.text(row.name, {
+      ...body,
+      w: label,
+      truncate: true,
+      noWrap: true,
+      help: row.name,
+      color: ink(settings, "label", row),
+    }),
+  ];
+  if (row.percent === void 0)
+    fields.push(
+      ui.text(row.value, {
+        ...body,
+        grow: 1,
+        minW: 0,
+        shrink: true,
+        truncate: true,
+        help: row.value,
+        color: ink(settings, "value", row),
+      }),
+    );
+  else {
+    const bar = track(settings, row, room, false);
+    fields.push(
+      bar && trackWidth(settings, room) === room
+        ? bar
+        : ui.row(
+            {
+              w: room,
+              align: "center",
+            },
+            bar ? [bar] : [],
+          ),
+    );
+    fields.push(
+      ui.text(row.value, {
+        ...body,
+        w: value,
+        textAlign: "end",
+        noWrap: true,
+        color: ink(settings, "percent", row),
+      }),
+    );
+    if (remaining && row.remaining)
+      fields.push(
+        ui.text("· " + row.remaining, {
+          ...body,
+          w: remaining,
+          textAlign: "end",
+          noWrap: true,
+          color: ink(settings, "value", row),
+        }),
+      );
+    if (reset && row.reset)
+      fields.push(
+        ui.text(row.reset, {
+          ...body,
+          w: reset,
+          textAlign: "end",
+          noWrap: true,
+          color: ink(settings, "reset", row),
+        }),
+      );
+  }
+  return ui.row(
+    {
+      w: "full",
+      align: "center",
+      gap: GAP,
+      py: 1,
+    },
+    fields,
+  );
 }
 function quotaRow(settings, row, sizes, resetAt, decorate = (_, node) => node) {
   const { label, room, value, reset, large } = sizes;
@@ -4304,7 +4393,7 @@ function quotaRow(settings, row, sizes, resetAt, decorate = (_, node) => node) {
         "reset",
         ui.text(row.reset, {
           ...body,
-          w: reset + (joined ? 6 : 0),
+          w: reset + (joined ? GAP : 0),
           textAlign: settings.words.reset === "percent" ? "start" : "end",
           noWrap: true,
           color: ink(settings, "reset", row),
@@ -4318,7 +4407,7 @@ function quotaRow(settings, row, sizes, resetAt, decorate = (_, node) => node) {
     {
       w: "full",
       align: "center",
-      gap: 6,
+      gap: GAP,
       py: 2,
     },
     fields,
@@ -4347,7 +4436,7 @@ function quotaRow(settings, row, sizes, resetAt, decorate = (_, node) => node) {
         line,
         ui.row(
           {
-            pl: label + 6,
+            pl: label + GAP,
             w: "full",
             gap: 6,
             wrap: true,
@@ -4409,6 +4498,14 @@ function legend(display, settings) {
         : []),
     ],
   );
+}
+/** One window on one line. Long windows read an absolute reset, short ones a countdown. */
+function resetTextOf(row, i18n) {
+  if (row.percent === void 0) return "";
+  if (row.resetsAtMs === void 0) return row.reset;
+  return row.resetsAtMs - Date.now() > 864e5
+    ? `${i18n.Date(row.resetsAtMs, "monthDayTime")} 重置`
+    : `${row.reset} 后重置`;
 }
 /** One provider's group inside the shared limits card: name row, then its quota rows. */
 function group(card, settings, inner, i18n) {
@@ -4496,32 +4593,24 @@ function group(card, settings, inner, i18n) {
     );
     return nodes;
   }
-  const sizes = grid(card.rows, inner, true);
-  for (const row of card.rows) {
-    const when =
-      row.resetsAtMs !== void 0 && row.reset
-        ? en["limits.resetsIn"].replace("{{time}}", row.reset) +
-          " · " +
-          i18n.Date(row.resetsAtMs, "monthDayTime")
-        : void 0;
-    nodes.push(quotaRow(settings, row, sizes, when));
-    if (row.note)
-      nodes.push(
-        ui.row(
-          {
-            pl: sizes.label + 6,
-            w: "full",
-          },
-          [
-            ui.text(row.note, {
-              size: 11,
-              tabular: true,
-              color: "text-weak",
-            }),
-          ],
-        ),
-      );
-  }
+  const sizes = lineGrid(
+    card.rows.map((row) => ({
+      ...row,
+      reset: resetTextOf(row, i18n),
+    })),
+    inner,
+  );
+  for (const row of card.rows)
+    nodes.push(
+      quotaLine(
+        settings,
+        {
+          ...row,
+          reset: resetTextOf(row, i18n),
+        },
+        sizes,
+      ),
+    );
   return nodes;
 }
 function limits(screen, width, i18n, provider) {
