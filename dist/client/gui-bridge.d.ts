@@ -1,6 +1,7 @@
 /**
  * The GUI window's quota data: the quota snapshot through the shared quota client
- * (`quota-client.ts`: newest snapshot wins, `changed` events, a poll every minute), a manual
+ * (`quota-client.ts`: newest snapshot wins, `changed` events, a poll every minute, watched
+ * sessions every second), a manual
  * check of the providers, and the usage report, settings, setup check and notices the TUI's quota
  * window reads, and its settings saves. The window gets this data over the quota RPC
  * (`../rpc.ts`) from the active server.

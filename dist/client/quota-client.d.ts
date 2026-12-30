@@ -2,7 +2,9 @@
  * The TUI's quota data: each folder's last snapshot, kept in signals so every surface
  * redraws when it changes. It asks the server over the quota RPC (`snapshot` when a surface
  * shows, `refresh` after a turn), applies every `changed` event, and asks again every minute
- * in case an event was missed. Nothing reaches OpenCode until a surface shows or a turn ends.
+ * in case an event was missed. Watched sessions reload every second, so a session card picks
+ * up each finished step right away (session stats only change when a message completes).
+ * Nothing reaches OpenCode until a surface shows or a turn ends.
  *
  * Answers can arrive out of order. The newest snapshot per credential source wins; a snapshot
  * from a new `serverId` for the same folder always wins, as its revisions start over, and from

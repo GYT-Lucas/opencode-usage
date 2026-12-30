@@ -2,7 +2,9 @@
  * The TUI's quota data: each folder's last snapshot, kept in signals so every surface
  * redraws when it changes. It asks the server over the quota RPC (`snapshot` when a surface
  * shows, `refresh` after a turn), applies every `changed` event, and asks again every minute
- * in case an event was missed. Nothing reaches OpenCode until a surface shows or a turn ends.
+ * in case an event was missed. Watched sessions reload every second, so a session card picks
+ * up each finished step right away (session stats only change when a message completes).
+ * Nothing reaches OpenCode until a surface shows or a turn ends.
  *
  * Answers can arrive out of order. The newest snapshot per credential source wins; a snapshot
  * from a new `serverId` for the same folder always wins, as its revisions start over, and from
@@ -18,6 +20,13 @@
 import { sanitizeDisplayText } from "../lib/display-sanitize.js";
 import { QuotaRpc } from "../rpc.js";
 const POLL_INTERVAL_MS = 60_000;
+/**
+ * Watched sessions reload on their own, once a second: their stats (steps, tokens, model time)
+ * change whenever a message completes, and a one-minute cadence made the session card sit
+ * stale for up to a minute. Providers (quota) keep the minute poll — their APIs must not be
+ * asked every second.
+ */
+const SESSION_POLL_INTERVAL_MS = 1_000;
 const RPC_TIMEOUT_MS = 60_000;
 /**
  * Short bounded backoff when OpenCode answers `rpc.unavailable` while a newly booted or
@@ -394,8 +403,11 @@ export function createQuotaClient(createSignal, host, onSnapshot = () => {}, onF
   function poll() {
     forgetInactiveSessions();
     if (globalWatchers > 0) load();
-    for (const sessionID of watched.keys()) load(sessionID);
     if (homeWatchers > 0) loadHomeLine();
+  }
+  /** Watched sessions only: the quota and Home line keep the minute poll. */
+  function pollSessions() {
+    for (const sessionID of watched.keys()) load(sessionID);
   }
   return {
     snapshot,
@@ -451,7 +463,9 @@ export function createQuotaClient(createSignal, host, onSnapshot = () => {}, onF
       running = true;
       // After a reconnect, the surfaces already on screen ask again at once.
       poll();
+      pollSessions();
       const timer = setInterval(poll, POLL_INTERVAL_MS);
+      const sessionTimer = setInterval(pollSessions, SESSION_POLL_INTERVAL_MS);
       let stopped = false;
       return () => {
         if (stopped) return;
@@ -466,6 +480,7 @@ export function createQuotaClient(createSignal, host, onSnapshot = () => {}, onF
         events?.abort();
         events = undefined;
         clearInterval(timer);
+        clearInterval(sessionTimer);
       };
     },
   };

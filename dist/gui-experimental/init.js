@@ -247,6 +247,13 @@ var QuotaRpc = {
 };
 // src/client/quota-client.ts
 var POLL_INTERVAL_MS = 6e4;
+/**
+ * Watched sessions reload on their own, once a second: their stats (steps, tokens, model time)
+ * change whenever a message completes, and a one-minute cadence made the session card sit
+ * stale for up to a minute. Providers (quota) keep the minute poll — their APIs must not be
+ * asked every second.
+ */
+var SESSION_POLL_INTERVAL_MS = 1e3;
 var RPC_TIMEOUT_MS = 6e4;
 /**
  * Short bounded backoff when OpenCode answers `rpc.unavailable` while a newly booted or
@@ -645,8 +652,11 @@ function createQuotaClient(createSignal, host, onSnapshot = () => {}, onFailure 
   function poll() {
     forgetInactiveSessions();
     if (globalWatchers > 0) load();
-    for (const sessionID of watched.keys()) load(sessionID);
     if (homeWatchers > 0) loadHomeLine();
+  }
+  /** Watched sessions only: the quota and Home line keep the minute poll. */
+  function pollSessions() {
+    for (const sessionID of watched.keys()) load(sessionID);
   }
   return {
     snapshot,
@@ -706,7 +716,9 @@ function createQuotaClient(createSignal, host, onSnapshot = () => {}, onFailure 
     start() {
       running = true;
       poll();
+      pollSessions();
       const timer = setInterval(poll, POLL_INTERVAL_MS);
+      const sessionTimer = setInterval(pollSessions, SESSION_POLL_INTERVAL_MS);
       let stopped = false;
       return () => {
         if (stopped) return;
@@ -721,6 +733,7 @@ function createQuotaClient(createSignal, host, onSnapshot = () => {}, onFailure 
         events?.abort();
         events = void 0;
         clearInterval(timer);
+        clearInterval(sessionTimer);
       };
     },
   };
