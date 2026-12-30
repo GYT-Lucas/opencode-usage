@@ -34,7 +34,7 @@ export declare const en: {
   readonly "view.tokens": "Token";
   readonly "view.limits": "限额";
   readonly "view.usage": "用量";
-  readonly "session.stats": "会话统计";
+  readonly "session.stats": "当前会话";
   readonly "session.tokens": "Token 用量";
   readonly "session.roundsSteps": "{{prompts}} 轮 {{steps}} 步";
   readonly "session.modelTime": "模型用时";

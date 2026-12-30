@@ -896,7 +896,7 @@ var en = {
   "view.tokens": "Token",
   "view.limits": "限额",
   "view.usage": "用量",
-  "session.stats": "会话统计",
+  "session.stats": "当前会话",
   "session.tokens": "Token 用量",
   "session.roundsSteps": "{{prompts}} 轮 {{steps}} 步",
   "session.modelTime": "模型用时",
@@ -3693,17 +3693,6 @@ function limitCards(snapshot, display, nowMs, providerId) {
 function limitProviders(snapshot) {
   return snapshot.providers.map((provider) => [provider.providerId, provider.label]);
 }
-/** The session's tokens, when the snapshot has them (it does for a watched session). */
-function sessionStrip(snapshot, words) {
-  const tokens = snapshot.sessionTokens;
-  if (!tokens) return void 0;
-  return {
-    tree: words.sessionTokens === "tree",
-    input: formatTokens(tokens.input),
-    cached: formatTokens(tokens.cachedInput),
-    output: formatTokens(tokens.output),
-  };
-}
 // src/lib/provider-metadata.ts
 var REGISTRATIONS = [
   {
@@ -4527,32 +4516,6 @@ function limits(screen, width, i18n, provider) {
           fill: "border-weak",
         });
       const body = [];
-      const totals = sessionStrip(snapshot, display.words);
-      if (totals) {
-        body.push(
-          ui.row(
-            {
-              w: "full",
-              wrap: true,
-              gap: 10,
-              align: "center",
-            },
-            [
-              ui.text(en[totals.tree ? "limits.sessionTree" : "limits.session"], {
-                ...body,
-                color: "text-weak",
-              }),
-              ...["input", "cached", "output"].map((key) =>
-                ui.text(en[`limits.${key}`] + " " + totals[key], {
-                  ...body,
-                  weight: "medium",
-                }),
-              ),
-            ],
-          ),
-        );
-        body.push(rule());
-      }
       for (const card of cards) {
         if (body.length) body.push(rule());
         body.push(...group(card, settings, inner, i18n));
@@ -5458,6 +5421,7 @@ function createDialog(quota, scope, editors, active, invalidate, settings) {
     const list = screen.snapshot ? limitProviders(screen.snapshot) : [];
     const pick = list.some(([id]) => id === limitProvider) ? limitProvider : void 0;
     const limitsBlock = (room) => [
+      ...sessionCards(),
       ui.row(
         {
           w: "full",
@@ -5479,7 +5443,6 @@ function createDialog(quota, scope, editors, active, invalidate, settings) {
         ],
       ),
       ...limits(screen, room, i18n, pick),
-      ...sessionCards(),
     ];
     const usageBlock = (room) => [
       ui.row(

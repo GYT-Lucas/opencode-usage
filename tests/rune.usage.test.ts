@@ -229,7 +229,7 @@ describe("Rune usage dialog", () => {
     });
     await settle();
     const body = text(h.status());
-    expect(body).toContain("会话统计");
+    expect(body).toContain("当前会话");
     expect(body).toContain("7 轮 35 步");
     expect(body).toContain("模型用时");
     expect(body).toContain("8分25秒");
@@ -246,7 +246,7 @@ describe("Rune usage dialog", () => {
     const h = await loaded();
     h.call("sessionStats").reply({ stats: null });
     await settle();
-    expect(text(h.status())).not.toContain("会话统计");
+    expect(text(h.status())).not.toContain("当前会话");
     expect(text(h.status())).not.toContain("Token 用量");
     h.dispose();
   });

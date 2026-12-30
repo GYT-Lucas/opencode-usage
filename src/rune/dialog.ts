@@ -361,6 +361,8 @@ export function createDialog(
     const pick = list.some(([id]) => id === limitProvider) ? limitProvider : undefined;
     // Each section takes a room width and scales its own blocks to it.
     const limitsBlock = (room: number): RuneNode[] => [
+      // The current-session card leads: its stats and tokens ARE the session's numbers.
+      ...sessionCards(),
       ui.row({ w: "full", align: "center", gap: 8, wrap: true }, [
         section(t("view.limits"), title),
         ui.box({ grow: 1 }),
@@ -374,8 +376,6 @@ export function createDialog(
           : []),
       ]),
       ...limits(screen, room, i18n, pick),
-      // The on-screen session's cards fill the left column below the limits card.
-      ...sessionCards(),
     ];
     const usageBlock = (room: number): RuneNode[] => [
       ui.row({ align: "center", gap: 8, wrap: true }, [

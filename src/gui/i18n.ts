@@ -38,7 +38,7 @@ export const en = {
   "view.limits": "限额",
   "view.usage": "用量",
 
-  "session.stats": "会话统计",
+  "session.stats": "当前会话",
   "session.tokens": "Token 用量",
   "session.roundsSteps": "{{prompts}} 轮 {{steps}} 步",
   "session.modelTime": "模型用时",
